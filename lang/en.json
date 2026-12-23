@@ -1,0 +1,4 @@
+{
+    "The provided two factor authentication code was invalid.": "This code is not right. Wait for the next one and type that. If it keeps failing, set the clock of your phone to automatic.",
+    "The provided two factor recovery code was invalid.": "This recovery code is not right, or it was used before. Try another one."
+}

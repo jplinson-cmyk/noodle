@@ -61,7 +61,7 @@ final class SettingsRegistry
                 'registration_notice' => self::field('textarea', 'Registration notice', 'Shown above the registration form. You can use Markdown.', ['nullable', 'string', 'max:5000']),
                 'login_instructions' => self::field('textarea', 'Log in instructions', 'Shown on the log in page. You can use Markdown.', ['nullable', 'string', 'max:5000']),
                 'two_factor_policy' => self::field('select', 'Two-step sign-in', 'People who must use it are sent to set it up.', ['required', 'in:optional,staff,everyone'], fn () => [
-                    'optional' => __('Optional'), 'staff' => __('Required for administrators, managers and teachers'), 'everyone' => __('Required for everyone'),
+                    'optional' => __('Optional'), 'staff' => __('Required for administrators, managers, teachers and assistants'), 'everyone' => __('Required for everyone'),
                 ]),
             ]),
             'features' => self::page('General', 'Features', 'Advanced features', 60, [

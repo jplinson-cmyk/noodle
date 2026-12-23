@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Notifications;
 
+use App\Accounts\EnsureAccountReady;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Locked;
@@ -23,6 +24,11 @@ class Bell extends Component
     /** The list is only read from the database once someone opens it. */
     #[Locked]
     public bool $opened = false;
+
+    public function boot(): void
+    {
+        EnsureAccountReady::demandProof();
+    }
 
     public function show(): void
     {

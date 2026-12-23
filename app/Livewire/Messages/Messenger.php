@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Messages;
 
+use App\Accounts\EnsureAccountReady;
 use App\Messages\Conversations;
 use App\Messages\People;
 use App\Models\Conversation;
@@ -53,6 +54,11 @@ class Messenger extends Component
     public string $search = '';
 
     public string $body = '';
+
+    public function boot(): void
+    {
+        EnsureAccountReady::demandProof();
+    }
 
     public function mount(?Conversation $conversation = null): void
     {

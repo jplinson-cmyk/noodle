@@ -147,7 +147,9 @@ class AccountStepsTest extends TestCase
 
         $this->withTwoStep($admin);
         $this->actingAs($admin->fresh())->get(route('dashboard'))->assertOk();
-        Livewire::test(TwoStepSignIn::class)->call('turnOff')->assertForbidden();
+        // To use another phone. Until that one is set up, the site stays closed.
+        Livewire::test(TwoStepSignIn::class)->call('turnOff')->assertOk();
+        $this->get(route('dashboard'))->assertRedirect(route('account.two-step'));
     }
 
     public function test_people_agree_to_a_policy_and_again_when_it_changes(): void

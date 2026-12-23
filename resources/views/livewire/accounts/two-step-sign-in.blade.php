@@ -31,7 +31,11 @@
                 </section>
 
                 @if ($required)
-                    <p class="text-muted">{{ __('This site asks you to use two-step sign-in, so you cannot turn it off.') }}</p>
+                    <section class="flex flex-col gap-3">
+                        <h2 class="text-lg font-bold">{{ __('New phone') }}</h2>
+                        <p class="text-muted">{{ __('This site asks you to use two-step sign-in, so it stays on. You can move it to another phone.') }}</p>
+                        <div><flux:button wire:click="turnOff" wire:confirm="{{ __('Set it up again now? Your old phone and recovery codes stop working at once, and the site opens again when the new phone is set up.') }}">{{ __('Use another phone') }}</flux:button></div>
+                    </section>
                 @else
                     <div>
                         <flux:modal.trigger name="two-step-off"><flux:button variant="danger">{{ __('Turn off two-step sign-in') }}</flux:button></flux:modal.trigger>

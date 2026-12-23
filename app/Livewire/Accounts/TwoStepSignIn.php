@@ -10,6 +10,8 @@ use App\Settings\Settings;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
@@ -35,6 +37,7 @@ class TwoStepSignIn extends Component
 
         // A new secret each time, so a code scanned in an unfinished try never works.
         $enable($this->me(), true);
+        session(['two_step_key' => $this->me()->two_factor_secret]);
     }
 
     public function confirm(ConfirmTwoFactorAuthentication $confirm): void
@@ -44,6 +47,10 @@ class TwoStepSignIn extends Component
 
         $this->code = preg_replace('/\s+/', '', $this->code);
         $confirm($this->me(), $this->code);
+
+        // Whoever got in elsewhere with the password alone has to log in again, with a code.
+        DB::table('sessions')->where('user_id', $this->me()->id)->where('id', '!=', session()->getId())->delete();
+        $this->me()->forceFill(['remember_token' => Str::random(60)])->save();
 
         Audit::log('user.two_step_on', $this->me());
         $this->me()->notify(new SignInChanged(__('Two-step sign-in was turned on')));
@@ -78,10 +85,9 @@ class TwoStepSignIn extends Component
         Flux::toast(variant: 'success', text: __('New codes made. The old ones no longer work.'));
     }
 
+    /** Also the way to another phone. Who must use it is sent to set it up again before anything else. */
     public function turnOff(DisableTwoFactorAuthentication $disable): void
     {
-        abort_if(TwoStep::requiredFor($this->me()), 403);
-
         $disable($this->me());
         Audit::log('user.two_step_off', $this->me());
         $this->me()->notify(new SignInChanged(__('Two-step sign-in was turned off')));
@@ -94,7 +100,8 @@ class TwoStepSignIn extends Component
     {
         $me = $this->me();
         $on = $me->hasEnabledTwoFactorAuthentication();
-        $settingUp = ! $on && $me->two_factor_secret !== null;
+        // Only here where it was started: a key that somebody else has seen protects nothing.
+        $settingUp = ! $on && $me->two_factor_secret !== null && session('two_step_key') === $me->two_factor_secret;
 
         // The name shown in the authenticator app.
         config(['app.name' => Settings::get('site_name')]);

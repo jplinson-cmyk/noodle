@@ -2,7 +2,7 @@
 <h1 align="center">Noodle</h1>
 <p align="center">A complete learning platform for schools, trainers and teams.<br>Courses, quizzes, assignments, marks and messages in one place, on your own computer or server.</p>
 <p align="center">
-  <img src="https://img.shields.io/badge/version-1.0.0-0f6cbf" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/version-1.0.1-0f6cbf" alt="Version 1.0.1">
   <img src="https://img.shields.io/badge/license-MIT-2e7d32" alt="MIT license">
   <img src="https://img.shields.io/badge/PHP-8.3-777bb4" alt="PHP 8.3">
   <img src="https://img.shields.io/badge/Laravel-13-ff2d20" alt="Laravel 13">
@@ -85,7 +85,7 @@ Then install **Composer** with `Composer-Setup.exe` from [getcomposer.org/downlo
 
 This repository is private, so sign in to GitHub with an account that was invited.
 
-1. Open **Releases** on the right side of this page and download `noodle-1.0.0.zip`.
+1. Open **Releases** on the right side of this page and download `noodle-1.0.1.zip`.
 2. Right-click the file, choose **Properties**, tick **Unblock** and choose **OK**. Without this, Windows may refuse to start it.
 3. Unpack it in your own user folder, `C:\Users\your name`. That makes the folder `noodle` there. Do not use the desktop or Documents when OneDrive copies them.
 
@@ -243,13 +243,28 @@ Found a weakness? Report it privately to the owner of this repository, not in a 
 | The browser opens before Noodle is ready | Wait five seconds and reload the page |
 | PHP is installed, but Noodle still asks for it, or `VCRUNTIME140.dll` is missing | Run the second command of step 1 again |
 | "This folder holds a database, but the settings file .env is missing" | Put `.env` back from your newest backup |
+| Somebody lost the phone for two-step log in | A recovery code works too. Without one, an administrator opens that person under **Site administration → Users** and chooses **Reset two-step sign-in**. If the only administrator is locked out, see [below](#the-only-administrator-is-locked-out) |
 | Something else | Read the text in the Noodle window first. Then look at the end of the newest `laravel` file and of `postgres.log` in `storage\logs` |
+
+### The only administrator is locked out
+
+Make a second administrator on the PC itself. Start Noodle, open **PowerShell**, and run these lines with your own folder and name, and an email address that has no account yet:
+
+```powershell
+cd "C:\Users\your name\noodle"
+```
+
+```powershell
+& "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\PHP.PHP.8.3_Microsoft.Winget.Source_8wekyb3d8bbwe\php.exe" -c dev\noodle.ini artisan noodle:admin "Full Name" "name@example.com"
+```
+
+Open the link it shows, choose a password, and set up two-step log in for the new account. Then open the first administrator under **Site administration → Users** and choose **Reset two-step sign-in**.
 
 ## Roadmap
 
 | Phase | What | Status |
 |---|---|---|
-| 1 | The learning platform | Done, version 1.0.0 |
+| 1 | The learning platform | Done since version 1.0.0 |
 | 2 | **Plugins:** activities and blocks made by others, and learning games | In progress |
 | 3 | **Themes:** change the whole look of a site | In progress |
 

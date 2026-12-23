@@ -9,6 +9,28 @@ the third when something is repaired.
 - **Phase 2, plugins:** add activities and blocks made by others, and learning games.
 - **Phase 3, themes:** change the whole look of a site by installing a theme.
 
+## 1.0.1 - 2026-12-23
+
+Makes compulsory two-step sign-in safe to turn on. Update before you require it.
+
+### Security
+
+- Who still has to set up two-step sign-in, or choose a new password, no longer sees messages and notifications on pages that stay open, such as the front page.
+- Turning on two-step sign-in logs the person out on every other device, and ends "Keep me logged in" there.
+- The key of an unfinished set-up only shows in the browser that started it.
+
+### Repaired
+
+- A code typed with a space, such as `123 456`, now works when you log in.
+- A log in that waits for its code while an administrator resets two-step sign-in goes back to the log in page. It used to end in an error page.
+- A refused code now says what to do.
+
+### Changed
+
+- **Use another phone:** people who must use two-step sign-in can move it to a new phone themselves.
+- The setting names course assistants too. They were already included.
+- The README explains the way back in when the only administrator is locked out.
+
 ## 1.0.0 - 2026-12-23
 
 The first release: the complete learning platform.

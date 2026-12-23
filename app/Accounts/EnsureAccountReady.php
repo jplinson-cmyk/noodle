@@ -5,6 +5,7 @@ namespace App\Accounts;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Sends a signed-in person to what they must do before using the site. Public pages stay open. */
@@ -43,7 +44,7 @@ class EnsureAccountReady
         }
 
         // Somebody who still has to show who they are gets the page for that. The others may also look after their account and data.
-        if ($request->routeIs(in_array($step, ['account.password', 'account.two-step'], true) ? $step : 'account.*')) {
+        if ($request->routeIs(self::proof($user) ?? 'account.*')) {
             return $next($request);
         }
 
@@ -52,11 +53,29 @@ class EnsureAccountReady
         return redirect()->guest(route($step));
     }
 
-    private static function nextStep(User $user): ?string
+    /** The page where somebody still has to show who they are. Until then the site shows nothing of theirs. */
+    public static function proof(User $user): ?string
     {
         return match (true) {
             (bool) $user->must_change_password => 'account.password',
             TwoStep::requiredFor($user) && ! $user->hasEnabledTwoFactorAuthentication() => 'account.two-step',
+            default => null,
+        };
+    }
+
+    /** For the bell and the messages: they are in the top bar of pages that stay open too. */
+    public static function demandProof(): void
+    {
+        $step = Auth::user() ? self::proof(Auth::user()) : null;
+
+        if ($step !== null) {
+            abort(redirect()->guest(route($step)));
+        }
+    }
+
+    private static function nextStep(User $user): ?string
+    {
+        return self::proof($user) ?? match (true) {
             SitePolicies::blocks($user) => 'policies.agree',
             CustomFields::missingFor($user) => 'account.details',
             default => null,

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
-/** A log in that waits for its two-step code ends when the password it started with is changed. */
+/** A log in that waits for its two-step code ends when the password it started with is changed, or two-step sign-in is reset. */
 class EndOldChallenge
 {
     public static function remember(User $user): void
@@ -20,10 +20,15 @@ class EndOldChallenge
     {
         $user = User::find($request->session()->get('login.id'));
 
-        if ($user && $request->session()->get('login.password') !== self::mark($user)) {
+        if ($user && ($request->session()->get('login.password') !== self::mark($user) || ! $user->hasEnabledTwoFactorAuthentication())) {
             $request->session()->forget('login');
 
-            return redirect()->route('login')->withErrors(['email' => __('The password of this account was changed. Log in again.')]);
+            return redirect()->route('login')->withErrors(['email' => __('The way to log in to this account was changed. Log in again.')]);
+        }
+
+        // Authenticator apps show the code as "123 456".
+        if (is_string($code = $request->input('code'))) {
+            $request->merge(['code' => preg_replace('/\s+/', '', $code)]);
         }
 
         return $next($request);

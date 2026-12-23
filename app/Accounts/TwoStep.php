@@ -12,7 +12,7 @@ final class TwoStep
 {
     public const POLICIES = [
         'optional' => 'Nobody has to, everyone may',
-        'staff' => 'Administrators, managers and teachers have to',
+        'staff' => 'Administrators, managers, teachers and assistants have to',
         'everyone' => 'Everyone has to',
     ];
 

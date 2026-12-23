@@ -52,9 +52,8 @@
     @endif
 
     @if ($user)
-        <livewire:notifications.bell :compact="true" />
-
-        @if (class_exists(\App\Livewire\Messages\Icon::class))
+        @if (\App\Accounts\EnsureAccountReady::proof($user) === null)
+            <livewire:notifications.bell :compact="true" />
             <livewire:messages.icon />
         @endif
 
