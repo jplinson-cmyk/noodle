@@ -1,0 +1,51 @@
+# Pushing a tag such as v1.0.1 builds the package and publishes it under Releases.
+# The text comes from the part of CHANGELOG.md with the same number.
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Build styles and scripts
+        run: composer install --no-interaction && npm ci && npm run build
+
+      - name: Publish the package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v head="## $version " 'index($0, head) == 1 {on = 1; next} /^## /{on = 0} on' CHANGELOG.md > notes.md
+          test -s notes.md
+          grep -q "'version' => '$version'" config/app.php
+          # start-noodle.cmd sees this file and gets the packages of other makers, which are not in the zip.
+          echo > new-version
+          git add -f public/build new-version
+          git archive --format=zip --prefix=noodle/ -o "noodle-$version.zip" "$(git write-tree)" . \
+            ':!tests' ':!.github/workflows' ':!.github/dependabot.yml' ':!phpunit.xml' ':!phpstan.neon' ':!pint.json'
+          gh release create "$GITHUB_REF_NAME" "noodle-$version.zip" --title "Noodle $version" --notes-file notes.md

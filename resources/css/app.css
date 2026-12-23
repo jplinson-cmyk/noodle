@@ -1,0 +1,976 @@
+@import 'tailwindcss';
+@import '../../vendor/livewire/flux/dist/flux.css';
+
+@source '../views';
+@source '../../app';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../vendor/livewire/flux/stubs/**/*.blade.php';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Colours of text have a contrast of at least 4.5 to 1 with their background. */
+@theme {
+    --font-sans: 'Noto Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+
+    --breakpoint-sm: 36rem;
+    --breakpoint-md: 48rem;
+    --breakpoint-lg: 62rem;
+    --breakpoint-xl: 75rem;
+    --breakpoint-2xl: 87.5rem;
+
+    /* Older views say rounded-xl for cards. Cards are 6px, and one line here beats editing every view. */
+    --radius-xl: 0.375rem;
+    --radius-2xl: 0.75rem;
+
+    /* Flux draws everything from zinc, so setting the scale restyles every Flux component. */
+    --color-zinc-50: #f8f9fa;
+    --color-zinc-100: #e9ecef;
+    --color-zinc-200: #dee2e6;
+    --color-zinc-300: #ced4da;
+    --color-zinc-400: #6a737b;
+    --color-zinc-500: #6a737b;
+    --color-zinc-600: #495057;
+    --color-zinc-700: #343a40;
+    --color-zinc-800: #1d2125;
+    --color-zinc-900: #1d2125;
+    --color-zinc-950: #1d2125;
+
+    --color-red-50: #faeae9;
+    --color-red-200: #eaada6;
+    --color-red-400: #d55a4d;
+    --color-red-500: #ca3120;
+    --color-red-600: #a2271a;
+    --color-red-700: #51140d;
+    --color-amber-50: #fdf7ed;
+    --color-amber-200: #f9deb8;
+    --color-amber-300: #f9deb8;
+    --color-amber-400: #f0ad4e;
+    --color-amber-500: #f0ad4e;
+    --color-amber-600: #60451f;
+    --color-yellow-50: #fdf7ed;
+    --color-yellow-200: #f9deb8;
+    --color-yellow-300: #f9deb8;
+    --color-yellow-400: #f0ad4e;
+    --color-yellow-500: #f0ad4e;
+    --color-yellow-600: #60451f;
+
+    --color-accent: #0f6cbf;
+    --color-accent-hover: #0c5699;
+    --color-accent-active: #094173;
+    --color-accent-content: #0f6cbf;
+    --color-accent-foreground: #ffffff;
+    --color-accent-soft: #e7f0f9;
+
+    --color-paper: #f8f9fa;
+    --color-surface: #ffffff;
+    --color-sunk: #f8f9fa;
+    --color-sunk-strong: #e9ecef;
+    --color-ink: #1d2125;
+    --color-subtle: #495057;
+    --color-muted: #6a737b;
+    --color-line: #dee2e6;
+    --color-line-strong: #868e96;
+
+    /* Unread counts. */
+    --color-yolk: #ca3120;
+    --color-yolk-ink: #ffffff;
+
+    --color-neutral-soft: #dee2e6;
+    --color-neutral-ink: #343a40;
+    --color-info-soft: #cce6ea;
+    --color-info: #00343c;
+    --color-info-line: #99cdd5;
+    --color-success-soft: #d7e4d6;
+    --color-success: #153114;
+    --color-success-line: #aecaad;
+    --color-success-strong: #357a32;
+    --color-warning-soft: #fcefdc;
+    --color-warning: #60451f;
+    --color-warning-line: #f9deb8;
+    --color-danger-soft: #f4d6d2;
+    --color-danger: #51140d;
+    --color-danger-line: #eaada6;
+    --color-danger-strong: #ca3120;
+
+    /* What an activity is for. Used by <x-activity-icon>. */
+    --color-kind-assessment: #d6006f;
+    --color-kind-collaboration: #5b40ff;
+    --color-kind-communication: #c25100;
+    --color-kind-interactive: #8d3d1b;
+    --color-kind-resource: #007f91;
+    --color-kind-other: #495057;
+}
+
+@layer theme {
+    :root {
+        --topbar: 3.75rem;
+        --footer: 0rem;
+    }
+
+    html:has(.sticky-footer) {
+        --footer: 5rem;
+    }
+
+    .dark {
+        --color-zinc-400: #ced4da;
+        --color-zinc-500: #ced4da;
+        --color-zinc-800: #343a40;
+
+        /* Flux turns the accent white in dark mode, so it is set again here. */
+        --color-accent: #0f6cbf;
+        --color-accent-foreground: #ffffff;
+        --color-accent-content: #7baedc;
+        --color-accent-soft: #062b4c;
+
+        --color-paper: #1d2125;
+        --color-surface: #343a40;
+        --color-sunk: #292e33;
+        --color-sunk-strong: #292e33;
+        --color-ink: #dee2e6;
+        --color-subtle: #ced4da;
+        --color-muted: #ced4da;
+        --color-line: #495057;
+        --color-line-strong: #8f959e;
+
+        --color-neutral-soft: #495057;
+        --color-neutral-ink: #dee2e6;
+        --color-info-soft: #00343c;
+        --color-info: #99cdd5;
+        --color-info-line: #006778;
+        --color-success-soft: #153114;
+        --color-success: #aecaad;
+        --color-success-line: #357a32;
+        --color-success-strong: #86b184;
+        --color-warning-soft: #302310;
+        --color-warning: #f9deb8;
+        --color-warning-line: #60451f;
+        --color-danger-soft: #51140d;
+        --color-danger: #eaada6;
+        --color-danger-line: #a2271a;
+
+        --color-kind-assessment: #ff8cc8;
+        --color-kind-collaboration: #b3a6ff;
+        --color-kind-communication: #ffb27a;
+        --color-kind-interactive: #e5a88c;
+        --color-kind-resource: #7fd3df;
+        --color-kind-other: #ced4da;
+    }
+}
+
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-line);
+    }
+
+    html:root {
+        --livewire-progress-bar-color: var(--color-accent);
+        /* A focused item never ends up under the top bar or a sticky footer. */
+        scroll-padding-block: calc(var(--topbar) + 1rem) 6rem;
+    }
+
+    body {
+        overflow-x: clip;
+        background: var(--color-paper);
+        color: var(--color-ink);
+        line-height: 1.5;
+    }
+
+    ::selection {
+        background: var(--color-accent);
+        color: var(--color-accent-foreground);
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--color-accent-content);
+        outline-offset: 2px;
+    }
+
+    :is(input, select, textarea)[aria-invalid='true']:focus-visible {
+        outline-color: #d55a4d;
+    }
+
+    /* The editor's frame carries the focus style for the field inside it. */
+    [x-ref='text']:focus-visible {
+        outline-offset: -2px;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+/* Flux. Its classes sit in a layer, so these rules win without !important. Check them after a Flux update. */
+[data-flux-field]:not(ui-radio, ui-checkbox) {
+    @apply grid gap-2;
+}
+
+[data-flux-label] {
+    @apply mb-0! text-base! leading-tight! font-normal!;
+}
+
+/* The required mark: a small red circle with an exclamation mark. */
+[data-flux-field]:not(ui-radio, ui-checkbox):has(:required) > [data-flux-label]::after,
+.required-mark {
+    content: '';
+    display: inline-block;
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-inline-start: 0.375rem;
+    vertical-align: -0.125rem;
+    background: #ca3120
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' stroke='white' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M7 3.4v4M7 10.4v.1'/%3E%3C/svg%3E");
+    border-radius: 50%;
+}
+
+[data-flux-error] {
+    color: var(--color-danger-strong);
+}
+
+.dark [data-flux-error] {
+    color: var(--color-danger);
+}
+
+[data-flux-button]:not(.rounded-full, [data-flux-button-group] *) {
+    border-radius: 0.25rem;
+}
+
+[data-flux-button] {
+    font-weight: 400;
+    box-shadow: none;
+}
+
+[data-flux-button].h-10 {
+    font-size: 1rem;
+}
+
+/* bg-white is on Flux's default button only, and var(--color-accent) on its primary one. */
+[data-flux-button].bg-white {
+    border-color: var(--color-zinc-300);
+    background: var(--color-neutral-soft);
+    color: var(--color-neutral-ink);
+}
+
+[data-flux-button].bg-white:hover {
+    background: var(--color-zinc-300);
+}
+
+.dark [data-flux-button].bg-white {
+    border-color: var(--color-line-strong);
+}
+
+.dark [data-flux-button].bg-white:hover {
+    background: #5c656d;
+}
+
+[data-flux-button][class*='bg-[var(--color-accent)]']:hover {
+    background: var(--color-accent-hover);
+}
+
+[data-flux-button][class*='bg-[var(--color-accent)]']:active {
+    background: var(--color-accent-active);
+}
+
+[data-flux-button].bg-red-500 {
+    background: var(--color-red-500);
+}
+
+[data-flux-button].bg-red-500:hover {
+    background: var(--color-red-600);
+}
+
+[data-flux-menu] {
+    max-width: calc(100vw - 1rem);
+    padding: 0.375rem 0;
+    border-radius: 0.375rem;
+    border-color: var(--color-line);
+    background: var(--color-surface);
+    box-shadow: 0 8px 16px rgb(0 0 0 / 0.15);
+}
+
+:is([data-flux-menu-item], [data-flux-menu-radio], [data-flux-menu-checkbox]) {
+    padding: 0.375rem 1rem;
+    border-radius: 0;
+    color: var(--color-ink);
+    font-size: 1rem;
+    font-weight: 400;
+}
+
+:is([data-flux-menu-item], [data-flux-menu-radio], [data-flux-menu-checkbox])[data-active] {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-content);
+}
+
+[data-flux-modal] > dialog:not([data-flux-flyout]) {
+    border-radius: 1rem;
+    box-shadow: 0 8px 16px rgb(0 0 0 / 0.15);
+}
+
+/* A shadow does not show on a dark page. */
+.dark [data-flux-modal] > dialog:not([data-flux-flyout]) {
+    border: 1px solid var(--color-line);
+}
+
+@media (width < 48rem) {
+    [data-flux-modal] > dialog:not([data-flux-flyout]) {
+        width: calc(100vw - 1rem);
+    }
+}
+
+[data-flux-modal] [data-flux-heading].text-base {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.5rem;
+}
+
+[data-flux-modal] > dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+}
+
+:is(input, textarea, select)[data-flux-control] {
+    font-size: 1rem;
+    box-shadow: none;
+}
+
+:is(input, textarea, select)[data-flux-control]:disabled {
+    background-color: var(--color-sunk-strong);
+}
+
+/* Small selects are 2rem high: Flux's line of 1.125rem cut the tails off g and y. */
+select[data-flux-control].h-8 {
+    padding-block: 0.25rem;
+    line-height: 1.375rem;
+}
+
+/* Under the top bar, away from the buttons at the bottom. */
+ui-toast-group[position*='top'] {
+    margin-top: calc(var(--topbar) + 0.5rem);
+}
+
+/* The usual greys are too pale on these two backgrounds. */
+:is(.bg-accent-soft, .bg-sunk-strong):not(.dark *) {
+    --color-muted: var(--color-subtle);
+    --color-zinc-400: var(--color-subtle);
+    --color-zinc-500: var(--color-subtle);
+    --color-line-strong: #6a737b;
+}
+
+/* Flux draws these icons, and the arrows of a select, under 3:1. */
+[data-flux-input] .text-zinc-400\/75 {
+    color: var(--color-muted);
+}
+
+select[data-flux-select-native]:not(.dark *) {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236a737b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m8 9 4-4 4 4m0 6-4 4-4-4'/%3E%3C/svg%3E");
+}
+
+/* Field edges need 3:1 against the page to be found without colour vision or perfect sight. */
+input[data-flux-control],
+textarea[data-flux-control],
+select[data-flux-control],
+:is(ui-checkbox, ui-radio):not([data-checked], [data-indeterminate]) :is([data-flux-checkbox-indicator], [data-flux-radio-indicator]) {
+    border-color: var(--color-line-strong);
+}
+
+:is(input, textarea, select)[data-flux-control]:is([data-invalid], [aria-invalid='true']) {
+    border-color: #ca3120;
+}
+
+input[data-flux-control]:focus,
+textarea[data-flux-control]:focus,
+select[data-flux-control]:focus {
+    @apply border-accent-content outline-hidden ring-2 ring-accent-content;
+}
+
+:is(input, textarea, select)[data-flux-control]:is([data-invalid], [aria-invalid='true']):focus {
+    @apply border-[#d55a4d] ring-[#d55a4d];
+}
+
+.dark :is(input, textarea, select)[data-flux-control]:is([data-invalid], [aria-invalid='true']) {
+    border-color: var(--color-danger);
+}
+
+/* In a layer, so a utility such as md:hidden on the same element still wins. */
+@layer components {
+    /* Frame: top bar, a centred column and a drawer on either side of it. */
+    .topbar {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        height: var(--topbar);
+        padding-inline: 0.75rem;
+        border-bottom: 1px solid var(--color-line);
+        background: var(--color-surface);
+    }
+
+    @media (width >= 48rem) {
+        .topbar {
+            padding-inline: 1.25rem;
+        }
+    }
+
+    .topbar-icon {
+        position: relative;
+        display: flex;
+        flex: none;
+        width: 2.5rem;
+        height: 2.5rem;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0.25rem;
+        color: var(--color-ink);
+    }
+
+    .topbar-icon:hover {
+        background: var(--color-sunk-strong);
+    }
+
+    @media (width < 48rem) {
+        .topbar-icon {
+            width: 2.25rem;
+        }
+    }
+
+    .pill {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.25rem;
+        color: var(--color-ink);
+        line-height: 1.5rem;
+        white-space: nowrap;
+    }
+
+    .pill:hover {
+        background: var(--color-sunk-strong);
+    }
+
+    .pill:is([aria-current='page'], .is-current) {
+        background: var(--color-accent-soft);
+        color: var(--color-accent-content);
+        font-weight: 500;
+    }
+
+    .frame {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        column-gap: 1.25rem;
+        padding: calc(var(--topbar) + 1.5rem) 1rem 6rem;
+    }
+
+    @media (width >= 48rem) {
+        .frame {
+            padding-inline: 1.25rem;
+        }
+    }
+
+    .frame > main {
+        width: 100%;
+        max-width: 830px;
+        margin-inline: auto;
+    }
+
+    .frame-full > main {
+        max-width: none;
+    }
+
+    @media (width >= 62rem) {
+        .frame {
+            grid-template-columns: auto minmax(0, 830px) auto;
+            justify-content: center;
+        }
+
+        .frame-full {
+            grid-template-columns: auto minmax(0, 1fr) auto;
+        }
+
+        .frame > main {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .frame > .drawer-start {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .frame > .drawer-end {
+            grid-column: 3;
+            grid-row: 1;
+        }
+    }
+
+    .drawer-panel {
+        display: none;
+        flex-direction: column;
+        background: var(--color-surface);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .drawer[data-open] .drawer-panel {
+        display: flex;
+    }
+
+    .drawer[data-open] .drawer-open-button {
+        display: none;
+    }
+
+    .drawer-start {
+        --drawer-width: 285px;
+    }
+
+    .drawer-end {
+        --drawer-width: 315px;
+    }
+
+    @media (width < 62rem) {
+        .drawer-panel {
+            position: fixed;
+            inset-block: 0;
+            z-index: 50;
+            width: min(var(--drawer-width), calc(100vw - 3rem));
+        }
+
+        .drawer-start .drawer-panel {
+            inset-inline-start: 0;
+            border-inline-end: 1px solid var(--color-line);
+        }
+
+        .drawer-end .drawer-panel {
+            inset-inline-end: 0;
+            border-inline-start: 1px solid var(--color-line);
+        }
+
+        .drawer[data-open] .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            background: rgb(0 0 0 / 0.5);
+        }
+
+        /* A half-round tab near the bottom corner. The page keeps a margin of the same width, so it never lies on the text. */
+        .frame {
+            padding-bottom: calc(var(--footer) + 8rem);
+        }
+
+        .frame:has(> .drawer-start) {
+            padding-inline-start: 1.75rem;
+        }
+
+        .frame:has(> .drawer-end) {
+            padding-inline-end: 1.75rem;
+        }
+
+        .drawer-open-button {
+            position: fixed;
+            bottom: calc(var(--footer) + 4.5rem);
+            z-index: 20;
+            width: 1.5rem;
+            height: 3rem;
+            box-shadow: 0 2px 4px rgb(0 0 0 / 0.15);
+        }
+
+        .drawer-start .drawer-open-button {
+            inset-inline-start: -1px;
+            border-start-end-radius: 1.5rem;
+            border-end-end-radius: 1.5rem;
+        }
+
+        .drawer-end .drawer-open-button {
+            inset-inline-end: -1px;
+            border-start-start-radius: 1.5rem;
+            border-end-start-radius: 1.5rem;
+        }
+    }
+
+    @media (width >= 62rem) {
+        .drawer {
+            position: sticky;
+            top: calc(var(--topbar) + 1.5rem);
+            z-index: 25;
+            align-self: start;
+        }
+
+        .drawer-panel {
+            width: var(--drawer-width);
+            max-height: calc(100dvh - var(--topbar) - var(--footer) - 3rem);
+            border: 1px solid var(--color-line);
+            border-radius: 0.75rem;
+        }
+
+        /* Ends above the help button, which is in the same corner. */
+        .drawer-end .drawer-panel {
+            max-height: calc(100dvh - var(--topbar) - var(--footer) - 5.5rem);
+        }
+
+        .drawer-open-button {
+            width: 2.5rem;
+            height: 2.5rem;
+            border-radius: 50%;
+        }
+    }
+
+    .drawer-open-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--color-line);
+        background: var(--color-surface);
+        color: var(--color-ink);
+    }
+
+    .drawer-open-button:hover {
+        background: var(--color-sunk-strong);
+    }
+
+    /* Course index in Edit mode. A mouse finds the tools of a row over the end of its name, so names keep the full width. */
+    .index-tools {
+        display: flex;
+        flex: none;
+        align-items: center;
+    }
+
+    @media (hover: hover) {
+        .index-row {
+            position: relative;
+        }
+
+        .index-tools {
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: 0;
+            border-radius: 0.25rem;
+            background: var(--color-sunk-strong);
+            opacity: 0;
+        }
+
+        .index-row:is(:hover, :focus-within) .index-tools {
+            opacity: 1;
+        }
+    }
+
+    /* Fixed to the window. app.js keeps its contents in line with the page column. */
+    .sticky-footer {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 20;
+        /* A space-y list around it lifted it off the edge of the window. */
+        margin-bottom: 0 !important;
+        border-top: 1px solid var(--color-line);
+        background: var(--color-surface);
+    }
+
+    .sticky-footer-inner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 5rem;
+        width: var(--column-width, min(830px, 100% - 2rem));
+        margin-inline-start: var(--column-start, auto);
+        margin-inline-end: auto;
+        padding-block: 0.5rem;
+    }
+
+    dialog .sticky-footer {
+        position: static;
+    }
+
+    /* Bottom right, above a sticky footer when there is one. A phone gets a footer with the same links instead. */
+    .page-help {
+        position: fixed;
+        inset-inline-end: 1.25rem;
+        bottom: calc(var(--footer) + 1.25rem);
+        z-index: 20;
+    }
+
+    @media (width < 48rem) {
+        .page-help {
+            display: none;
+        }
+    }
+
+    @media print {
+        .topbar,
+        .drawer,
+        .sticky-footer,
+        .page-help {
+            display: none;
+        }
+
+        .frame {
+            display: block;
+            padding: 0;
+        }
+    }
+}
+
+/* Forms: collapsible sections with the label on the left and the field on the right. */
+.form-section {
+    position: relative;
+    border-top: 1px solid var(--color-line);
+}
+
+.form-section > details > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 1rem;
+    cursor: pointer;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.5rem;
+    list-style: none;
+}
+
+.form-section > details > summary::-webkit-details-marker {
+    display: none;
+}
+
+.form-section > details[open] > summary .form-section-arrow {
+    transform: rotate(90deg);
+}
+
+.form-section > details > div {
+    display: grid;
+    gap: 1rem;
+    padding-block: 0.5rem 1.5rem;
+}
+
+/* The first of several sections offers "Expand all". */
+.form-section-all {
+    display: none;
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 100%;
+    padding-block: 0.5rem;
+    color: var(--color-accent-content);
+}
+
+.form-section:not(.form-section ~ .form-section):has(~ .form-section) {
+    margin-top: 2.5rem;
+}
+
+.form-section:not(.form-section ~ .form-section):has(~ .form-section) > .form-section-all {
+    display: block;
+}
+
+.form-section-all:hover {
+    text-decoration: underline;
+}
+
+.form-row {
+    display: grid;
+    gap: 0.5rem 1rem;
+}
+
+@media (width >= 48rem) {
+    .form-row,
+    .form-section [data-flux-field]:not(ui-radio, ui-checkbox, [data-stacked], [data-stacked] *, :has(> :is(ui-checkbox, ui-radio, ui-switch))) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+        column-gap: 1rem;
+    }
+
+    .form-section [data-flux-field]:not(ui-radio, ui-checkbox, [data-stacked], [data-stacked] *, :has(> :is(ui-checkbox, ui-radio, ui-switch))) > * {
+        grid-column: 2;
+    }
+
+    .form-section [data-flux-field]:not(ui-radio, ui-checkbox, [data-stacked], [data-stacked] *, :has(> :is(ui-checkbox, ui-radio, ui-switch))) > [data-flux-label] {
+        grid-column: 1;
+        grid-row: 1;
+        align-self: start;
+        padding-top: 0.625rem;
+    }
+
+    /* Flux prints the description above the field. Here it goes below, so the field sits beside its label. */
+    .form-section [data-flux-field] > [data-flux-description] {
+        order: 1;
+    }
+
+    .form-section [data-flux-field] > [data-flux-error] {
+        order: 2;
+    }
+
+    .form-section [data-flux-field]:not([data-stacked] *, .form-row *):has(> :is(ui-checkbox, ui-switch)) {
+        margin-inline-start: calc(25% + 0.75rem);
+    }
+}
+
+/* Flux's separators are a hair wider than the menu, which gave it a sideways scroll bar. */
+[data-flux-menu] {
+    overflow-x: hidden;
+}
+
+/* Progress: a plain bar. */
+.strand {
+    height: 1rem;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    background: var(--color-sunk-strong);
+}
+
+.dark .strand {
+    background: var(--color-zinc-600);
+}
+
+.strand-done {
+    height: 100%;
+    background: var(--color-accent);
+    transition: width 400ms ease-out;
+}
+
+/* Text people wrote in Markdown. */
+.reading {
+    overflow-wrap: anywhere;
+}
+
+.reading > * + * {
+    margin-top: 1rem;
+}
+
+.reading :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.reading > :first-child {
+    margin-top: 0;
+}
+
+.reading :is(h1, h2) {
+    font-size: 1.75rem;
+}
+
+.reading h3 {
+    font-size: 1.5rem;
+}
+
+.reading h4 {
+    font-size: 1.25rem;
+}
+
+.reading a {
+    color: var(--color-accent-content);
+    text-decoration: underline;
+}
+
+.reading a:hover {
+    color: var(--color-accent-hover);
+}
+
+.dark .reading a:hover {
+    color: #9fc4e5;
+}
+
+.reading ul {
+    padding-inline-start: 2rem;
+    list-style: disc;
+}
+
+.reading ol {
+    padding-inline-start: 2rem;
+    list-style: decimal;
+}
+
+.reading blockquote {
+    padding-inline-start: 1rem;
+    border-inline-start: 4px solid var(--color-line);
+    color: var(--color-subtle);
+}
+
+.reading :is(code, pre) {
+    border-radius: 0.25rem;
+    background: var(--color-sunk-strong);
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+}
+
+.reading code {
+    padding: 0.15em 0.35em;
+}
+
+.reading pre {
+    overflow-x: auto;
+    padding: 1rem;
+}
+
+.reading pre code {
+    padding: 0;
+    background: none;
+    font-size: 1em;
+}
+
+.reading table {
+    display: block;
+    overflow-x: auto;
+}
+
+.reading :is(th, td) {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-line);
+    text-align: start;
+}
+
+.data-table {
+    width: 100%;
+    text-align: start;
+}
+
+.data-table :is(th, td) {
+    padding: 0.75rem;
+    text-align: start;
+    vertical-align: middle;
+}
+
+.data-table thead th {
+    background: var(--color-surface);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.data-table tbody th {
+    font-weight: 400;
+}
+
+.data-table tbody tr:nth-child(odd) {
+    background: var(--color-sunk);
+}
+
+.data-table tbody tr:hover {
+    background: var(--color-sunk-strong);
+}
+
+/* A name column that stays put covers the cells sliding under it, in the colour of its row. */
+.data-table tbody tr:nth-child(even):not(:hover):has(> .sticky) {
+    background: var(--color-surface);
+}
+
+.data-table tbody > tr > .sticky {
+    background: inherit;
+}
+
+.data-table :is(thead, tbody tr:not(:last-child)) {
+    border-bottom: 1px solid var(--color-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+    }
+}

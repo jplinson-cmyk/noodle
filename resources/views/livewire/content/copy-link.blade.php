@@ -1,0 +1,1 @@
+<flux:menu.item icon="link" x-on:click="navigator.clipboard?.writeText('{{ $url }}').then(() => $flux.toast({ text: @js(__('Link copied.')), variant: 'success' }))">{{ __('Copy link') }}</flux:menu.item>

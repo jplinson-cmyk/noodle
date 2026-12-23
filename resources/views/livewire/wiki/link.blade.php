@@ -1,0 +1,2 @@
+{{-- Without conditional directives: Livewire puts marks around those, which leave a space between the link and the comma after it. --}}
+<a href="{{ $url }}" wire:navigate @class(['text-danger! underline decoration-dashed' => ! $written]) title="{{ $written ? '' : __('Not written yet') }}">{{ $label }}{{ $written ? '' : new Illuminate\Support\HtmlString('<span class="sr-only"> ('.e(__('not written yet')).')</span>') }}</a>

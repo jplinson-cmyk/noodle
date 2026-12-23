@@ -1,0 +1,4 @@
+# Only so that PHP can make a key on Windows, where it looks for a file that is not installed.
+[req]
+distinguished_name = dn
+[dn]

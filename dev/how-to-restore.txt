@@ -1,0 +1,34 @@
+HOW TO GET NOODLE BACK FROM A BACKUP
+
+Each noodle-(date)-(time).zip in this folder is the whole site: courses, people,
+marks, uploaded files, settings and the program itself. Nothing you do here
+changes the Noodle you have now.
+
+The time in the file name is UTC, the world time. The column "Date modified" in
+the folder shows the time on your own clock.
+
+1. Close the Noodle windows and restart the PC, so that no other copy is running.
+2. Make a new, empty folder on a disk with at least 2 GB free. Give it a simple
+   name with English letters only, for example C:\Noodle. If that folder already
+   exists, take another name, such as C:\Noodle2.
+3. Right-click the backup you want, choose Extract All, and pick that folder.
+   This can take 5 minutes. Do not start Noodle from inside the zip.
+4. Open the new folder and double-click start-noodle.cmd once, then wait.
+   The first start takes about a minute, because the database is built again.
+   If Windows asks whether to run the file, choose Run, or "More info" and then
+   "Run anyway".
+5. Log in with the same address and password as before.
+
+From then on, start Noodle from the new folder. Keep the old folder until you
+have checked that everything is there.
+
+The restored Noodle saves its own backups in a new folder in here, named
+restored-(date)-(time), so they never mix with the ones you have.
+If the new folder is on the same disk as the backups, one broken disk takes
+both. Noodle then warns you under Site administration, Security checks. Choose
+another disk in the line BACKUP_FOLDER of the file .env in the new folder.
+
+On another PC, first install PHP 8.3 (winget install PHP.PHP.8.3) and
+PostgreSQL 16, and put this PC's new backup folder in BACKUP_FOLDER as above.
+
+KEEP THESE FILES PRIVATE. They hold names, marks and the passwords of the site.
