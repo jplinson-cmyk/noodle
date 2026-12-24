@@ -1,9 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router'
 import { workSchema } from '../../../shared/workshop.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Button, Card, ErrorText, FileField, Form, Input, Markdown, MarkdownField, Submit, toast, useForm } from '../../ui/index.ts'
-import { useNumber, WorkshopPage } from './parts.tsx'
 
 type Given = Answer['workshop']['submissionForm']
 
@@ -14,18 +15,17 @@ export default function SubmissionPage() {
   const number = useNumber('example')
   const example = key === undefined ? null : key === 'new' ? key : number
   const given = useQuery(trpc.workshop.submissionForm.queryOptions({ activityId, example }))
-  const heading = ({ id }: Given) => `${id === null ? 'Add' : 'Edit'} ${example === null ? 'submission' : 'example submission'}`
+  const heading = `${given.data?.id == null ? 'Add' : 'Edit'} ${example === null ? 'submission' : 'example submission'}`
   return (
-    <WorkshopPage activityId={activityId} query={given} here={heading}>
+    <ActivityPage activityId={activityId} query={given} heading={heading}>
       {(work) => (
         <Card className="space-y-6">
-          <h2 className="text-xl font-bold text-ink">{heading(work)}</h2>
           {work.instructions && <Markdown text={work.instructions} />}
           {/* When what was saved comes back, the files chosen before are old ones. */}
           <WorkForm key={`${example} ${work.files.map((file) => file.id)}`} activityId={activityId} example={example !== null} work={work} />
         </Card>
       )}
-    </WorkshopPage>
+    </ActivityPage>
   )
 }
 

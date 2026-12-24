@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import type { Phase, Strategy } from '../../shared/workshop.ts'
-import content from '../../web/modules/content/index.tsx'
 import { type Given, type Make, makers, readColumns } from '../kit/make.ts'
 import { type Look, type Program, startProgram, type Visit, type Who } from './kit.ts'
 
@@ -9,8 +8,6 @@ let make: Make
 let section_id: number
 /** For looking at the pages: SHOTS=folder npx vitest run tests/browser/workshop.test.ts */
 const shots = process.env.SHOTS
-/** The page around the workshop belongs to the module content. Until it is there, those tests wait. */
-const hasPage = content.routes.some((route) => /^\/activities\/:\w+$/.test(route.path ?? ''))
 
 beforeAll(async () => {
   program = await startProgram()
@@ -34,12 +31,11 @@ const look = async (visit: Visit, name: string) => {
   expect(await visit.problems()).toEqual([])
 }
 /** The browser found nothing wrong, the server did. */
-const refused = async (visit: Visit, what: string) => expect(await visit.problems()).toEqual([`400: /api/workshop.${what}`])
+const refused = async (visit: Visit, what: string) => expect(await visit.problems()).toEqual([`400: /api/${what}`])
 const both: [string, Look][] = [
-  ['phone', { width: 390, height: 800 }],
-  ['wide', { dark: true }],
+  ['phone', { width: 390, height: 800, dark: true }],
+  ['wide', {}],
 ]
-const home = (id: number) => `/activities/${id}`
 const idOf = async (who: Who) => (await program.db.selectFrom('users').select('id').where('email', '=', `${who}@noodle.test`).executeTakeFirstOrThrow()).id
 
 /** A workshop of its own, with criteria that fit its strategy. */
@@ -126,7 +122,7 @@ test.each(both)('a student hands in work, changes it and takes it back: %s', lon
   await page.getByLabel('Title').fill('Harbour at night')
   await press(visit, 'Save changes')
   await says(visit, 'Write something or add a file.')
-  await refused(visit, 'submit')
+  await refused(visit, 'workshop.submit')
   await page.getByLabel('Text').fill('The moon hangs low.')
   await page.locator('input[type=file]').setInputFiles({ name: 'poem.txt', mimeType: 'text/plain', buffer: Buffer.from('The moon hangs low.') })
   await says(visit, 'poem.txt')
@@ -272,7 +268,7 @@ test.each(both)('a teacher decides who assesses whom: %s', long, async (name, wi
   await reviewers.selectOption(chosen)
   await press(visit, 'Add')
   await says(visit, 'This person already assesses that work.')
-  await refused(visit, 'allocate')
+  await refused(visit, 'workshop.allocate')
 
   await page.getByLabel('Scheduled allocation').click()
   await page.getByLabel('Allocate at random when the submission phase ends').check()
@@ -295,7 +291,7 @@ test.each(both)('a teacher corrects both grades, the author reads them: %s', lon
   await page.getByLabel('Override grade for submission (0 to 80)').fill('81')
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
   await page.locator('[aria-invalid=true]').first().waitFor()
-  await refused(visit, 'saveGrade')
+  await refused(visit, 'workshop.saveGrade')
   await page.getByLabel('Override grade for submission (0 to 80)').fill('72.5')
   await page.getByLabel('Feedback for the author').fill('The gulls made me smile.')
   await page.getByRole('button', { name: 'Save changes', exact: true }).click()
@@ -324,9 +320,39 @@ test.each(both)('a teacher corrects both grades, the author reads them: %s', lon
   await look(author, `author-${name}`)
 })
 
-// ---- On the page of the activity
+test.each(both)('a teacher adds a workshop and changes its settings: %s', long, async (name, window) => {
+  const visit = await program.open('teacher', window)
+  const { page } = visit
+  const { course_id } = await program.db.selectFrom('sections').select('course_id').where('id', '=', section_id).executeTakeFirstOrThrow()
+  await visit.go(`/courses/${course_id}/sections/${section_id}/activities/create/workshop`)
+  await page.getByLabel('Name', { exact: true }).fill(`Haiku ${name}`)
+  await page.getByRole('button', { name: 'Expand all' }).click()
+  await page.getByLabel('Grading strategy').selectOption('Rubric')
+  await page.getByLabel('Submission grade to pass').fill('90')
+  await page.getByLabel('Start the assessment phase after the deadline').check()
+  await press(visit, 'Save and display')
+  await says(visit, 'The pass mark cannot be more than the grade for submission.')
+  await refused(visit, 'content.create')
+  await look(visit, `settings-${name}`)
+  await page.getByLabel('Submission grade to pass').fill('40')
+  await press(visit, 'Save and display')
+  await says(visit, 'Set a due date first: the switch happens at the submission deadline.')
+  await refused(visit, 'content.create')
+  await page.getByLabel('Start the assessment phase after the deadline').uncheck()
+  await press(visit, 'Save and display')
+  await heading(visit, 'Setup phase')
+  await look(visit, `home-setup-${name}`)
 
-test.skipIf(!hasPage).each(both)('a teacher takes a workshop to its end: %s', long, async (name, window) => {
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('button', { name: 'Expand all' }).click()
+  expect(await page.getByLabel('Submission grade to pass').inputValue()).toBe('40')
+  await page.getByLabel('Instructions for submission').fill('Three lines.')
+  await press(visit, 'Save and display')
+  await says(visit, 'Three lines.')
+  expect(await visit.problems()).toEqual([])
+})
+
+test.each(both)('a teacher takes a workshop to its end: %s', long, async (name, window) => {
   const visit = await program.open('teacher', window)
   const { page } = visit
   const id = await workshop(`Planner ${name}`, 'assessment', 'accumulative', { conclusion: 'Well done, **all**.' })
@@ -334,7 +360,7 @@ test.skipIf(!hasPage).each(both)('a teacher takes a workshop to its end: %s', lo
   await reviewed(poem, 'student2', 80)
   await reviewed(poem, 'student3', 60)
   await work(id, 'student2', 'Rain')
-  await visit.go(home(id))
+  await visit.go(`/activities/${id}`)
   await heading(visit, 'Grades report')
   await look(visit, `home-assessment-${name}`)
   await press(visit, /^Switch to the next phase/)
@@ -350,21 +376,21 @@ test.skipIf(!hasPage).each(both)('a teacher takes a workshop to its end: %s', lo
   await look(visit, `home-closed-${name}`)
 
   const author = await program.open('student1', window)
-  await author.go(home(id))
+  await author.go(`/activities/${id}`)
   await heading(author, 'Your grades')
   await says(author, '56 of 80')
   await says(author, 'Well done')
   await look(author, `home-author-${name}`)
 })
 
-test.skipIf(!hasPage).each(both)('the way in for a student: %s', long, async (name, window) => {
+test.each(both)('the way in for a student: %s', long, async (name, window) => {
   const visit = await program.open('student1', window)
   const id = await workshop(`Way in ${name}`, 'setup', 'accumulative', { examples_mode: 'voluntary', submission_instructions: 'One poem.' })
   await make.workshopSubmission({ activity_id: id, user_id: await idOf('teacher'), title: 'A model poem', body: 'Three gulls.', example_number: 1 })
-  await visit.go(home(id))
+  await visit.go(`/activities/${id}`)
   await says(visit, 'The workshop is being set up.')
   await program.db.updateTable('workshops').set({ phase: 'submission' }).where('activity_id', '=', id).execute()
-  await visit.go(home(id))
+  await visit.go(`/activities/${id}`)
   await says(visit, 'You have not handed in your work.')
   await look(visit, `home-submission-${name}`)
   await visit.page.getByRole('link', { name: 'Add submission' }).last().click()
@@ -372,7 +398,7 @@ test.skipIf(!hasPage).each(both)('the way in for a student: %s', long, async (na
   await work(id, 'student1', 'Harbour at night')
   await reviewed(await work(id, 'student2', 'Rain'), 'student1', null)
   await program.db.updateTable('workshops').set({ phase: 'assessment' }).where('activity_id', '=', id).execute()
-  await visit.go(home(id))
+  await visit.go(`/activities/${id}`)
   await heading(visit, 'Assigned submissions to assess')
   await look(visit, `home-student-${name}`)
   await visit.page.getByRole('link', { name: 'Assess: Rain' }).click()

@@ -63,6 +63,7 @@ async function takesWork(ctx: Context, activityId: number): Promise<Answer> {
   const course = activity && (await findCourse(ctx, activity.course_id))
   if (seen !== 'yes' || !course) return seen
   const dates = await datesOf(ctx, activity, me(ctx))
+  const isClosed = isPast(dates.closes_at) && !isFuture(dates.extended_until)
   // Nobody trying out the student role leaves work behind.
-  return hasEnded(course) || isFuture(dates.opens_at) || isPast(dates.closes_at) || (await triesRoleIn(ctx, activityId)) ? { no: 'This is closed for new work.' } : 'yes'
+  return hasEnded(course) || isFuture(dates.opens_at) || isClosed || (await triesRoleIn(ctx, activityId)) ? { no: 'This is closed for new work.' } : 'yes'
 }

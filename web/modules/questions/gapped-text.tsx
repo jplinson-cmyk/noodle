@@ -9,7 +9,6 @@ export function GappedText({ text, gap }: { text: string; gap: (id: string) => R
 
 const inside = (parent: Node, gap: (id: string) => ReactNode): ReactNode[] =>
   [...parent.childNodes].map((node, place) => {
-    // biome-ignore lint/suspicious/noArrayIndexKey: a text keeps its order
     if (node instanceof Text)
       return <Fragment key={place}>{node.data.split(/\[\[(\d+)\]\]/).map((part, i) => (i % 2 ? <Fragment key={part}>{gap(part)}</Fragment> : part))}</Fragment>
     if (!(node instanceof Element)) return null

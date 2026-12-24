@@ -97,7 +97,6 @@ export const contentsRouter = router({
       contents.sectionsOf(ctx, activity),
     ])
     return {
-      title: activity.title,
       courseId: activity.course_id,
       visible: activity.is_visible,
       max_points: item?.max_points ?? 100,

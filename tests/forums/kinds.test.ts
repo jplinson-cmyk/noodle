@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { activityTypes } from '../../server/core/activities.ts'
 import { inTransaction } from '../../server/core/context.ts'
+import { quickChange } from '../../server/core/outline.ts'
 import { addAnnouncements } from '../../server/modules/forums/type.ts'
 import { containing, gone, makeScene, refused, wrong } from './scene.ts'
 
@@ -24,6 +25,13 @@ describe('a single simple discussion', () => {
     expect(await s.thread(s.student, single as number)).toMatchObject({ title: 'Is Pluto still a planet?', posts: [{ body: 'Is Pluto still a planet?' }] })
     await s.reply(s.student, single as number)
     expect((await s.thread(s.student, single as number)).posts).toHaveLength(2)
+  })
+
+  it('gets the new name of its forum from the course page, too', async () => {
+    const forum = await s.forum({ type: 'single' }, { title: 'Is Pluto a planet?', intro: 'Give one reason.' })
+    const single = (await s.board(s.student, forum)).single as number
+    await quickChange(s.as(s.teacher), forum, { title: 'Pluto' })
+    expect(await s.thread(s.student, single)).toMatchObject({ title: 'Pluto', posts: [{ body: 'Give one reason.' }] })
   })
 
   it('cannot be removed, moved, pinned or get a second topic', async () => {
@@ -74,7 +82,7 @@ it('hides answers in a question and answer forum until one of your own has settl
   const api = s.t.as(s.student).forums
   const hidden = await s.thread(s.student, discussionId)
   expect([hidden.hidesReplies, hidden.posts.length, hidden.total]).toEqual([true, 1, 0])
-  expect(JSON.stringify([hidden, await s.board(s.student, forum), (await api.search({ activityId: forum.id, words: 'scattering' })).posts])).not.toMatch(/scattering|Omar/)
+  expect(JSON.stringify([hidden, await s.board(s.student, forum), await api.search({ activityId: forum.id, words: 'scattering' })])).not.toMatch(/scattering|Omar/)
   expect((await s.board(s.student, forum)).discussions).toMatchObject([{ replies: 0, unread: 1, last: { by: { name: 'Tomas Reyes' } } }])
   await expect(api.replyForm({ discussionId, postId: answer })).rejects.toMatchObject(gone)
   await expect(api.reply({ discussionId, postId: answer, body: 'Yes!' })).rejects.toMatchObject(gone)

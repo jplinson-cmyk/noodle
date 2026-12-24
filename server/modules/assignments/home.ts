@@ -11,7 +11,6 @@ import { oneOf } from '../../core/standing.ts'
 import { isFuture } from '../../rights/facts.ts'
 import { activity as activityRight, allow, canMark, isYes, learnsIn, submission } from '../../rights/index.ts'
 import { type CriteriaView, pickedFor, viewOf } from './criteria.ts'
-import { teacherLinks } from './header.ts'
 import { oncePerWork, rosterOf } from './roster.ts'
 import {
   blank,
@@ -67,7 +66,6 @@ async function summaryOf(ctx: PersonContext, task: Task) {
     /** Where the button "Grade" goes: the first who waits, or else the first of the list. */
     first: others[0]?.key ?? null,
     /** The page around this one has no tabs for them, because staffLinks() of a type cannot ask who is looking. */
-    links: isYes(await activityRight.update(ctx, activity)) ? teacherLinks(task) : [],
   }
 }
 

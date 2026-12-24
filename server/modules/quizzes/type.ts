@@ -20,6 +20,7 @@ import { FieldErrors, fieldErrors } from '../../core/errors.ts'
 import { files } from '../../core/files.ts'
 import * as gradebook from '../../core/gradebook.ts'
 import type { DB } from '../../db/types.ts'
+import { isYes, activity as rights } from '../../rights/index.ts'
 import { erase, retime } from './attempts.ts'
 import { copyContents } from './copy.ts'
 import { rescore } from './grading.ts'
@@ -136,47 +137,48 @@ async function inSettings<Value>(work: () => Promise<Value>): Promise<Value> {
   }
 }
 
-export const quizType = {
-  ...defineActivityType<QuizSettings>({
-    key: 'quiz',
-    label: 'Quiz',
-    description: 'Questions that mark themselves, with essays marked by staff.',
-    icon: 'question-mark-circle',
-    category: 'assessment',
-    graded: true,
-    defaults: quizDefaults,
-    settings: quizSettings,
-    load,
-    save,
-    completionRules: ['none', 'manual', 'submitted', 'passed'],
-    dateLabels: { opens_at: 'Open the quiz', due_at: 'Due date', closes_at: 'Close the quiz' },
-    placesDates: true,
-    // Its page says when it opens and closes.
-    readsEarly: true,
-    // "Questions" and "Overrides" are for teachers only, so the screens of the quiz have them.
-    staffLinks: ({ id }) => [{ label: 'Results', url: `/activities/${id}/reports` }],
-    async submitters(ctx, { id }) {
-      const rows = await ctx.db.selectFrom('quiz_attempts').select('user_id').distinct().where('activity_id', '=', id).where('status', 'in', ['submitted', 'graded']).execute()
-      return rows.map((row) => row.user_id)
-    },
-    async duplicate(ctx, from, to) {
-      for (const file of await files.of(ctx, 'activity', from.id, 'content')) await files.copy(ctx, file, ['activity', to.id])
-      await save(ctx, to, await load(ctx, from))
-      // Stored scrambled, so the form never holds it.
-      const { password } = await quizOf(ctx, from.id)
-      await ctx.db.updateTable('quizzes').set({ password }).where('activity_id', '=', to.id).execute()
-      await copyContents(ctx, from, to)
-    },
-    /** Personal overrides go with the attempts; those of groups stay. */
-    async reset(ctx, { id }) {
-      const attempts = await ctx.db.selectFrom('quiz_attempts').select('id').where('activity_id', '=', id).execute()
-      await erase(
-        ctx,
-        attempts.map((attempt) => attempt.id),
-      )
-      await ctx.db.deleteFrom('quiz_overrides').where('activity_id', '=', id).where('user_id', 'is not', null).execute()
-    },
-  }),
+export const quizType = defineActivityType<QuizSettings>({
+  key: 'quiz',
+  label: 'Quiz',
+  description: 'Questions that mark themselves, with essays marked by staff.',
+  icon: 'question-mark-circle',
+  category: 'assessment',
+  graded: true,
+  defaults: quizDefaults,
+  settings: quizSettings,
+  load,
+  save,
+  completionRules: ['none', 'manual', 'submitted', 'passed'],
+  dateLabels: { opens_at: 'Open the quiz', due_at: 'Due date', closes_at: 'Close the quiz' },
+  // Its page says when it opens and closes.
+  readsEarly: true,
+  async staffLinks(activity, ctx) {
+    const at = `/activities/${activity.id}`
+    const results = { label: 'Results', url: `${at}/reports` }
+    if (!isYes(await rights.update(ctx, activity))) return [results]
+    return [{ label: 'Questions', url: `${at}/questions` }, results, { label: 'Overrides', url: `${at}/overrides` }]
+  },
+  async submitters(ctx, { id }) {
+    const rows = await ctx.db.selectFrom('quiz_attempts').select('user_id').distinct().where('activity_id', '=', id).where('status', 'in', ['submitted', 'graded']).execute()
+    return rows.map((row) => row.user_id)
+  },
+  async duplicate(ctx, from, to) {
+    for (const file of await files.of(ctx, 'activity', from.id, 'content')) await files.copy(ctx, file, ['activity', to.id])
+    await save(ctx, to, await load(ctx, from))
+    // Stored scrambled, so the form never holds it.
+    const { password } = await quizOf(ctx, from.id)
+    await ctx.db.updateTable('quizzes').set({ password }).where('activity_id', '=', to.id).execute()
+    await copyContents(ctx, from, to)
+  },
+  /** Personal overrides go with the attempts; those of groups stay. */
+  async reset(ctx, { id }) {
+    const attempts = await ctx.db.selectFrom('quiz_attempts').select('id').where('activity_id', '=', id).execute()
+    await erase(
+      ctx,
+      attempts.map((attempt) => attempt.id),
+    )
+    await ctx.db.deleteFrom('quiz_overrides').where('activity_id', '=', id).where('user_id', 'is not', null).execute()
+  },
   /** The gradebook asks for it after a new maximum and after a typed mark was cleared. */
-  rescore: rescore satisfies gradebook.Rescore,
-}
+  rescore,
+})

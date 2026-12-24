@@ -173,10 +173,3 @@ export const twoStepRules = {
   staff: 'Administrators, managers, teachers and assistants have to',
   everyone: 'Everyone has to',
 } as const
-
-/** The two letters on a person's round picture: of the first and the last name. */
-export function initials(name: string): string {
-  const words = name.split(/\s+/).filter(Boolean)
-  const letters = words.length > 1 ? [words[0], words.at(-1)] : words
-  return letters.map((word) => [...(word ?? '')][0]?.toUpperCase()).join('')
-}

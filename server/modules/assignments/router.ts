@@ -6,7 +6,6 @@ import { person, router } from '../../core/trpc.ts'
 import { addComment, commentsOn } from './comments.ts'
 import * as grader from './grader.ts'
 import * as form from './grading-form.ts'
-import { header } from './header.ts'
 import * as home from './home.ts'
 import { actionSchema, extensionSchema, listSchema, markSchema, targetSchema, typedSchema, worksheetSchema } from './inputs.ts'
 import * as list from './list.ts'
@@ -33,7 +32,6 @@ export const assignmentsRouter = router({
   comment: person.input(z.object({ submissionId: id, body: commentText })).mutation(({ ctx, input }) => addComment(ctx, input.submissionId, input.body)),
 
   /* The list of staff */
-  header: person.input(activity).query(({ ctx, input }) => header(ctx, input.activityId)),
   list: person.input(listSchema).query(({ ctx, input }) => list.list(ctx, input)),
   change: person.input(actionSchema).mutation(({ ctx, input }) => list.apply(ctx, input)),
   extend: person.input(extensionSchema).mutation(({ ctx, input }) => list.extendFor(ctx, input)),

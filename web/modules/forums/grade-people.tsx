@@ -1,8 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { countWords, markFields } from '../../../shared/forums.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Avatar, EmptyState, Form, Input, Markdown, Pagination, Select, Submit, Textarea, TextLink, Time, toast, useForm, useList } from '../../ui/index.ts'
-import { ForumPage, GroupMenu, useNumber } from './parts.tsx'
+import { GroupMenu } from './parts.tsx'
 
 type Data = Answer['forums']['grading']
 type Student = Data['students'][number]
@@ -12,7 +14,7 @@ export default function GradePeople() {
   const [list, setList] = useList({ page: 1, group: 0 })
   const grading = useQuery(trpc.forums.grading.queryOptions({ activityId, ...list }, { placeholderData: keepPreviousData }))
   return (
-    <ForumPage query={grading} heading={() => 'Grade people'} tabTitle={(forum) => `Grade ${forum}`}>
+    <ActivityPage activityId={activityId} query={grading} heading="Grade people">
       {(data) => (
         <>
           <p className="mb-4 text-muted">One mark for everything a student posted in this forum.</p>
@@ -32,7 +34,7 @@ export default function GradePeople() {
           <Pagination page={list.page} perPage={data.perPage} total={data.total} />
         </>
       )}
-    </ForumPage>
+    </ActivityPage>
   )
 }
 

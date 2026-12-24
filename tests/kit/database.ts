@@ -37,10 +37,23 @@ const extrasAfter = [
 
 type Query = (text: string) => Promise<Record<string, unknown>[]>
 
+/** With several runs at once the server has no place left now and then. That passes, so it waits for one. */
+async function toServer(): Promise<pg.Client> {
+  for (let tries = 1; ; tries++) {
+    const client = new pg.Client({ ...config.database, database: 'postgres' })
+    try {
+      await client.connect()
+      return client
+    } catch (error) {
+      if ((error as { code?: string }).code !== '53300' || tries === 60) throw error
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    }
+  }
+}
+
 /** Work on the server itself. Only databases with the prefix of the tests are made or dropped here. With a lock: one at a time, over all runs. */
 export async function onServer<Result>(work: (query: Query) => Promise<Result>, lock?: 'template' | 'screens'): Promise<Result> {
-  const client = new pg.Client({ ...config.database, database: 'postgres' })
-  await client.connect()
+  const client = await toServer()
   try {
     if (lock) await client.query(`select pg_advisory_lock(hashtextextended('${prefix}${lock}', 0))`)
     return await work(async (text) => (await client.query(text)).rows)
@@ -109,8 +122,7 @@ async function copy(query: Query, templateName: string, name: string): Promise<v
  */
 export async function takeDatabase(): Promise<{ name: string; give: () => Promise<void> }> {
   const empty = await template()
-  const client = new pg.Client({ ...config.database, database: 'postgres' })
-  await client.connect()
+  const client = await toServer()
   const query = async (text: string) => (await client.query(text)).rows
   for (let number = 1; ; number++) {
     const name = `${empty}_${number}`

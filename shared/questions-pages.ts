@@ -45,13 +45,8 @@ export const tagsInput = z.object({ tags: upTo(1000) })
 
 // ---- Files
 
-export const formats = {
-  aiken: { label: 'Aiken format', summary: 'Plain text with multiple choice questions that have one right answer.' },
-  gift: { label: 'GIFT format', summary: 'Plain text. Has most types: multiple choice, true or false, short answer, matching, numerical, essay and description.' },
-  xml: { label: 'Moodle XML format', summary: 'Has every type except calculated, with feedback, hints and tags.' },
-} as const
-export type Format = keyof typeof formats
 const format = z.enum(['aiken', 'gift', 'xml'])
+export type Format = z.infer<typeof format>
 export const questionFiles = ['txt', 'gift', 'xml']
 
 export const importInput = z.object({

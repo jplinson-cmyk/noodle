@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import { FORM_OPTIONS, type Picks, workOut } from '../../../shared/advanced-grading.ts'
 import { markFields, returnFields, WORKFLOW } from '../../../shared/assignments.ts'
 import { trpc } from '../../app/api.ts'
+import { told } from '../../app/failure.ts'
 import {
   Alert,
   Badge,
@@ -25,7 +26,7 @@ import {
   useForm,
 } from '../../ui/index.ts'
 import { type Marking, type Target, withShow } from './grader.tsx'
-import { pointsText, SavedFiles, told, useUnsaved } from './parts.tsx'
+import { pointsText, SavedFiles, useUnsaved } from './parts.tsx'
 
 const seenTexts = {
   held: 'Saved. The student sees nothing until it is released.',
@@ -39,26 +40,28 @@ export function MarkPanel({ data, show }: { data: Marking; show: string }) {
   const { frozen, item, form: criteria, work, activity, student } = data
   // What the marker had before them when they began. When work comes in meanwhile, the server says so.
   const [target] = useState<Target>(work ? { submissionId: work.id } : { activityId: activity.id, key: student.key })
-  const [saved, setSaved] = useState(() => ({
+  // Giving one member another mark is a choice of the marker, so it stays after saving.
+  const [wholeGroup, setWholeGroup] = useState(true)
+  const values = {
     points: data.points,
     feedback: data.feedback,
     uploads: [] as string[],
     picks: data.picks,
     state: data.states.length > 0 ? data.state : null,
     markerId: data.mayAllocate ? data.markerId : undefined,
-    wholeGroup: true,
-  }))
+    wholeGroup,
+  }
   const form = useForm(markFields, trpc.assignments.mark.mutationOptions(), {
-    values: saved,
+    values,
     input: (given) => ({ target, ...given }),
     done: ({ seen }, given) => {
-      const now = { ...saved, ...given, uploads: [] }
-      setSaved(now)
-      form.reset(now)
+      setWholeGroup(given.wholeGroup)
+      // The added files are among the saved ones now.
+      form.reset({ ...given, uploads: [] })
       toast(seenTexts[seen], 'success')
     },
   })
-  useUnsaved(JSON.stringify(form.values) !== JSON.stringify(saved))
+  useUnsaved(JSON.stringify(form.values) !== JSON.stringify(values))
   const remove = useMutation(trpc.assignments.removeFeedbackFile.mutationOptions(told))
 
   const saveAndNext = async () => {

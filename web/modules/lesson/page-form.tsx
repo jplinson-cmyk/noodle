@@ -14,9 +14,10 @@ import {
   rowLimits,
   withoutEmpty,
 } from '../../../shared/lesson.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, api, trpc } from '../../app/api.ts'
 import { type BoundForm, Button, Card, Checkbox, ErrorText, Form, Input, MarkdownField, Select, Submit, Textarea, useForm } from '../../ui/index.ts'
-import { LessonPage, useNumber } from './parts.tsx'
 
 // Asked once: news from the server must not write over what somebody is typing.
 const once = { staleTime: 'static', gcTime: 0 } as const
@@ -34,9 +35,9 @@ function NewPage() {
   const at = { activityId, after: after === null ? null : Number(after) || 0 }
   const empty = useQuery(trpc.lesson.newPage.queryOptions({ ...at, type: params.get('type') ?? 'content' }, once))
   return (
-    <LessonPage activityId={activityId} query={empty} heading={empty.data ? `Add page: ${pageTypes[empty.data.page.type]}` : null} tabTitle="Add page">
+    <ActivityPage activityId={activityId} query={empty} heading={empty.data ? `Add page: ${pageTypes[empty.data.page.type]}` : null}>
       {(start) => <Editor activityId={activityId} start={start} saved="Page added." save={(page) => api.lesson.addPage.mutate({ ...at, page })} />}
-    </LessonPage>
+    </ActivityPage>
   )
 }
 
@@ -44,9 +45,9 @@ function ChangePage() {
   const at = { activityId: useNumber('activity'), pageId: useNumber('page') }
   const now = useQuery(trpc.lesson.page.queryOptions(at, once))
   return (
-    <LessonPage activityId={at.activityId} query={now} heading={now.data ? `Edit page: ${pageTypes[now.data.page.type]}` : null} tabTitle="Edit page">
+    <ActivityPage activityId={at.activityId} query={now} heading={now.data ? `Edit page: ${pageTypes[now.data.page.type]}` : null}>
       {(start) => <Editor activityId={at.activityId} start={start} saved="Page saved." save={(page) => api.lesson.changePage.mutate({ ...at, page })} />}
-    </LessonPage>
+    </ActivityPage>
   )
 }
 
@@ -108,7 +109,8 @@ function Editor({ activityId, start, saved, save }: { activityId: number; start:
                     disabled: answers.length <= least,
                     onClick() {
                       set(answers.filter((one: AnswerRow) => one !== row))
-                      add.current?.focus()
+                      // After the draw, because a full list has no button to add.
+                      requestAnimationFrame(() => add.current?.focus())
                     },
                   }
             }

@@ -5,7 +5,7 @@ import type { DB } from '../db/types.ts'
 import { audit } from './audit.ts'
 import { cleanRestrictions, forget, restrictionsForForm } from './availability.ts'
 import { recheck } from './completion.ts'
-import type { Context } from './context.ts'
+import type { Context, PersonContext } from './context.ts'
 import { fieldErrors, found, missing } from './errors.ts'
 import { files } from './files.ts'
 import { all } from './module.ts'
@@ -17,6 +17,7 @@ export type Course = Selectable<DB['courses']>
 export type Section = Selectable<DB['sections']>
 export type Activity = Selectable<DB['activities']>
 
+export type PageLink = { label: string; url: string }
 export type ActivityCategory = 'assessment' | 'collaboration' | 'communication' | 'interactive' | 'resource' | 'other'
 
 /** What a kind of activity supplies. The rest of the platform never checks for a type by name. */
@@ -50,7 +51,12 @@ export type ActivityType<Settings = any> = {
   showsInline: boolean
   /** True when students may read its page before it opens, because the page says when that is. */
   readsEarly: boolean
-  staffLinks(activity: Activity): { label: string; url: string }[]
+  /** The pages for staff, as tabs beside "Settings". ctx.user is who looks. */
+  staffLinks(activity: Activity, ctx: PersonContext): PageLink[] | Promise<PageLink[]>
+  /** What the page around the activity leaves out. The title stays for screen readers. */
+  leavesOut?(ctx: Context, activity: Activity): Promise<{ title?: boolean; description?: boolean }>
+  /** Which of these activities lead somewhere else at once, by id: the course page then links to /activities/:id/open, and that address is in the http of the module. */
+  opensDirectly?(ctx: Context, activityIds: number[]): Promise<Map<number, { newTab: boolean }>>
   /** Who has already handed in, finished or posted something: for the "submitted" completion rule, and because an activity with work is not deleted. */
   submitters(ctx: Context, activity: Activity): Promise<number[]>
   /**
@@ -62,6 +68,8 @@ export type ActivityType<Settings = any> = {
   reset(ctx: Context, activity: Activity): Promise<void>
   /** Called after the activity got another title, was deleted or came back, when more has to follow. */
   follow?(ctx: Context, activity: Activity, what: 'renamed' | 'deleted' | 'restored'): Promise<void>
+  /** Works out the mark again and gives it to gradebook.record(): for everyone, or for one person after staff take back a mark they typed. */
+  rescore?(ctx: Context, activity: Activity, userId?: number): Promise<void>
   /** Only on the stand-in for a type whose add-on is turned off or gone. */
   missing?: true
 }

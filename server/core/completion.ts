@@ -7,7 +7,7 @@ import { type Activity, activityTypeOf } from './activities.ts'
 import { audit } from './audit.ts'
 import { forget as forgetRules, rulesOf } from './availability.ts'
 import { reviewBadges } from './badges.ts'
-import { type Context, inTransaction } from './context.ts'
+import { type Context, inTransaction, type PersonContext } from './context.ts'
 import { enqueue } from './jobs.ts'
 import { emit } from './module.ts'
 import { releasedMarks } from './released-marks.ts'
@@ -48,6 +48,12 @@ export async function record(ctx: Context, activity: TrackedActivity, who: numbe
     await reviewBadges(ctx, { courseId: course.id, userIds })
     await emit(ctx, 'activity.completed', { activity, userIds })
   })
+}
+
+/** Somebody opens an activity: for the log, for the rule "View the activity", and for recheck(). Ask activity.view first. */
+export async function viewed(ctx: PersonContext, activity: TrackedActivity): Promise<void> {
+  await record(ctx, activity, ctx.user.id, 'viewed')
+  await audit(ctx, 'activity.viewed', { subject: ['activity', activity.id], courseId: activity.course_id })
 }
 
 /** What staff set by hand stays until staff take it back. */

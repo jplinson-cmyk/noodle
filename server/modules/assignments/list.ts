@@ -217,6 +217,7 @@ async function detailsOf(ctx: PersonContext, rows: Row[]) {
 function words(text: string, most: number): string {
   const signs: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&amp;': '&' }
   const plain = renderMarkdown(text.slice(0, 2000))
+    .replace(/<\/?(strong|em|a|code|del)\b[^>]*>/g, '')
     .replace(/<[^>]*>/g, ' ')
     .replace(/&(lt|gt|quot|amp);/g, (sign) => signs[sign] ?? sign)
     .replace(/\s+/g, ' ')

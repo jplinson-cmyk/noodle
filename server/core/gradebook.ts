@@ -32,8 +32,8 @@ export const itemTitle = (item: Pick<Item, 'title' | 'activity'>): string => ite
 export const isLocked = (item: Pick<GradeItem, 'locked' | 'lock_after'>): boolean => item.locked || isPast(item.lock_after)
 
 /** Works the marks of an activity out again from the work itself: after a new maximum for everyone, or for one person after a typed mark is cleared. */
-export type Rescore = (ctx: Context, activity: Activity, userId?: number) => Promise<void>
-const rescoreOf = (activity: Activity | null): Rescore | undefined => (activity ? (activityTypeOf(activity) as ActivityType & { rescore?: Rescore }).rescore : undefined)
+export type Rescore = NonNullable<ActivityType['rescore']>
+const rescoreOf = (activity: Activity | null): Rescore | undefined => (activity ? activityTypeOf(activity).rescore : undefined)
 
 /* Reading */
 

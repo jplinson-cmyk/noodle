@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useId } from 'react'
 import { type Choice, filesText, type Gap, maxFiles, type Question, type Response } from '../../../shared/questions.ts'
 import { Button, CheckboxGroup, cx, ErrorText, FieldGroup, Input, Markdown, MarkdownField, RadioGroup, Select, Textarea } from '../../ui/index.ts'
 import { GappedText } from './gapped-text.tsx'
@@ -186,12 +186,14 @@ function EssayInput({ question, value, onChange, locked, files, ...text }: Omit<
 
 function OrderInput({ items, order, onChange, locked, ...text }: { items: Choice[]; order?: string[]; onChange: (order: string[]) => void; locked?: boolean } & Text) {
   const now = order?.length ? order.flatMap((id) => items.find((item) => item.id === id) ?? []) : items
+  // Two questions on one page can have items with the same id.
+  const own = useId()
   const pressed = useKeepFocus(order)
   const shift = (from: number, by: -1 | 1) => {
     const ids = now.map((item) => item.id)
     const [id] = ids.splice(from, 1) as [string]
     ids.splice(from + by, 0, id)
-    pressed.current = `order-${id}-${by}`
+    pressed.current = `${own}-${id}-${by}`
     onChange(ids)
   }
   const step = ({ id, text }: Choice, index: number, by: -1 | 1) => {
@@ -199,7 +201,7 @@ function OrderInput({ items, order, onChange, locked, ...text }: { items: Choice
     return (
       <Button
         size="sm"
-        id={`order-${id}-${by}`}
+        id={`${own}-${id}-${by}`}
         icon={by < 0 ? 'arrow-up' : 'arrow-down'}
         aria-label={`Move ${by < 0 ? 'up' : 'down'}: ${text}`}
         // Not disabled: that would take the focus away at the top and at the bottom.

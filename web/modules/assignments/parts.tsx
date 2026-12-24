@@ -1,27 +1,16 @@
-import { type UseQueryResult, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate } from 'react-router'
 import { z } from 'zod'
 import { commentText, type RowStatus, STATUSES } from '../../../shared/assignments.ts'
 import { type Answer, trpc } from '../../app/api.ts'
-import { failure } from '../../app/failure.ts'
-import { useFrame } from '../../app/frame.tsx'
-import { ActivityIcon, Badge, Button, confirm, cx, FileList, Form, Icon, Load, Markdown, PageHeader, Submit, Tabs, Textarea, Time, toast, useForm } from '../../ui/index.ts'
+import { Badge, Button, confirm, cx, FileList, Form, Icon, Load, Markdown, Submit, Textarea, Time, useForm } from '../../ui/index.ts'
 
 export type Student = NonNullable<Answer['assignments']['home']['student']>
 export type CriteriaView = NonNullable<Student['preview']>
 type VersionView = Pick<NonNullable<Student['sent']>, 'body' | 'files' | 'submittedAt' | 'isLate'>
 
-/** A number in the address. Anything else is 0, which the server does not know. */
-export function useNumber(name: string): number {
-  const text = useParams()[name] ?? ''
-  return /^\d{1,15}$/.test(text) ? Number(text) : 0
-}
-
 export const count = (number: number, one: string, more = `${one}s`): string => `${number} ${number === 1 ? one : more}`
-
-/** For what is done with one press, where no form can show what went wrong. */
-export const told = { onError: (error: unknown) => toast(failure(error).message, 'danger') }
 
 /**
  * Asks before somebody leaves the page with changes that are not saved.
@@ -48,48 +37,6 @@ export function useUnsaved(dirty: boolean) {
       removeEventListener('click', leave, true)
     }
   }, [dirty, navigate])
-}
-
-/** A page for staff behind an assignment: where it stands, and the pages beside it. */
-export function AssignmentPage<Data>({
-  activityId,
-  query,
-  heading,
-  children,
-}: {
-  activityId: number
-  query: UseQueryResult<Data, any>
-  heading: string
-  children: (data: Data) => ReactNode
-}) {
-  const top = useQuery(trpc.assignments.header.queryOptions({ activityId }))
-  useFrame({ courseId: top.data?.course.id, activityId })
-  return (
-    <Load query={query} whole>
-      {(data) => (
-        <Load query={top} whole>
-          {({ title, icon, category, course, section, links }) => (
-            <>
-              <PageHeader
-                title={title}
-                tabTitle={`${heading}: ${title}`}
-                icon={<ActivityIcon icon={icon} category={category} />}
-                breadcrumbs={[
-                  { label: course.code, to: `/courses/${course.id}` },
-                  { label: section.title, to: `/courses/${course.id}?section=${section.id}` },
-                  { label: title, to: `/activities/${activityId}` },
-                  { label: heading },
-                ]}
-              />
-              <Tabs label="Activity" items={links} />
-              <h2 className="mb-4 text-2xl/7 font-bold wrap-anywhere">{heading}</h2>
-              <div className="space-y-4">{children(data)}</div>
-            </>
-          )}
-        </Load>
-      )}
-    </Load>
-  )
 }
 
 const tones = { success: 'bg-success-soft text-success', danger: 'bg-danger-soft text-danger', neutral: '' }

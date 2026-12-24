@@ -1,9 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { countWords } from '../../../shared/forums.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { trpc } from '../../app/api.ts'
 import { Button, Input, TextLink, useList } from '../../ui/index.ts'
-import { By, ForumPage, useNumber } from './parts.tsx'
+import { By } from './parts.tsx'
 
 export default function SearchForum() {
   const activityId = useNumber('activity')
@@ -11,8 +13,8 @@ export default function SearchForum() {
   const [words, setWords] = useState(search)
   const found = useQuery(trpc.forums.search.queryOptions({ activityId, words: search }, { placeholderData: keepPreviousData }))
   return (
-    <ForumPage query={found} heading={() => 'Search forum'} tabTitle={(forum) => `Search ${forum}`}>
-      {({ posts }) => (
+    <ActivityPage activityId={activityId} query={found} heading="Search forum">
+      {(posts) => (
         <>
           <search>
             <form
@@ -53,6 +55,6 @@ export default function SearchForum() {
           )}
         </>
       )}
-    </ForumPage>
+    </ActivityPage>
   )
 }

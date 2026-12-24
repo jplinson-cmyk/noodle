@@ -1,9 +1,11 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { showPercent, showSpan } from '../../../shared/lesson.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Button, Card, EmptyState, ErrorText, Pagination, Segments, Select, Table, TextLink, Time, toast, useList } from '../../ui/index.ts'
-import { count, Facts, LessonPage, useNumber } from './parts.tsx'
+import { count, Facts } from './parts.tsx'
 
 type Overview = Answer['lesson']['attempts']
 type Questions = Answer['lesson']['questions']
@@ -59,23 +61,23 @@ export default function Reports() {
   )
 
   return byPage ? (
-    <LessonPage activityId={activityId} query={questions} heading="Reports">
+    <ActivityPage activityId={activityId} query={questions} heading="Reports">
       {(data) => (
         <>
           {top(data)}
           <QuestionList questions={data.questions} />
         </>
       )}
-    </LessonPage>
+    </ActivityPage>
   ) : (
-    <LessonPage activityId={activityId} query={overview} heading="Reports">
+    <ActivityPage activityId={activityId} query={overview} heading="Reports">
       {(data) => (
         <>
           {top(data)}
           <Students activityId={activityId} data={data} page={Math.max(1, list.page)} />
         </>
       )}
-    </LessonPage>
+    </ActivityPage>
   )
 }
 

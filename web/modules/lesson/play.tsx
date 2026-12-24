@@ -3,6 +3,8 @@ import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { z } from 'zod'
 import { given, showPercent } from '../../../shared/lesson.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, api, queryClient, trpc } from '../../app/api.ts'
 import {
   Alert,
@@ -22,7 +24,7 @@ import {
   TextLink,
   useForm,
 } from '../../ui/index.ts'
-import { count, LessonPage, useNumber } from './parts.tsx'
+import { count } from './parts.tsx'
 
 type View = NonNullable<Answer['lesson']['current']>
 type Page = NonNullable<View['page']>
@@ -37,13 +39,13 @@ export default function PlayLesson() {
   const current = useQuery(trpc.lesson.current.queryOptions({ activityId }, { staleTime: 'static', gcTime: 0 }))
   if (current.data === null) return <Navigate to={`/activities/${activityId}`} replace />
   return (
-    <LessonPage activityId={activityId} query={current} heading={current.data?.preview ? 'Preview' : null}>
-      {(view) => view && <Playing activityId={activityId} view={view} again={() => current.refetch()} />}
-    </LessonPage>
+    <ActivityPage activityId={activityId} query={current} heading={current.data?.preview ? 'Preview' : null}>
+      {(view, { course }) => view && <Playing activityId={activityId} courseId={course.id} view={view} again={() => current.refetch()} />}
+    </ActivityPage>
   )
 }
 
-function Playing({ activityId, view, again }: { activityId: number; view: View; again: () => Promise<unknown> }) {
+function Playing({ activityId, courseId, view, again }: { activityId: number; courseId: number; view: View; again: () => Promise<unknown> }) {
   const at = { activityId, attemptId: view.attemptId }
   /** The question that was just answered, with what the lesson says about it. */
   const [answered, setAnswered] = useState<{ page: Page; result: Result } | null>(null)
@@ -151,7 +153,7 @@ function Playing({ activityId, view, again }: { activityId: number; view: View; 
               )}
             </Card>
           ) : (
-            view.finished && <End activityId={activityId} view={view} steps={steps} again={() => again().then(() => show(null))} />
+            view.finished && <End activityId={activityId} courseId={courseId} view={view} steps={steps} again={() => again().then(() => show(null))} />
           )}
 
           {view.progress !== null && <Progress value={view.progress} label="Lesson progress" />}
@@ -284,11 +286,10 @@ function Question({ at, page, done }: { at: At; page: Page; done: (step: { view:
   )
 }
 
-function End({ activityId, view, steps, again }: { activityId: number; view: View; steps: number; again: () => void }) {
+function End({ activityId, courseId, view, steps, again }: { activityId: number; courseId: number; view: View; steps: number; again: () => void }) {
   const { score, next } = view
   const navigate = useNavigate()
   const start = useMutation(trpc.lesson.start.mutationOptions({ onSuccess: again }))
-  const { data } = useQuery(trpc.lesson.header.queryOptions({ activityId }))
   return (
     <Card className="space-y-4">
       <Top steps={steps}>{view.outOfTime ? 'Your time is over' : 'You have reached the end of the lesson'}</Top>
@@ -312,7 +313,7 @@ function End({ activityId, view, steps, again }: { activityId: number; view: Vie
             Go on to {next.title}
           </Button>
         )}
-        <Button variant={next ? 'default' : 'primary'} to={`/courses/${data?.course.id}`}>
+        <Button variant={next ? 'default' : 'primary'} to={`/courses/${courseId}`}>
           Back to the course
         </Button>
         {view.mayLookBack && <Button to={`/activities/${activityId}/lesson/attempts/${view.attemptId}`}>Look back at your answers</Button>}

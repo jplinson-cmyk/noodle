@@ -31,7 +31,6 @@ const staff = { ...reading, student: 403, otherStudent: 403 } as const
 const editing = { ...staff, assistant: 403 } as const
 
 test('who may take the lesson', async () => {
-  await who.expectRights((api) => api.lesson.header({ activityId }), reading)
   await who.expectRights((api) => api.lesson.home({ activityId }), reading)
   await who.expectRights((api) => api.lesson.current({ activityId }), reading)
   await who.expectRights((api) => api.lesson.start({ activityId }), reading)
@@ -105,8 +104,8 @@ test('who builds pages', async () => {
   await who.expectRights((api) => api.lesson.settingsForm({ courseId: s.course.id, activityId: null }), editing)
 })
 
-test('the links at the top are the ones a person may use', async () => {
-  const links = async (user: Everybody['student']) => (await s.t.as(user).lesson.header({ activityId })).links.map((link) => link.label)
+test('the tabs are the ones a person may use', async () => {
+  const links = async (user: Everybody['student']) => (await s.t.as(user).core.activity({ activityId })).tabs.map((tab) => tab.label)
   expect(await links(who.student)).toEqual([])
   expect(await links(who.assistant)).toEqual(['Lesson', 'Reports', 'Mark essays'])
   expect(await links(who.teacher)).toEqual(['Lesson', 'Settings', 'Edit pages', 'Reports', 'Mark essays'])

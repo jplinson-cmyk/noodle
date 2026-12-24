@@ -78,6 +78,8 @@ export async function buildApp(db: Db): Promise<FastifyInstance> {
     root: screens,
     serve: existsSync(screens),
     index: false,
+    // vite.config.ts writes the .gz files.
+    preCompressed: true,
     // The names of these files change with what is in them.
     cacheControl: false,
     setHeaders(reply, path) {

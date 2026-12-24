@@ -21,5 +21,11 @@ export const forums = defineModule({
     forum_subscriptions: ['activities', 'activity_id'],
     discussion_subscriptions: ['discussions', 'discussion_id'],
   },
+  on: {
+    /** Nobody sees a removed discussion, so it must not keep a group that a teacher wants to delete. Any other one does. */
+    async 'group.deleting'(ctx, { groupId }) {
+      await ctx.db.updateTable('discussions').set({ group_id: null }).where('group_id', '=', groupId).where('deleted_at', 'is not', null).execute()
+    },
+  },
   ownData: async (ctx, userId) => ({ forum_posts: await ownPosts(ctx, userId) }),
 })

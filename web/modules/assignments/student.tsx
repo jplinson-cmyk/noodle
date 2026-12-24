@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { bodyText, timeRemaining } from '../../../shared/assignments.ts'
 import { uploads } from '../../../shared/files.ts'
 import { trpc } from '../../app/api.ts'
+import { told } from '../../app/failure.ts'
 import {
   Alert,
   type BoundForm,
@@ -24,7 +25,7 @@ import {
   toast,
   useForm,
 } from '../../ui/index.ts'
-import { Comments, Criteria, count, Fact, Facts, LateBadge, SavedFiles, type Student, told, Version } from './parts.tsx'
+import { Comments, Criteria, count, Fact, Facts, LateBadge, SavedFiles, type Student, Version } from './parts.tsx'
 
 /** The student's own work: buttons, the form, the status, feedback and earlier attempts. */
 export function StudentWork({ activityId, student }: { activityId: number; student: Student }) {

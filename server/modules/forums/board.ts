@@ -1,16 +1,14 @@
 import { sql } from 'kysely'
-import { sectionTitle } from '../../../shared/course.ts'
 import type { ForumKind } from '../../../shared/forums.ts'
 import type { Context } from '../../core/context.ts'
 import { found } from '../../core/errors.ts'
 import { files } from '../../core/files.ts'
 import { choices, groupMode } from '../../core/groups.ts'
-import { time } from '../../core/time.ts'
 import { isAnnouncements, isLocked, isShownNow, create as mayCreate } from '../../rights/discussion.ts'
 import { findCourse } from '../../rights/facts.ts'
-import { type Answer, canTeach, isYes, activity as rights } from '../../rights/index.ts'
+import { type Answer, canTeach, isYes } from '../../rights/index.ts'
 import { otherForums, singleOf } from './discussions.ts'
-import { canChoose, type Forum, listed, me, modeOf, type Place, readable, readGradeType } from './forum.ts'
+import { canChoose, type Forum, listed, me, type Place, readable } from './forum.ts'
 import { followed, followsForum } from './subscriptions.ts'
 import { isOffered, isOn, unread } from './tracking.ts'
 
@@ -22,41 +20,6 @@ export type Sort = keyof typeof sorts
 export const personOf = (name: string, avatarId: number | null) => ({ name, picture: avatarId === null ? null : files.url({ id: avatarId }) })
 
 export const reasonOf = (answer: Answer): string | null => (typeof answer === 'object' ? answer.no : null)
-
-/** The top of every page of a forum: where it is, and the tabs for staff. */
-export async function topOf(ctx: Context, { activity, forum, staff }: Place) {
-  const row = await ctx.db
-    .selectFrom('sections')
-    .innerJoin('courses', 'courses.id', 'sections.course_id')
-    .leftJoin('activities as parent', 'parent.id', 'sections.parent_activity_id')
-    .leftJoin('sections as around', 'around.id', 'parent.section_id')
-    .select(['courses.id', 'courses.code', 'courses.format', 'courses.starts_at', 'sections.id as own_id', 'sections.title as own_title', 'sections.position as own_position'])
-    .select(['around.id as around_id', 'around.title as around_title', 'around.position as around_position'])
-    .where('sections.id', '=', activity.section_id)
-    .executeTakeFirstOrThrow()
-  const section = {
-    id: row.around_id ?? row.own_id,
-    title: row.around_title ?? row.own_title,
-    position: row.around_position ?? row.own_position,
-    parent_activity_id: null,
-  }
-  const address = `/activities/${activity.id}`
-  const links = !staff
-    ? []
-    : [
-        { label: 'Forum', url: address },
-        ...(isYes(await rights.update(ctx, activity)) ? [{ label: 'Settings', url: `${address}/edit` }] : []),
-        ...((await readGradeType(ctx, forum)) !== 'none' ? [{ label: 'Grade people', url: `${address}/grade-people` }] : []),
-        ...(modeOf(forum) !== 'disabled' ? [{ label: 'Subscribers', url: `${address}/subscribers` }] : []),
-      ]
-  return {
-    activityId: activity.id,
-    title: activity.title,
-    course: { id: row.id, code: row.code },
-    section: { id: section.id, title: sectionTitle(section, row, await time.zoneOf(ctx)) },
-    links,
-  }
-}
 
 /** The group menu of a forum. Nothing when it has no groups. */
 export async function groupMenu(ctx: Context, { activity }: Place) {
@@ -145,7 +108,6 @@ export async function readBoard(ctx: Context, place: Place, { sort, dir, page, g
     staff,
     /** The one discussion of a single simple forum, which has no list. */
     single: forum.type === 'single' ? ((await singleOf(ctx, activity.id))?.id ?? null) : null,
-    graded: staff && (await readGradeType(ctx, forum)) !== 'none',
     create: isYes(create),
     createRefusal: reasonOf(create),
     menu,

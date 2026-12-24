@@ -5,7 +5,10 @@ import { FILTERS, type Filter, type sortColumns, WORKFLOW } from '../../../share
 import { groupModeLabels } from '../../../shared/course.ts'
 import { upload } from '../../../shared/files.ts'
 import { forInput } from '../../../shared/time.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
+import { told } from '../../app/failure.ts'
 import { useClock } from '../../app/start.ts'
 import {
   Alert,
@@ -30,7 +33,7 @@ import {
   useForm,
   useList,
 } from '../../ui/index.ts'
-import { AssignmentPage, count, told, useNumber, useUnsaved } from './parts.tsx'
+import { count, useUnsaved } from './parts.tsx'
 import { SubmissionTable, type Typed } from './submission-table.tsx'
 
 export type List = Answer['assignments']['list']
@@ -75,9 +78,9 @@ export default function Submissions() {
     ),
   )
   return (
-    <AssignmentPage activityId={activityId} query={page} heading="Submissions">
+    <ActivityPage activityId={activityId} query={page} heading="Submissions">
       {(data) => (
-        <>
+        <div className="space-y-4">
           <TopButtons scope={scope} list={data} />
           <Release activityId={activityId} list={data} />
           {data.groups.mode !== 'none' &&
@@ -150,9 +153,9 @@ export default function Submissions() {
               onSort={setList}
             />
           )}
-        </>
+        </div>
       )}
-    </AssignmentPage>
+    </ActivityPage>
   )
 }
 

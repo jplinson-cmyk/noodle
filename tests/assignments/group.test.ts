@@ -38,6 +38,16 @@ describe('the work of a group', () => {
     ])
   })
 
+  test('stays in the list when a member comes into a second group', async () => {
+    await c.handIn(c.ada, 'Ours')
+    await c.make.groupOf(c.course, [c.ada], { name: 'Blue' })
+    expect((await c.list(c.teacher)).rows.map((row) => [row.name, row.group, row.status])).toEqual([
+      ['Ada First', 'Red', 'to_mark'],
+      ['Ben Second', 'Red', 'to_mark'],
+    ])
+    expect((await c.grader(c.teacher, await target())).student.name).toBe('Ada First')
+  })
+
   test('two members who start at once share one draft', async () => {
     await Promise.allSettled([c.save(c.ada, 'Ada'), c.save(c.ben, 'Ben')])
     expect(await c.works()).toHaveLength(1)

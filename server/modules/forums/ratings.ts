@@ -2,10 +2,10 @@ import { sql } from 'kysely'
 import type { Aggregate } from '../../../shared/forums.ts'
 import { round } from '../../../shared/grades.ts'
 import { type Context, inTransaction } from '../../core/context.ts'
-import { findColumn, hold, itemFor, record } from '../../core/gradebook.ts'
+import { findColumn, hold, itemFor, type Rescore, record } from '../../core/gradebook.ts'
 import { oneOf, standings } from '../../core/standing.ts'
 import { grade as gradeRights, isYes } from '../../rights/index.ts'
-import { type Forum, me, type Place } from './forum.ts'
+import { type Forum, me, type Place, readForum } from './forum.ts'
 
 /** Marks people give to single posts. Together they are the author's mark for the forum. */
 
@@ -68,8 +68,29 @@ export async function recount(ctx: Context, { activity, forum }: Pick<Place, 'ac
 
   for (const id of students) {
     const mark = aggregate(forum, given.get(id) ?? [])
-    if (mark !== null || marked.has(id)) await record(ctx, item, id, mark === null ? null : Math.max(item.min_points, mark))
+    if (mark !== null || marked.has(id)) await record(ctx, item, id, mark === null ? null : Math.min(item.max_points, Math.max(item.min_points, mark)))
   }
+}
+
+/** For everyone who wrote here, or for one person. Inside a transaction. */
+export const rescore: Rescore = async (ctx, activity, userId) => {
+  const forum = await readForum(ctx, activity.id)
+  if (!forum || forum.rating_roles === 'none') return
+  const authors =
+    userId === undefined
+      ? await ctx.db
+          .selectFrom('posts')
+          .innerJoin('discussions', 'discussions.id', 'posts.discussion_id')
+          .select('posts.user_id')
+          .distinct()
+          .where('discussions.activity_id', '=', activity.id)
+          .execute()
+      : [{ user_id: userId }]
+  await recount(
+    ctx,
+    { activity, forum },
+    authors.map((author) => author.user_id),
+  )
 }
 
 /** Whether the reader may see the ratings of their own posts: not while the mark they make is hidden. */

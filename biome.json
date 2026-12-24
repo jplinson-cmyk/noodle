@@ -10,5 +10,11 @@
       "style": { "useImportType": "error", "noNonNullAssertion": "off", "useNodejsImportProtocol": "error" },
       "suspicious": { "noConsole": "off", "noControlCharactersInRegex": "off", "noExplicitAny": "off" }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["web/styles/**"],
+      "linter": { "rules": { "complexity": { "noImportantStyles": "off" }, "style": { "noDescendingSpecificity": "off" } } }
+    }
+  ]
 }

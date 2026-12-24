@@ -48,7 +48,7 @@ export async function logOut() {
 export function useArrivalPage(): string {
   const { home } = useSite()
   const next = new URLSearchParams(useLocation().search).get('next')
-  return next && /^\/(?![/\\])/.test(next) ? next : (home ?? '/dashboard')
+  return next && /^\/(?![/\\])/.test(next) ? next : home
 }
 
 /** The title of the window. <PageHeader> does it. */

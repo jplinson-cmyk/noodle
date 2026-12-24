@@ -2,9 +2,11 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { z } from 'zod'
 import { overrideDates } from '../../../shared/assignments.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
+import { told } from '../../app/failure.ts'
 import { Button, DateTimeField, EmptyState, Form, Input, Modal, ModalButtons, ModalClose, Segments, Select, Submit, Table, Time, toast, useForm, useList } from '../../ui/index.ts'
-import { AssignmentPage, told, useNumber } from './parts.tsx'
 
 type Page = Answer['assignments']['overrides']
 type Override = Page['overrides'][number]
@@ -25,9 +27,9 @@ export default function Overrides() {
   const asNormal = <span className="text-muted">As the assignment</span>
   const add = `Add ${kind} override`
   return (
-    <AssignmentPage activityId={activityId} query={page} heading="Overrides">
+    <ActivityPage activityId={activityId} query={page} heading="Overrides">
       {({ normal, people, overrides }) => (
-        <>
+        <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Segments label="Kind of override" value={kind} onChange={(kind) => setList({ for: kind })} options={{ user: 'User overrides', group: 'Group overrides' }} />
             <Button variant="primary" disabled={people.length === 0} onClick={() => setOpen('new')}>
@@ -90,9 +92,9 @@ export default function Overrides() {
           >
             {open && <OverrideForm activityId={activityId} kind={kind} normal={normal} people={people} override={open === 'new' ? null : open} close={() => setOpen(null)} />}
           </Modal>
-        </>
+        </div>
       )}
-    </AssignmentPage>
+    </ActivityPage>
   )
 }
 

@@ -7,7 +7,7 @@ import { isCurrent, oneOf } from '../../core/standing.ts'
 import { isPast } from '../../rights/facts.ts'
 import { submission } from '../../rights/index.ts'
 import { owns, type Version, waitingFeedback, wasReturned } from './submissions.ts'
-import { type Dates, datesFor, deadlineOf, hidesNames, isLate, type Task } from './task.ts'
+import { type Dates, datesFor, deadlineOf, hidesNames, isLate, type Task, teamAmong } from './task.ts'
 
 /** One student in the list of staff. Staff learn from it that an unsent draft exists, never what is in it. */
 export type Row = {
@@ -94,7 +94,7 @@ export async function rosterOf(ctx: Context, task: Task, { groupId = null, left 
 
   const rows = await Promise.all(
     students.map((student) => {
-      const group = teams.get(student.id)?.[0] ?? null
+      const group = teamAmong(teams.get(student.id) ?? [], (id) => assignment.team_submission && byOwner.has(`group ${id}`))
       const unit = assignment.team_submission && group ? `group ${group.id}` : `user ${student.id}`
       const own = byOwner.get(unit) ?? []
       const number = numbers?.get(student.id)

@@ -27,7 +27,6 @@ const words = { title: 'Mine', body: 'Text', uploads: [], removed: [] }
 describe('every call asks', () => {
   test('the pages', async () => {
     await s.phase(activity, 'submission')
-    await all.expectRights((api) => api.workshop.header(at()), table('ok', 'ok', 'ok'))
     await all.expectRights((api) => api.workshop.home(at()), table('ok', 'ok', 'ok'))
     await all.expectRights((api) => api.workshop.report(at()), table(403, 'ok', 'ok'))
     await all.expectRights((api) => api.workshop.allocations(at()), table(403, 'ok', 'ok'))
@@ -167,7 +166,7 @@ test('an assistant without groups runs the workshop but does not change its form
   expect(home).toMatchObject({ runsAll: true })
   expect(home.tasks.setup.map((task) => task.url ?? null)).toEqual([null, null, null, null])
   // No way to a page that says no.
-  const links = async (user: { id: number }) => (await s.t.as(user).workshop.header(at())).links.map((link) => link.label)
+  const links = async (user: { id: number }) => (await s.t.as(user).core.activity(at())).tabs.map((tab) => tab.label)
   expect(await links(all.assistant)).toEqual(['Workshop', 'Submissions allocation'])
   expect(await links(all.teacher)).toEqual(['Workshop', 'Settings', 'Assessment form', 'Submissions allocation'])
   expect(await links(all.student)).toEqual([])

@@ -39,9 +39,22 @@ export async function findOwnTask(ctx: Context, activityId: number): Promise<Tas
 
 export const hidesNames = ({ assignment }: Pick<Task, 'assignment'>): boolean => assignment.blind && assignment.revealed_at === null
 
+/** Of somebody's groups, the one whose work is theirs. Who comes into a second group later keeps the work of the first. */
+export const teamAmong = (groups: Group[], hasWork: (groupId: number) => boolean): Group | null => groups.find(({ id }) => hasWork(id)) ?? groups[0] ?? null
+
 /** The group this student hands in with, or null when they work alone. */
-export const teamOf = async (ctx: Context, { activity, assignment }: Task, userId: number): Promise<Group | null> =>
-  assignment.team_submission ? ((await mine(ctx, activity, userId))[0] ?? null) : null
+export async function teamOf(ctx: Context, { activity, assignment }: Task, userId: number): Promise<Group | null> {
+  if (!assignment.team_submission) return null
+  const groups = await mine(ctx, activity, userId)
+  if (groups.length < 2) return groups[0] ?? null
+  const work = await ctx.db
+    .selectFrom('submissions')
+    .select('group_id')
+    .where('activity_id', '=', activity.id)
+    .where('group_id', '=', oneOf(groups.map(({ id }) => id)))
+    .execute()
+  return teamAmong(groups, (id) => work.some(({ group_id }) => group_id === id))
+}
 
 /** Why this student cannot take part in group work, or null when they can. */
 export async function teamProblem(ctx: Context, { activity, assignment }: Task, userId: number): Promise<string | null> {

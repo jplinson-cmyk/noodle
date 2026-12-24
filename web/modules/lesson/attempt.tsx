@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { showPercent } from '../../../shared/lesson.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Card, EmptyState, Markdown, Time } from '../../ui/index.ts'
-import { Facts, LessonPage, useNumber } from './parts.tsx'
+import { Facts } from './parts.tsx'
 
 type Attempt = Answer['lesson']['attempt']
 type Try = Attempt['questions'][number]['tries'][number]
@@ -13,7 +15,7 @@ export default function ShowAttempt() {
   const attempt = useQuery(trpc.lesson.attempt.queryOptions({ activityId, attemptId: useNumber('attempt') }))
   const { data } = attempt
   return (
-    <LessonPage activityId={activityId} query={attempt} heading={data?.name ? `Attempt by ${data.name}` : 'Your answers'} tabTitle={`Attempt ${data?.number}`}>
+    <ActivityPage activityId={activityId} query={attempt} heading={data?.name ? `Attempt by ${data.name}` : 'Your answers'}>
       {({ started_at, finished_at, released, percent, questions }) => (
         <div className="space-y-6">
           <Facts
@@ -53,7 +55,7 @@ export default function ShowAttempt() {
           </ol>
         </div>
       )}
-    </LessonPage>
+    </ActivityPage>
   )
 }
 

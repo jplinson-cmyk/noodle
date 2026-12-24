@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { record, updateItem } from '../../server/core/gradebook.ts'
 import { containing, gone, makeScene, refused, wrong } from './scene.ts'
 
 let s: Awaited<ReturnType<typeof makeScene>>
@@ -54,6 +55,39 @@ describe('ratings', () => {
     expect(postOf(await s.thread(s.student, discussionId), postId)).toMatchObject({ rated: { mark, count: 3 }, ownRating: null, can: { rate: false } })
     expect(postOf(await s.thread(s.teacher, discussionId), postId)).toMatchObject({ rated: { mark, count: 3 }, ownRating: 8 })
     expect(postOf(await s.thread(s.other, discussionId), postId)).toMatchObject({ rated: null, ownRating: 5 })
+  })
+
+  it('are counted again when the teacher changes how, or takes back a typed mark', async () => {
+    const forum = await s.forum({ rating_roles: 'all', rating_aggregate: 'average', rating_max: 10 })
+    const discussionId = await s.start(s.student, forum)
+    const { id: postId } = await s.opening(discussionId)
+    await s.t.as(s.teacher).forums.rate({ discussionId, postId, rating: 9 })
+    await s.t.as(s.other).forums.rate({ discussionId, postId, rating: 5 })
+    await s.change(forum, { rating_aggregate: 'maximum' })
+    expect(await s.mark(forum, s.student)).toBe(9)
+    // The ratings stay as they were given, and the mark never passes the new maximum.
+    await s.change(forum, { rating_max: 6 })
+    expect(await s.mark(forum, s.student)).toBe(6)
+
+    // While there are no ratings nobody counts, so turning them on again does.
+    await s.change(forum, { rating_roles: 'none' })
+    await s.db.updateTable('post_ratings').set({ rating: 2 }).execute()
+    await s.change(forum, { rating_roles: 'all' })
+    expect(await s.mark(forum, s.student)).toBe(2)
+
+    const type = async (points: number | null) => record(s.as(s.teacher), await s.item(forum), s.student.id, points, { markerId: s.teacher.id })
+    await type(4)
+    expect(await s.mark(forum, s.student)).toBe(4)
+    await type(null)
+    expect(await s.mark(forum, s.student)).toBe(2)
+  })
+
+  it('stop at the maximum of the gradebook when that is lower', async () => {
+    const forum = await s.forum({ rating_roles: 'all', rating_max: 10 })
+    const discussionId = await s.start(s.student, forum)
+    await updateItem(s.as(s.teacher), await s.item(forum), { max_points: 8 })
+    await s.t.as(s.teacher).forums.rate({ discussionId, postId: (await s.opening(discussionId)).id, rating: 9 })
+    expect(await s.mark(forum, s.student)).toBe(8)
   })
 
   it('are given only by who may, in the time for it', async () => {
@@ -147,13 +181,15 @@ describe('one mark for the whole forum', () => {
 
   it('is not there without a mark, or with ratings', async () => {
     const api = s.t.as(s.teacher).forums
+    const tabs = async (forum: { id: number }, user = s.teacher) => (await s.t.as(user).core.activity({ activityId: forum.id })).tabs.map((tab) => tab.label)
     for (const forum of [await s.forum(), await s.forum({ rating_roles: 'staff' })]) {
       await expect(api.grading({ activityId: forum.id })).rejects.toMatchObject(gone)
       await expect(api.grade({ activityId: forum.id, userId: s.student.id, points: 1, feedback: '' })).rejects.toMatchObject(gone)
-      expect((await s.board(s.teacher, forum)).graded).toBe(false)
+      expect(await tabs(forum)).toEqual(['Forum', 'Settings', 'Subscribers'])
     }
     const forum = await s.forum({ grade_type: 'value', grade_max: 10 })
-    expect([(await s.board(s.teacher, forum)).graded, (await s.board(s.student, forum)).graded]).toEqual([true, false])
+    expect([await tabs(forum), await tabs(forum, s.student)]).toEqual([['Forum', 'Settings', 'Grade people', 'Subscribers'], []])
+    expect(await tabs(await s.forum({ subscription_mode: 'disabled' }))).toEqual(['Forum', 'Settings'])
     // Turned off again: nobody can type a mark any more.
     await s.change(forum, { grade_type: 'none' })
     await expect(api.grading({ activityId: forum.id })).rejects.toMatchObject(gone)

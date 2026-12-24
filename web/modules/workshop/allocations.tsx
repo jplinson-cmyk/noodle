@@ -1,6 +1,8 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 import { allocationDefaults, allocationSchema, allocationText } from '../../../shared/workshop.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import {
   Alert,
@@ -23,7 +25,7 @@ import {
   useForm,
   useList,
 } from '../../ui/index.ts'
-import { GroupPicker, useNumber, WorkshopPage } from './parts.tsx'
+import { GroupPicker } from './parts.tsx'
 
 type Page = Answer['workshop']['allocations']
 type Plan = NonNullable<Page['plan']>
@@ -34,15 +36,13 @@ export default function AllocationsPage() {
   const activityId = useNumber('activity')
   const [list, setList] = useList({ method: 'manual', group: 0, page: 1 })
   const page = useQuery(trpc.workshop.allocations.queryOptions({ activityId, group: list.group || null, page: list.page || 1 }, { placeholderData: keepPreviousData }))
-  const title = 'Submissions allocation'
   return (
-    <WorkshopPage activityId={activityId} query={page} here={() => title} tabTitle={(here, name) => `${here}: ${name}`}>
+    <ActivityPage activityId={activityId} query={page} heading="Submissions allocation">
       {(page) => {
         // The address can ask for a way that does not exist or that this person may not use.
         const method = page.plan && list.method in methods ? list.method : 'manual'
         return (
-          <>
-            <h2 className="text-xl font-bold text-ink">{title}</h2>
+          <div className="space-y-6">
             {(page.phase === 'evaluation' || page.phase === 'closed') && (
               <Alert tone="warning">Students can no longer assess. Work that you allocate now counts as 0 in the grade for assessment.</Alert>
             )}
@@ -69,10 +69,10 @@ export default function AllocationsPage() {
                 )}
               </>
             )}
-          </>
+          </div>
         )
       }}
-    </WorkshopPage>
+    </ActivityPage>
   )
 }
 

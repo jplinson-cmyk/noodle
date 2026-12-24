@@ -99,7 +99,7 @@ describe('the page', () => {
     await inQuiz('description', {}, { mark: 0 })
     await inQuiz('essay', {}, { mark: 1 })
     const page = await api().show({ activityId })
-    expect(page).toMatchObject({ title: 'Week one', count: 3, total: 3.5, max_points: 100, visible: true, problem: null })
+    expect(page).toMatchObject({ count: 3, total: 3.5, max_points: 100, visible: true, problem: null })
     expect(page.sections[0]?.slots.map((slot) => [slot.number, slot.question?.name])).toEqual([
       [1, 'Closest planet'],
       [null, 'Read this'],

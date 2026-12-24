@@ -226,7 +226,6 @@ export async function take(ctx: PersonContext, id: number, page: number | null) 
     id: attempt.id,
     number: attempt.number,
     clock: await clockOf(ctx, attempt, quiz),
-    submitsAtEnd: quiz.time_expiry_action === 'submit',
     sequential,
     show,
     page: here,
@@ -294,7 +293,6 @@ export async function summary(ctx: PersonContext, id: number) {
     ...(await frameOf(ctx, activity, quiz, attempt.user_id)),
     id: attempt.id,
     clock: await clockOf(ctx, attempt, quiz),
-    submitsAtEnd: quiz.time_expiry_action === 'submit',
     sequential: quiz.navigation === 'sequential',
     /** In the grace period: the last moment to submit. */
     lateUntil: late ? await quizAttempt.deadline(ctx, attempt) : null,

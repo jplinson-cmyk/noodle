@@ -63,7 +63,6 @@ test('the list and what is done from it', async () => {
   const scope = { activityId, group: null, left: false }
   const list = { ...scope, show: 'all', allocated: '', first: '', last: '', sort: 'name', dir: 'asc', page: 1, perPage: 10 } as const
   const keys = [String(who.student.id)]
-  await who.expectRights((api) => api.assignments.header({ activityId }), staff)
   await who.expectRights((api) => api.assignments.list(list), staff)
   await who.expectRights((api) => api.assignments.change({ ...scope, keys, action: { do: 'lock' } }), staff)
   await who.expectRights((api) => api.assignments.change({ ...scope, keys: null, action: { do: 'unlock' } }), staff)

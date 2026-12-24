@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { evenGrades, formSchema, mistakesIn, mostCriteria, mostLevels, type Strategy, strategyLabels } from '../../../shared/workshop.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Alert, Button, Card, ErrorText, Form, Input, Submit, Textarea, useForm } from '../../ui/index.ts'
-import { useNumber, WorkshopPage } from './parts.tsx'
 
 const explained: Record<Strategy, string> = {
   accumulative: 'For each aspect, the assessor gives a grade and can add a comment.',
@@ -21,16 +22,16 @@ export default function AssessmentFormPage() {
   const activityId = useNumber('activity')
   const form = useQuery(trpc.workshop.form.queryOptions({ activityId }))
   return (
-    <WorkshopPage activityId={activityId} query={form} here={() => 'Assessment form'} tabTitle={(here, title) => `${here}: ${title}`}>
+    <ActivityPage activityId={activityId} query={form} heading="Assessment form">
       {(form) => (
         <div className="space-y-4">
-          <h2 className="text-xl font-bold text-ink">{strategyLabels[form.strategy]}</h2>
+          <h3 className="text-xl font-bold text-ink">{strategyLabels[form.strategy]}</h3>
           <p className="text-muted">{explained[form.strategy]}</p>
           {form.inUse && <Alert tone="warning">Someone has already assessed with this form, so it can no longer change.</Alert>}
           <Editor key={form.strategy} activityId={activityId} saved={form} />
         </div>
       )}
-    </WorkshopPage>
+    </ActivityPage>
   )
 }
 

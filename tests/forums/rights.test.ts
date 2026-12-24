@@ -197,7 +197,7 @@ it('search finds posts with every word, and marks them', async () => {
   await s.reply(s.other, boots, { body: 'My **boots** are 50% off_road & strong.' })
   await s.reply(s.other, boots, { body: 'Bring a map.' })
   await s.start(s.student, forum, { title: 'Lunch', body: '&lt;script&gt; is a word' })
-  const find = async (words: string, user = s.student) => (await s.t.as(user).forums.search({ activityId: forum.id, words })).posts
+  const find = (words: string, user = s.student) => s.t.as(user).forums.search({ activityId: forum.id, words })
 
   const [reply, opening, ...rest] = await find('BOOTS')
   expect([reply?.heading, opening?.heading, rest.length]).toEqual(['Re: Hiking boots', 'Hiking boots', 0])

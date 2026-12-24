@@ -124,7 +124,7 @@ test('an assistant marks an essay and the grade follows', async () => {
   ])
   const [auto, answer] = (await answersOf(attemptId)) as [Row<'quiz_answers'>, Row<'quiz_answers'>]
   const page = await as(assistant).attempt({ attemptId })
-  expect(page).toMatchObject({ student: 'Stella Student', number: 1, finished: true, hasNext: false, quiz: { title: 'Week one', canChange: false } })
+  expect(page).toMatchObject({ student: 'Stella Student', number: 1, finished: true, hasNext: false, quiz: { title: 'Week one' } })
   expect(page.answers).toMatchObject([
     { needsMark: false, marker: null, information: '' },
     { needsMark: true, max_points: 4, information: 'Look for the tilt', review: { response: { text: 'Because of the tilt.' } } },

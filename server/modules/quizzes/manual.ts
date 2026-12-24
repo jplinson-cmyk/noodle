@@ -74,14 +74,14 @@ export async function question(ctx: PersonContext, activity: Activity, group: nu
   }
 }
 
-/** was: what stood there when the page was opened. */
-export type TypedMark = MarkInput & { id: number; was: MarkInput }
+/** was: what stood there when the page was opened. Null: replace whatever stands there, after somebody read that another person marked it too. */
+export type TypedMark = MarkInput & { id: number; was: MarkInput | null }
 
 /** Saves the changed marks of a page and says how many. Nothing is saved when one of them is wrong, or when somebody else marked meanwhile. */
 export async function save(ctx: PersonContext, activity: Activity, typed: TypedMark[]): Promise<number> {
   // "2.50" and "2.5" are the same mark.
   const shortest = (text: string) => (/^\d+(\.\d+)?$/.test(text) ? String(Number(text)) : text)
-  const changed = typed.map((mark) => ({ ...mark, points: shortest(mark.points) })).filter((mark) => mark.points !== mark.was.points || mark.comment !== mark.was.comment)
+  const changed = typed.map((mark) => ({ ...mark, points: shortest(mark.points) })).filter(({ points, comment, was }) => points !== was?.points || comment !== was.comment)
   if (changed.length === 0) return 0
 
   return inTransaction(ctx, async (ctx) => {
@@ -96,7 +96,7 @@ export async function save(ctx: PersonContext, activity: Activity, typed: TypedM
       const answer = found(rows.get(id))
       const now = stored(answer)
       const problem =
-        now.points !== was.points || now.comment !== was.comment
+        was && (now.points !== was.points || now.comment !== was.comment)
           ? `Someone else marked this after you opened the page: ${now.points || 'no mark'}. Save again to use yours instead.`
           : markProblem(points, answer.max_points, needsMark(answer))
       if (problem) wrong[field(id)] = problem

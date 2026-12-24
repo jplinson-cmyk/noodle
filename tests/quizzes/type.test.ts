@@ -62,6 +62,14 @@ test('a teacher makes a quiz', async () => {
   expect(await s.t.db.selectFrom('quiz_sections').select('position').where('activity_id', '=', quiz.id).execute()).toEqual([{ position: 1 }])
 })
 
+test('only who may change the quiz gets the tabs to do so', async () => {
+  const { id: activityId } = await s.quiz()
+  const tabs = async (person: typeof s.teacher) => (await s.t.as(person).core.activity({ activityId })).tabs.map((tab) => tab.label)
+  expect(await tabs(s.teacher)).toEqual(['Quiz', 'Settings', 'Questions', 'Results', 'Overrides'])
+  expect(await tabs(await s.t.make.assistant(s.course))).toEqual(['Quiz', 'Results'])
+  expect(await tabs(s.student)).toEqual([])
+})
+
 test('wrong settings are refused at their fields', async () => {
   const quiz = await create({})
   await expect(edit(quiz, { max_attempts: 0, max_points: 0, pass_points: 7 })).rejects.toMatchObject(refused('max_attempts', 'max_points'))

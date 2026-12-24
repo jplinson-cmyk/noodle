@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { FORM_OPTIONS } from '../../shared/advanced-grading.ts'
-import content from '../../web/modules/content/index.tsx'
 import { type Given, type Make, makers, readColumns } from '../kit/make.ts'
 import { type Look, type Program, startProgram, type Visit, type Who } from './kit.ts'
 
@@ -10,8 +9,6 @@ let section_id: number
 let course_id: number
 /** For looking at the pages: SHOTS=folder npx vitest run tests/browser/assignments.test.ts */
 const shots = process.env.SHOTS
-/** The page around the work of a student belongs to the module content. Until it is there, that test waits. */
-const hasPage = content.routes.some((route) => /^\/activities\/:\w+$/.test(route.path ?? ''))
 
 beforeAll(async () => {
   program = await startProgram()
@@ -86,12 +83,11 @@ async function rubric(activity_id: number) {
 }
 
 test.each(both)('a student writes, sends, and reads what the teacher said: %s', long, async (name, window) => {
-  const base = hasPage ? '/activities' : '/dev-assignments'
   const who: Who = name === 'phone' ? 'student1' : 'student2'
   const visit = await program.open(who, window)
   const { page } = visit
   const id = await assignment(`Life on a reef ${name}`, { require_statement: true, word_limit: 100, max_files: 2, max_attempts: 3 })
-  await visit.go(`${base}/${id}`)
+  await visit.go(`/activities/${id}`)
   await heading(visit, 'Submission status')
   await look(visit, `home-empty-${name}`)
   await press(visit, 'Add submission')
@@ -140,26 +136,66 @@ test.each(both)('a student writes, sends, and reads what the teacher said: %s', 
   const item = await program.db.selectFrom('grade_items').select('id').where('activity_id', '=', id).executeTakeFirstOrThrow()
   await program.db.updateTable('grade_items').set({ is_visible: true }).where('id', '=', item.id).execute()
   await make.grade({ grade_item_id: item.id, user_id: (await person(who)).id, points: 85, feedback: 'Say *how* slowly.', graded_by: (await person('teacher')).id })
-  await visit.go(`${base}/${id}`)
+  await visit.go(`/activities/${id}`)
   await says(visit, 'Say how slowly.')
   await says(visit, '85.00 / 100.00')
   await page.getByText('Attempt 1').click()
   await look(visit, `home-marked-${name}`)
 })
 
+test('a teacher makes an assignment with a file for the students', long, async () => {
+  const visit = await program.open('teacher')
+  const { page } = visit
+  await visit.go(`/courses/${course_id}/sections/${section_id}/activities/create/assignment`)
+  await page.getByLabel('Name', { exact: false }).first().fill('Coral diary')
+  await press(visit, 'Expand all')
+  await page.getByLabel('File submissions').uncheck()
+  await says(visit, 'With both off, students hand in nothing here.')
+  await page.getByLabel('Online text').check()
+  await page.getByLabel('Files for students').setInputFiles({ name: 'template.txt', mimeType: 'text/plain', buffer: Buffer.from('Day 1') })
+  await page.getByText('template.txt').waitFor()
+  await page.getByLabel('Grade type').selectOption('Scale')
+  await press(visit, 'Save and display')
+  await says(visit, 'Choose a scale.')
+  expect(await visit.problems()).toEqual(['400: /api/content.create'])
+  await page.getByLabel('Grade type').selectOption('None')
+  await press(visit, 'Save and display')
+  await heading(visit, 'Coral diary')
+  await page.getByRole('link', { name: /template.txt/ }).waitFor()
+  await look(visit, 'home-new')
+  await visit.go(`${new URL(page.url()).pathname}/edit`)
+  await press(visit, 'Expand all')
+  await page.getByLabel('Remove template.txt').check()
+  await press(visit, 'Save and display')
+  await heading(visit, 'Coral diary')
+  expect(await page.getByRole('link', { name: /template.txt/ }).count()).toBe(0)
+})
+
 test.each(both)('staff see how far the students are: %s', long, async (name, window) => {
-  const base = hasPage ? '/activities' : '/dev-assignments'
   const visit = await program.open('teacher', window)
+  const { page } = visit
   const id = await assignment(`Summary ${name}`)
   await sent(id, 'student1')
-  await visit.go(`${base}/${id}`)
+  await visit.go(`/activities/${id}`)
   await heading(visit, 'Grading summary')
   await look(visit, `home-staff-${name}`)
-  if (!hasPage) {
-    await visit.go(`${base}/${id}/settings`)
-    await press(visit, 'Expand all')
-    await look(visit, `settings-${name}`)
-  }
+  await visit.go(`/activities/${id}/edit`)
+  await page.getByText('Submission types').waitFor()
+  await look(visit, `settings-closed-${name}`)
+  await press(visit, 'Expand all')
+  await page.getByLabel('Word limit').fill('300')
+  await page.getByLabel('Maximum attempts').fill('99')
+  await press(visit, 'Save and display')
+  await page.getByLabel('Maximum attempts').and(page.locator('[aria-invalid=true]')).waitFor()
+  expect(await visit.problems()).toEqual(['400: /api/content.change'])
+  await look(visit, `settings-${name}`)
+  await page.getByLabel('Maximum attempts').fill('3')
+  await press(visit, 'Save and display')
+  await at(visit, `/activities/${id}`)
+  expect(await program.db.selectFrom('assignments').select(['word_limit', 'max_attempts']).where('activity_id', '=', id).executeTakeFirst()).toEqual({
+    word_limit: 300,
+    max_attempts: 3,
+  })
 })
 
 test.each(both)('a teacher works through the list: %s', long, async (name, window) => {
@@ -196,16 +232,16 @@ test.each(both)('a teacher works through the list: %s', long, async (name, windo
   await says(visit, 'Locked')
 
   // Marks typed into the list. A wrong one stays, and saving again works.
-  await page.getByRole('switch', { name: 'Quick grading' }).check()
+  await page.getByRole('switch', { name: 'Quick grading' }).click()
   await page.getByLabel(`Grade for ${first.name}`).fill('80')
   await page.getByLabel(`Feedback for ${first.name}`).fill('Good work.')
   await page.getByLabel(`Grade for ${second.name}`).fill('200')
   await press(visit, 'Save all quick grading changes')
   await says(visit, '1 grade was saved. 1 row has a problem.')
   await look(visit, `list-quick-${name}`)
-  await page.getByLabel(`Grade for ${second.name}`).fill('70,5')
+  await page.getByLabel(`Grade for ${second.name}`).fill('70.5')
   await press(visit, 'Save all quick grading changes')
-  await says(visit, '1 grade was saved.')
+  await says(visit, /^1 grade was saved\.$/)
   expect([await gradeOf(id, 'student1'), await gradeOf(id, 'student2')]).toEqual([
     { points: 80, feedback: 'Good work.' },
     { points: 70.5, feedback: null },
@@ -232,7 +268,9 @@ test.each(both)('a teacher marks one student after the other: %s', long, async (
   const { page } = visit
   const id = await assignment(`Marks ${name}`, {}, { closes_at: new Date(Date.now() + 5 * day) })
   const work = await sent(id, 'student1', { submitted_at: new Date(Date.now() - day) })
-  await make.file({ attachable_type: 'submission', attachable_id: work.id, collection: 'work', name: 'reef.txt' })
+  // A file of the example data, because a row alone has nothing on the disk.
+  const file = await program.db.selectFrom('files').select('id').where('mime', '=', 'text/plain').where('attachable_type', '=', 'activity').limit(1).executeTakeFirstOrThrow()
+  await program.db.updateTable('files').set({ name: 'reef.txt', attachable_type: 'submission', attachable_id: work.id, collection: 'work' }).where('id', '=', file.id).execute()
   const next = await sent(id, 'student2')
   const [first, second, third] = [await person('student1'), await person('student2'), await person('student3')]
   await visit.go(`/submissions/${work.id}`)
@@ -278,6 +316,15 @@ test.each(both)('a teacher marks one student after the other: %s', long, async (
   await says(visit, 'Mark saved. The student sees it after release.')
   await look(visit, `grader-nothing-${name}`)
   expect(await gradeOf(id, 'student3')).toMatchObject({ points: 0 })
+
+  // A colleague changes the mark while the teacher looks at somebody else. Coming back shows the new one, not the one from before.
+  const { id: item } = await program.db.selectFrom('grade_items').select('id').where('activity_id', '=', id).executeTakeFirstOrThrow()
+  await program.db.updateTable('grades').set({ points: 55 }).where('grade_item_id', '=', item).where('user_id', '=', third.id).execute()
+  await page.getByRole('link', { name: 'Previous student' }).click()
+  await heading(visit, second.name)
+  await page.getByRole('link', { name: 'Next student' }).click()
+  await heading(visit, third.name)
+  expect(await page.getByLabel('Grade out of 100').inputValue()).toBe('55')
 })
 
 test.each(both)('a rubric, from writing it to marking with it: %s', long, async (name, window) => {
@@ -288,22 +335,22 @@ test.each(both)('a rubric, from writing it to marking with it: %s', long, async 
   await says(visit, 'Markers type one grade.')
   await page.getByLabel('Grading method').selectOption('guide')
   await says(visit, 'Grading method changed.')
-  await page.getByLabel('Criterion 1').fill('Knows the animals')
+  await page.getByLabel('Criterion 1', { exact: true }).fill('Knows the animals')
   await press(visit, 'Save and make it ready')
   await says(visit, 'Enter a number.')
   await look(visit, `guide-${name}`)
 
   await page.getByLabel('Grading method').selectOption('rubric')
   await says(visit, 'The marker picks one level for each criterion.')
-  await page.getByLabel('Criterion 1').fill('Knows the animals')
-  for (const [index, text] of ['Not yet', 'In parts', 'All of them'].entries()) await page.getByLabel(`Level ${index + 1}`).fill(text)
+  await page.getByLabel('Criterion 1', { exact: true }).fill('Knows the animals')
+  for (const [index, text] of ['Not yet', 'In parts', 'All of them'].entries()) await page.getByLabel(`Level ${index + 1}`, { exact: true }).fill(text)
   await press(visit, 'Copy criterion 1')
-  await page.getByLabel('Criterion 2').fill('Writes clearly')
+  await page.getByLabel('Criterion 2', { exact: true }).fill('Writes clearly')
   await press(visit, 'Move criterion 2 up')
-  expect(await page.getByLabel('Criterion 1').inputValue()).toBe('Writes clearly')
+  expect(await page.getByLabel('Criterion 1', { exact: true }).inputValue()).toBe('Writes clearly')
   await page.getByLabel('Markers can write a comment for each criterion').check()
   await press(visit, 'Add comment')
-  await page.getByLabel('Comment 1').fill('Name your sources.')
+  await page.getByLabel('Comment 1', { exact: true }).fill('Name your sources.')
   await press(visit, 'Save as draft')
   await says(visit, 'Draft saved. Markers cannot use it yet.')
   await press(visit, 'Save and make it ready')
@@ -352,7 +399,7 @@ test.each(both)('other dates for one student or a group: %s', long, async (name,
   await press(visit, 'Save')
   await says(visit, 'Choose a student.')
   expect(await visit.problems()).toEqual(['400: /api/assignments.saveOverride'])
-  await page.getByLabel('User').selectOption(student)
+  await page.getByLabel('User', { exact: true }).selectOption(student)
   await page.getByLabel('Due date').fill(`${new Date().getFullYear() + 1}-06-01T10:00`)
   await page.getByLabel('Maximum attempts').fill('5')
   await look(visit, `overrides-form-${name}`)

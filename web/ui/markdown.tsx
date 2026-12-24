@@ -21,7 +21,7 @@ export function Markdown({ text, change, className, ...rest }: { text: string | 
         // A link to a page of this program opens without loading everything again.
         const link = (event.target as Element).closest('a')
         const path = link?.getAttribute('href')
-        if (!path?.startsWith('/') || path.startsWith('/files/') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        if (!path?.startsWith('/') || /^\/(files\/|activities\/\d+\/open)/.test(path) || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
         event.preventDefault()
         navigate(path)
       }}

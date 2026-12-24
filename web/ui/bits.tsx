@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactNode, useId, useState } from 'react'
-import { initials } from '../../shared/accounts.ts'
+import { initials } from '../../shared/initials.ts'
 import { showClock, showDay, showTime } from '../../shared/time.ts'
 import { useClock } from '../app/start.ts'
 import { cx } from './cx.ts'

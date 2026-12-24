@@ -1,7 +1,9 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { trpc } from '../../app/api.ts'
 import { Avatar, Button, Pagination, SearchField, Table, useList } from '../../ui/index.ts'
-import { act, ForumPage, useNumber } from './parts.tsx'
+import { act } from './parts.tsx'
 
 const explained: Record<string, string> = {
   forced: 'Everyone in the course is told about new posts here.',
@@ -14,7 +16,7 @@ export default function Subscribers() {
   const subscribers = useQuery(trpc.forums.subscribers.queryOptions({ activityId, ...list }, { placeholderData: keepPreviousData }))
   const choose = useMutation(trpc.forums.subscribePerson.mutationOptions(act()))
   return (
-    <ForumPage query={subscribers} heading={() => 'Subscribers'} tabTitle={(forum) => `Subscribers of ${forum}`}>
+    <ActivityPage activityId={activityId} query={subscribers} heading="Subscribers">
       {({ mode, people, canChange, total, perPage }) => (
         <>
           <p className="mb-4 text-muted">{explained[mode] ?? 'These people are told about new posts here. People can also change it themselves.'}</p>
@@ -64,6 +66,6 @@ export default function Subscribers() {
           <Pagination page={list.page} perPage={perPage} total={total} />
         </>
       )}
-    </ForumPage>
+    </ActivityPage>
   )
 }

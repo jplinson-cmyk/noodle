@@ -6,6 +6,7 @@ import { hash } from 'bcryptjs'
 import { type Given, makers, type Row, readColumns } from '../tests/kit/make.ts'
 import { config } from './config.ts'
 import { connect, type Db } from './db/client.ts'
+import { migrate } from './db/migrate.ts'
 
 type Person = Row<'users'>
 type Activity = Row<'activities'>
@@ -710,6 +711,7 @@ if (import.meta.main) {
   if (config.production) throw new Error('The demo data must not be loaded on a live site.')
   const db = connect({ max: 1 })
   try {
+    await migrate(db)
     const accounts = await demo(db, config.storage)
     const file = path.join(config.storage, 'demo-accounts.txt')
     await writeFile(file, `Demo accounts for this computer only. Do not use them on a live site.\n\n${accounts.join('\n')}\n`, { mode: 0o600 })

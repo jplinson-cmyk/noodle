@@ -4,7 +4,7 @@ import type { Activity } from '../../core/activities.ts'
 import { type Context, inTransaction, type PersonContext } from '../../core/context.ts'
 import { fieldErrors, found, missing } from '../../core/errors.ts'
 import { person, router } from '../../core/trpc.ts'
-import { allow, isYes, quizAttempt, activity as rights } from '../../rights/index.ts'
+import { allow, quizAttempt } from '../../rights/index.ts'
 import { markAnswers, needsMark } from '../quizzes/grading.ts'
 import { reachable } from '../quizzes/reports.ts'
 import { staff } from '../quizzes/router.ts'
@@ -105,9 +105,6 @@ export const markingRouter = router({
         .offset((page - 1) * perPage)
         .execute()
       return {
-        title: activity.title,
-        courseId: activity.course_id,
-        canChange: isYes(await rights.update(ctx, activity)),
         total,
         page,
         perPage,
@@ -118,15 +115,14 @@ export const markingRouter = router({
   attempt: person.input(z.object({ attemptId: id })).query(async ({ ctx, input }) => {
     const attempt = await markable(ctx, input.attemptId)
     const activity = await activityOf(ctx, attempt.activity_id)
-    const [student, answers, names, next, canChange] = await Promise.all([
+    const [student, answers, names, next] = await Promise.all([
       ctx.db.selectFrom('users').select('name').where('id', '=', attempt.user_id).executeTakeFirstOrThrow(),
       answersOf(ctx, attempt.id),
       markers(ctx, attempt.id),
       nextFor(ctx, activity, attempt.id),
-      rights.update(ctx, activity),
     ])
     return {
-      quiz: { id: activity.id, title: activity.title, courseId: activity.course_id, canChange: isYes(canChange) },
+      quiz: { id: activity.id, title: activity.title, courseId: activity.course_id },
       student: student.name,
       number: attempt.number,
       submitted_at: attempt.submitted_at,

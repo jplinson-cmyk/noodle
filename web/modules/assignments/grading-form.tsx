@@ -1,6 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { z } from 'zod'
 import { GRADING_METHODS, guideSchema, rubricSchema } from '../../../shared/advanced-grading.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
+import { told } from '../../app/failure.ts'
 import {
   Alert,
   Badge,
@@ -19,7 +23,6 @@ import {
   toast,
   useForm,
 } from '../../ui/index.ts'
-import { AssignmentPage, told, useNumber } from './parts.tsx'
 
 type Page = Answer['assignments']['gradingForm']
 type Level = { id: number | null; points: number | null; body: string }
@@ -32,9 +35,9 @@ export default function GradingFormPage() {
   const setMethod = useMutation(trpc.assignments.setMethod.mutationOptions({ ...told, onSuccess: () => toast('Grading method changed.', 'success') }))
   const refresh = async () => (await page.refetch()).data
   return (
-    <AssignmentPage activityId={activityId} query={page} heading="Advanced grading">
+    <ActivityPage activityId={activityId} query={page} heading="Advanced grading">
       {(data) => (
-        <>
+        <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-4">
             <Select
               className="w-64"
@@ -56,9 +59,9 @@ export default function GradingFormPage() {
           {data.method === 'simple' && <Alert>Markers type one grade. Choose a rubric or a marking guide to grade by criteria.</Alert>}
           {data.method === 'rubric' && <Rubric activityId={activityId} data={data} refresh={refresh} />}
           {data.method === 'guide' && <Guide activityId={activityId} data={data} refresh={refresh} />}
-        </>
+        </div>
       )}
-    </AssignmentPage>
+    </ActivityPage>
   )
 }
 
@@ -74,17 +77,25 @@ const newCriterion = (method: Page['method']): Criterion => ({
 /** never: a number that is not filled in yet is null, which the schema does not allow. Saving says so at the field. */
 const valuesOf = ({ method, form }: Page) => ({ ...form, status: 'ready', criteria: form.criteria.length > 0 ? form.criteria : [newCriterion(method)] }) as never
 
+/** shortcut: goes when the score in shared/advanced-grading.ts has words of its own for a number that is not filled in. */
+const inWords = <Schema extends z.ZodType>(schema: Schema) =>
+  z.custom<z.input<Schema>>().superRefine((values, ctx) => {
+    const { error } = schema.safeParse(values, { error: ({ code, expected }) => (code === 'invalid_type' && expected === 'number' ? 'Enter a number.' : undefined) })
+    for (const { path, message } of error?.issues ?? []) ctx.addIssue({ code: 'custom', path, message })
+  })
+const [rubricFields, guideFields] = [inWords(rubricSchema), inWords(guideSchema)]
+
 type Props = { activityId: number; data: Page; refresh: () => Promise<Page | undefined> }
 
 /** What was new has an id after saving. Without it, saving again would make it a second time. */
 async function afterSaving({ refresh }: Props, form: { reset: (values: never) => void }, status: 'draft' | 'ready') {
-  toast(status === 'ready' ? 'Saved. Markers can use it now.' : 'Draft saved. Markers cannot use it yet.', 'success')
   const now = await refresh()
   if (now) form.reset(valuesOf(now))
+  toast(status === 'ready' ? 'Saved. Markers can use it now.' : 'Draft saved. Markers cannot use it yet.', 'success')
 }
 
 function Rubric(props: Props) {
-  const form = useForm(rubricSchema, trpc.assignments.saveRubric.mutationOptions(), {
+  const form = useForm(rubricFields, trpc.assignments.saveRubric.mutationOptions(), {
     values: valuesOf(props.data),
     input: (values) => ({ activityId: props.activityId, ...values }),
     done: (_, { status }): Promise<void> => afterSaving(props, form, status),
@@ -97,7 +108,7 @@ function Rubric(props: Props) {
 }
 
 function Guide(props: Props) {
-  const form = useForm(guideSchema, trpc.assignments.saveGuide.mutationOptions(), {
+  const form = useForm(guideFields, trpc.assignments.saveGuide.mutationOptions(), {
     values: valuesOf(props.data),
     input: (values) => ({ activityId: props.activityId, ...values }),
     done: (_, { status }): Promise<void> => afterSaving(props, form, status),
@@ -108,9 +119,6 @@ function Guide(props: Props) {
     </Form>
   )
 }
-
-/** The schema of the core has no words of its own for a number that is not filled in. */
-const inWords = <Bound extends { error?: string }>(field: Bound): Bound => (field.error?.startsWith('Invalid input') ? { ...field, error: 'Enter a number.' } : field)
 
 function Editor({ form, activityId, data: { method, maxPoints }, asDraft }: Omit<Props, 'refresh'> & { form: BoundForm; asDraft: () => void }) {
   const isRubric = method === 'rubric'
@@ -211,7 +219,7 @@ function CriterionCard({ form, isRubric, index, isLast, isFull, move, copy, remo
     <Card className="space-y-4">
       <div className="flex flex-wrap items-end gap-2">
         <Input className="min-w-56 flex-1" label={`Criterion ${index + 1}`} maxLength={200} {...form.field(`${at}.title`)} />
-        {!isRubric && <Input type="number" min={0.01} step={0.01} className="w-36" label="Maximum score" {...inWords(form.field(`${at}.max_points`))} />}
+        {!isRubric && <Input type="number" min={0.01} step={0.01} className="w-36" label="Maximum score" {...form.field(`${at}.max_points`)} />}
         <div className="flex">
           <Button variant="ghost" icon="arrow-up" disabled={index === 0} aria-label={`Move ${name} up`} onClick={() => move(-1)} />
           <Button variant="ghost" icon="arrow-down" disabled={isLast} aria-label={`Move ${name} down`} onClick={() => move(1)} />
@@ -226,7 +234,7 @@ function CriterionCard({ form, isRubric, index, isLast, isFull, move, copy, remo
               <li key={place} className="min-w-44 flex-1 space-y-2 rounded-md border border-line p-3">
                 <Textarea label={`Level ${place + 1}`} rows={3} maxLength={2000} {...form.field(`${at}.levels.${place}.body`)} />
                 <div className="flex items-end gap-2">
-                  <Input type="number" min={0} step={0.01} className="min-w-0 flex-1" label="Points" {...inWords(form.field(`${at}.levels.${place}.points`))} />
+                  <Input type="number" min={0} step={0.01} className="min-w-0 flex-1" label="Points" {...form.field(`${at}.levels.${place}.points`)} />
                   <Button variant="ghost" icon="trash" aria-label={`Delete level ${place + 1} of ${name}`} onClick={() => setLevels(levels.toSpliced(place, 1))} />
                 </div>
               </li>

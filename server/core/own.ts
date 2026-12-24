@@ -8,11 +8,12 @@ import { calendarJobs, forgetGroup } from './calendar.ts'
 import type { Context } from './context.ts'
 import { fieldErrors, found, missing } from './errors.ts'
 import { clearUploads, limitMb, receive, sendFile } from './files.ts'
+import { gradeJobs, gradeReleased } from './gradebook.ts'
 import { asPerson, contextOf, numberIn } from './http.ts'
 import { defineJob } from './jobs.ts'
 import { limit } from './limits.ts'
 import { defineModule } from './module.ts'
-import { noticeJobs } from './notify.ts'
+import { courseNote, noticeJobs } from './notify.ts'
 import { settings } from './settings.ts'
 import { siteImages } from './site-images.ts'
 import { coreRouter } from './start.ts'
@@ -73,7 +74,7 @@ function http(app: FastifyInstance): void {
   )
 }
 
-/** What the core itself brings: the frame of every page, files, notices, imported calendars and its planned work. */
+/** What the core itself brings: the frame of every page, files, notices, imported calendars, releasing marks and its planned work. */
 export const core = defineModule({
   name: 'core',
   router: coreRouter,
@@ -81,9 +82,11 @@ export const core = defineModule({
   jobs: [
     ...noticeJobs,
     ...calendarJobs,
+    ...gradeJobs,
     defineJob({ name: 'old-page-views', every: '10 0 * * *', run: pruneAudit }),
     defineJob({ name: 'old-task-runs', every: '20 0 * * *', run: pruneRuns }),
     defineJob({ name: 'old-uploads', every: '30 0 * * *', run: clearUploads }),
   ],
+  notices: [gradeReleased, courseNote],
   on: { 'group.deleting': forgetGroup },
 })

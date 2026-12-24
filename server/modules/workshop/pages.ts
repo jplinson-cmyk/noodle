@@ -1,6 +1,5 @@
 import { round } from '../../../shared/grades.ts'
 import { allocationDefaults, allocationText } from '../../../shared/workshop.ts'
-import { activityTypeOf } from '../../core/activities.ts'
 import type { Context, PersonContext } from '../../core/context.ts'
 import { found } from '../../core/errors.ts'
 import { files, limitMb } from '../../core/files.ts'
@@ -68,31 +67,6 @@ async function filled(ctx: Context, assessments: Assessment[]) {
     feedback: one.feedback,
     answers: Object.fromEntries((of.get(one.id) ?? []).map(({ workshop_criterion_id, points, level, comment }) => [workshop_criterion_id, { points, level, comment }])),
   })
-}
-
-/** The top of the pages behind a workshop: where it stands, and for staff the pages beside it. */
-export async function header(ctx: Context, { activity, course }: Place) {
-  const section = await ctx.db
-    .selectFrom('sections')
-    .leftJoin('activities as parent', 'parent.id', 'sections.parent_activity_id')
-    .leftJoin('sections as around', 'around.id', 'parent.section_id')
-    .select((eb) => [eb.fn.coalesce('around.id', 'sections.id').as('id'), eb.fn.coalesce('around.title', 'sections.title').as('title')])
-    .where('sections.id', '=', activity.section_id)
-    .executeTakeFirstOrThrow()
-  const { label, icon, category } = activityTypeOf(activity)
-  const at = `/activities/${activity.id}`
-  const edits = isYes(await activityRights.update(ctx, activity))
-  const links = [
-    { label, url: at },
-    ...(edits
-      ? [
-          { label: 'Settings', url: `${at}/edit` },
-          { label: 'Assessment form', url: `${at}/workshop/form` },
-        ]
-      : []),
-    { label: 'Submissions allocation', url: `${at}/workshop/allocations` },
-  ]
-  return { title: activity.title, icon, category, course: { id: course.id, code: course.code }, section, links: (await canMark(ctx, course)) ? links : [] }
 }
 
 // ---- The home page

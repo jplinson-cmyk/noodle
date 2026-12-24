@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { assessmentSchema } from '../../../shared/workshop.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Alert, Button, Card, Form, Input, Markdown, MarkdownField, RadioGroup, Submit, Textarea, useForm } from '../../ui/index.ts'
-import { type Criterion, FilledForm, pointsText, useNumber, Work, WorkshopPage } from './parts.tsx'
+import { type Criterion, FilledForm, pointsText, Work } from './parts.tsx'
 
 type Assessing = Answer['workshop']['assessment']
 
@@ -13,9 +15,9 @@ export default function AssessPage() {
   const id = useNumber('submission')
   const query = useQuery(trpc.workshop.assessment.queryOptions({ activityId, id }))
   return (
-    <WorkshopPage activityId={activityId} query={query} here={() => 'Assessment'} tabTitle={() => (query.data?.work.example ? 'Assess an example' : 'Assess a submission')}>
+    <ActivityPage activityId={activityId} query={query} heading={query.data?.work.example ? 'Assess an example' : 'Assess a submission'}>
       {({ work, asReference, ready, canAssess, refusal, instructions, own, reference, quality, strategy, criteria, ...rest }) => (
-        <>
+        <div className="space-y-6">
           <Card>
             <Work work={work} />
           </Card>
@@ -57,9 +59,9 @@ export default function AssessPage() {
               <FilledForm strategy={strategy} criteria={criteria} filled={reference} />
             </Card>
           )}
-        </>
+        </div>
       )}
-    </WorkshopPage>
+    </ActivityPage>
   )
 }
 

@@ -8,6 +8,7 @@ import { files } from '../../core/files.ts'
 import { itemFor, updateItem } from '../../core/gradebook.ts'
 import { isCurrent } from '../../core/standing.ts'
 import { time } from '../../core/time.ts'
+import { activity as activityRight, isYes } from '../../rights/index.ts'
 import { deleteAll } from './submissions.ts'
 
 export const assignmentType = defineActivityType<AssignmentSettings>({
@@ -24,7 +25,17 @@ export const assignmentType = defineActivityType<AssignmentSettings>({
   readsEarly: true,
   load,
   save,
-  staffLinks: ({ id }) => [{ label: 'Submissions', url: `/activities/${id}/submissions` }],
+  async staffLinks(activity, ctx) {
+    const at = `/activities/${activity.id}`
+    const list = { label: 'Submissions', url: `${at}/submissions` }
+    if (!isYes(await activityRight.update(ctx, activity))) return [list]
+    const method = await ctx.db.selectFrom('assignments').select('grading_method').where('activity_id', '=', activity.id).executeTakeFirst()
+    return [
+      list,
+      ...(method?.grading_method === 'simple' ? [] : [{ label: 'Advanced grading', url: `${at}/grading-form` }]),
+      { label: 'Overrides', url: `${at}/assignment-overrides` },
+    ]
+  },
   submitters,
   async duplicate(ctx, from, to) {
     for (const file of await files.of(ctx, 'activity', from.id, 'content')) await files.copy(ctx, file, ['activity', to.id])

@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
-import content from '../../web/modules/content/index.tsx'
 import { type Given, type Make, makers, readColumns } from '../kit/make.ts'
 import { type Look, type Program, startProgram, type Visit, type Who } from './kit.ts'
 
@@ -9,9 +8,7 @@ let section: { id: number; course_id: number }
 const ids = {} as Record<Who, number>
 /** For looking at the pages: SHOTS=folder npx vitest run tests/browser/forums.test.ts */
 const shots = process.env.SHOTS
-/** The page around a forum belongs to the module content. Until it is there, those tests wait. */
-const hasPage = content.routes.some((route) => /^\/activities\/:\w+$/.test(route.path))
-const home = (id: number) => (hasPage ? `/activities/${id}` : `/forum-trial/${id}`)
+const home = (id: number) => `/activities/${id}`
 
 beforeAll(async () => {
   program = await startProgram()
@@ -39,8 +36,8 @@ const look = async (visit: Visit, name: string) => {
   expect(await visit.problems()).toEqual([])
 }
 const both: [string, Look][] = [
-  ['phone', { width: 390, height: 800 }],
-  ['wide', { dark: true }],
+  ['phone', { width: 390, height: 800, dark: true }],
+  ['wide', {}],
 ]
 
 const ago = (hours: number) => new Date(Date.now() - hours * 3_600_000)
@@ -73,6 +70,10 @@ test.each(both)('the list of a forum: %s', long, async (name, window) => {
   await expect.poll(titles).toEqual(['Which fish did you see today?', 'Next week', 'Is the water too warm?'])
   await press(visit, 'Discussion')
   await at(visit, /sort=title/)
+  await page.getByLabel('Search forum').fill('water')
+  await press(visit, 'Search')
+  await at(visit, /^\/activities\/\d+\/search\?search=water$/)
+  await page.goBack()
   await page.getByLabel('Subscribe to forum').click()
   await says(visit, 'You will be told about new posts in this forum.')
 
@@ -101,9 +102,6 @@ test.each(both)('a student starts a discussion, answers and changes it: %s', lon
   const id = await forum(`Questions ${name}`, { show_word_count: true, max_attachments: 2, max_attachment_kb: 10, warn_threshold: 1, block_threshold: 20, block_period_days: 1 })
   const visit = await program.open('student1', window)
   const { page } = visit
-  await visit.go(home(id))
-  await says(visit, 'No discussions yet')
-  await look(visit, `empty-${name}`)
   await visit.go(`/activities/${id}/discussions/create`)
   await press(visit, 'Post to forum')
   await says(visit, 'Enter a subject.')
@@ -252,6 +250,7 @@ test.each(both)('a blog, one single discussion, questions and announcements: %s'
   const asked = await discussion(questions, 'teacher', 'What is a polyp?', 'In your own words.')
   await post(asked.id, 'student2', 'A tiny animal.', { parent_id: asked.opening })
   const board = await forum(`News ${name}`, { students_can_start: false, subscription_mode: 'forced' })
+  const empty = await forum(`Nothing yet ${name}`)
   await discussion(board, 'teacher', 'No class on Friday', 'Enjoy the sun.')
 
   const visit = await program.open('student1', window)
@@ -281,6 +280,9 @@ test.each(both)('a blog, one single discussion, questions and announcements: %s'
   await visit.go(home(board))
   await says(visit, 'Only staff can post announcements. Everyone in the course is told about new ones.')
   await look(visit, `announcements-${name}`)
+  await visit.go(home(empty))
+  await says(visit, 'No discussions yet')
+  await look(visit, `empty-${name}`)
 })
 
 test.each(both)('searching: %s', long, async (name, window) => {
@@ -288,10 +290,7 @@ test.each(both)('searching: %s', long, async (name, window) => {
   await discussion(id, 'teacher', 'Clownfish', `They live in anemones. ${'The anemone keeps them safe. '.repeat(20)}Ask me about clownfish.`)
   const visit = await program.open('student1', window)
   const { page } = visit
-  await visit.go(home(id))
-  await page.getByLabel('Search forum').fill('clownfish')
-  await press(visit, 'Search')
-  await at(visit, /\/search\?search=clownfish$/)
+  await visit.go(`/activities/${id}/search?search=clownfish`)
   await says(visit, '1 message found')
   await look(visit, `search-${name}`)
   await page.getByLabel('Words').fill('shark')
@@ -306,8 +305,7 @@ test.each(both)('staff mark a whole forum and see who is told about it: %s', lon
   await discussion(id, 'student1', 'My reef', 'It is **blue**.')
   const visit = await program.open('teacher', window)
   const { page } = visit
-  await visit.go(home(id))
-  await page.getByRole('link', { name: 'Grade people' }).first().click()
+  await visit.go(`/activities/${id}/grade-people`)
   await page.getByText('Read messages').first().click()
   const form = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Amara Osei' }) })
   await form.getByLabel('Mark out of 10').fill('11')
@@ -353,7 +351,19 @@ test.each(both)('the settings of a forum: %s', long, async (name, window) => {
   await page.getByLabel('Grade type').selectOption('Points')
   await page.getByLabel('Who can rate posts').selectOption('Everyone in the course')
   await page.getByLabel('Maximum number of attachments').fill('200')
-  await press(visit, /^Save/)
+  await press(visit, 'Save and display')
   await says(visit, 'Enter a whole number from 0 to 100.')
-  await look(visit, `settings-${name}`)
+  if (shots) await visit.shot(`${shots}/settings-${name}.png`)
+  // What belongs to the type of the activity is checked by the server.
+  expect(await visit.problems()).toEqual(['400: /api/content.change'])
+  await page.getByLabel('Maximum grade').fill('10')
+  await page.getByLabel('Maximum number of attachments').fill('5')
+  await page.getByLabel('Who can rate posts').selectOption('No ratings')
+  await press(visit, 'Save and display')
+  await at(visit, new RegExp(`^${home(id)}$`))
+  // Four tabs are too many for a phone.
+  if (name === 'phone') await choose(visit, 'More', 'Grade people')
+  else await page.getByRole('link', { name: 'Grade people', exact: true }).click()
+  await says(visit, 'One mark for everything a student posted in this forum.')
+  expect(await visit.problems()).toEqual([])
 })

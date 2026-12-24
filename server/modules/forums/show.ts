@@ -8,7 +8,7 @@ import { isLocked, isShownNow, reply as mayReply } from '../../rights/discussion
 import { isFuture, isPast, minutesAgo } from '../../rights/facts.ts'
 import { isYes, activity as rights } from '../../rights/index.ts'
 import { editMinutes, mayReadReplies } from '../../rights/post.ts'
-import { filesOf, personOf, topOf } from './board.ts'
+import { filesOf, personOf } from './board.ts'
 import { otherForums } from './discussions.ts'
 import { canChoose, type Discussion, headingOf, listed, me, type Place } from './forum.ts'
 import { aggregate, shownToAuthor } from './ratings.ts'
@@ -35,7 +35,7 @@ export async function readDiscussion(ctx: Context, place: Place, discussion: Dis
   const starred = await ctx.db.selectFrom('discussion_stars').select('user_id').where('discussion_id', '=', discussion.id).where('user_id', '=', me(ctx)).executeTakeFirst()
 
   return {
-    top: await topOf(ctx, place),
+    activityId: activity.id,
     id: discussion.id,
     title: discussion.title,
     pinned: discussion.is_pinned,

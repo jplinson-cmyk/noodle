@@ -8,7 +8,8 @@ import { allFields, answerProblems, saveAnswers, shownFields } from '../../serve
 import { approveRequest, openRequest, rejectRequest } from '../../server/modules/accounts/data-requests.ts'
 import { deletePolicy, savePolicy } from '../../server/modules/accounts/policies.ts'
 import { calendarPreferences } from '../../server/modules/accounts/profile.ts'
-import { initials, parseTags } from '../../shared/accounts.ts'
+import { parseTags } from '../../shared/accounts.ts'
+import { initials } from '../../shared/initials.ts'
 import { type Kit, makeKit, type Row, testPassword } from '../kit/index.ts'
 import { openBrowser, wrong } from './browser.ts'
 

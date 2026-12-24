@@ -2,7 +2,6 @@ import { defineScreens } from '../../app/module.ts'
 
 export default defineScreens({
   routes: [
-    { path: '/dev-assignments/:activity/:what?', page: () => import('./preview.tsx') },
     { path: '/activities/:activity/submissions', page: () => import('./submissions.tsx'), frame: 'wide' },
     // The grader fills the window: no top bar, no drawers.
     { path: '/activities/:activity/grader/:participant', page: () => import('./grader.tsx'), frame: 'bare' },

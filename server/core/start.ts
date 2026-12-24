@@ -1,7 +1,10 @@
+import { sql } from 'kysely'
 import { z } from 'zod'
-import type { CourseStart, Start } from '../../shared/start.ts'
+import { sectionTitle } from '../../shared/course.ts'
+import type { ActivityStart, CourseStart, Start } from '../../shared/start.ts'
 import { findCourse } from '../rights/facts.ts'
-import { allow, course as courseRights, isAdmin, managesSite } from '../rights/index.ts'
+import { activity as activityRights, allow, canMark, course as courseRights, isAdmin, isYes, managesSite } from '../rights/index.ts'
+import { activityTypeOf, findActivity } from './activities.ts'
 import type { Context, PersonContext } from './context.ts'
 import { found } from './errors.ts'
 import { files, limitMb } from './files.ts'
@@ -37,6 +40,7 @@ async function siteOf(ctx: Context): Promise<Start['site']> {
       menu: all.custom_menu,
       maintenance: { at: (await maintenanceAt(ctx))?.toISOString() ?? null, on: await isClosed(ctx) },
       maxUploadMb: await limitMb(ctx),
+      home: all.default_home === 'site' ? '/' : all.default_home === 'courses' && all.my_courses_enabled ? '/my/courses' : '/dashboard',
     } satisfies Start['site'],
     ...ofModules,
   )
@@ -70,10 +74,44 @@ export const coreRouter = router({
   }),
 
   /** What stands around the pages of a course. */
-  course: person.input(z.object({ courseId: z.number().int().positive() })).query(async ({ ctx, input }): Promise<CourseStart> => {
+  course: person.input(z.object({ courseId: z.number().int().min(0) })).query(async ({ ctx, input }): Promise<CourseStart> => {
     const row = found(await findCourse(ctx, input.courseId))
     allow(await courseRights.view(ctx, row))
     const { title, code } = await ctx.db.selectFrom('courses').select(['title', 'code']).where('id', '=', row.id).executeTakeFirstOrThrow()
-    return { id: row.id, title, code, canEdit: (await courseRights.update(ctx, row)) === 'yes', menu: await menus.courseMenu(ctx, row) }
+    return { id: row.id, title, code, canEdit: isYes(await courseRights.update(ctx, row)), menu: await menus.courseMenu(ctx, row) }
+  }),
+
+  /** What stands above every page of an activity. <ActivityPage> asks for it. */
+  activity: person.input(z.object({ activityId: z.number().int().min(0) })).query(async ({ ctx, input }): Promise<ActivityStart> => {
+    const activity = await findActivity(ctx, input.activityId)
+    allow(await activityRights.view(ctx, activity))
+    const course = await ctx.db.selectFrom('courses').select(['id', 'code', 'format', 'starts_at', 'deleted_at']).where('id', '=', activity.course_id).executeTakeFirstOrThrow()
+    // The inside of a subsection is no place on the course page, so the section around it counts.
+    const section = await ctx.db
+      .selectFrom('sections as own')
+      .leftJoin('activities as parent', 'parent.id', 'own.parent_activity_id')
+      .innerJoin('sections', (join) => join.on(({ eb, fn }) => eb('sections.id', '=', fn.coalesce('parent.section_id', 'own.id'))))
+      .select(['sections.id', 'sections.title', 'sections.position', 'sections.parent_activity_id'])
+      .select(sql<boolean>`own.is_visible and sections.is_visible and coalesce(parent.is_visible, true)`.as('is_visible'))
+      .where('own.id', '=', activity.section_id)
+      .executeTakeFirstOrThrow()
+
+    const type = activityTypeOf(activity)
+    const url = `/activities/${activity.id}`
+    const isStaff = await canMark(ctx, course)
+    const canEdit = isYes(await activityRights.update(ctx, activity))
+    return {
+      id: activity.id,
+      title: activity.title,
+      isVisible: activity.is_visible && section.is_visible,
+      type: { key: type.key, label: type.label, icon: type.icon, category: type.category, missing: type.missing ?? false },
+      course: { id: course.id, code: course.code },
+      section: { id: section.id, title: sectionTitle(section, course, await time.zoneOf(ctx)) },
+      isStaff,
+      canEdit,
+      tabs: isStaff
+        ? [{ label: type.label, url }, ...(canEdit && !type.missing ? [{ label: 'Settings', url: `${url}/edit` }] : []), ...(await type.staffLinks(activity, ctx))]
+        : [],
+    }
   }),
 })

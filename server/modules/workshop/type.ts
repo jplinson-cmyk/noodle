@@ -7,6 +7,7 @@ import { files } from '../../core/files.ts'
 import { addManualItem, deleteItem, type GradeItem, type ItemData, itemFor, updateItem } from '../../core/gradebook.ts'
 import { time } from '../../core/time.ts'
 import type { DB } from '../../db/types.ts'
+import { activity as activityRights, isYes } from '../../rights/index.ts'
 import { formInUse, referenceOf, send, show } from './grading.ts'
 import { deleteAssessments, remove, submissionsOf } from './submissions.ts'
 import { changeWorkshop, criteriaOf, type Place, placeOf, secondItem, type Workshop } from './workshop.ts'
@@ -81,9 +82,10 @@ export const workshopType = defineActivityType<Settings>({
     if (place.workshop.phase === 'closed') await send(ctx, place)
   },
 
-  staffLinks: ({ id }) => [
-    { label: 'Assessment form', url: `/activities/${id}/workshop/form` },
-    { label: 'Submissions allocation', url: `/activities/${id}/workshop/allocations` },
+  // No way to a page that says no: assistants do not write the form.
+  staffLinks: async (activity, ctx) => [
+    ...(isYes(await activityRights.update(ctx, activity)) ? [{ label: 'Assessment form', url: `/activities/${activity.id}/workshop/form` }] : []),
+    { label: 'Submissions allocation', url: `/activities/${activity.id}/workshop/allocations` },
   ],
 
   submitters: async (ctx, activity) => (await submissionsOf(ctx, activity.id).where('example_number', '=', 0).execute()).map((work) => work.user_id),

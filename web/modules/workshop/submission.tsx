@@ -1,8 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { gradeSchema, reviewSchema } from '../../../shared/workshop.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Alert, Button, Card, Checkbox, Form, Input, MarkdownField, Submit, Textarea, useForm } from '../../ui/index.ts'
-import { FilledForm, useNumber, Work, WorkshopPage } from './parts.tsx'
+import { FilledForm, Work } from './parts.tsx'
 
 type Submission = Answer['workshop']['submission']
 type Assessment = Submission['assessments'][number]
@@ -14,11 +16,11 @@ export default function SubmissionPage() {
   const submission = useQuery(trpc.workshop.submission.queryOptions({ activityId, id }))
   const at = `/activities/${activityId}/workshop`
   return (
-    <WorkshopPage activityId={activityId} query={submission} here={({ work }) => work.title}>
+    <ActivityPage activityId={activityId} query={submission} heading={submission.data?.work.title}>
       {({ work, staff, canChange, canAssess, heldBack, max, maxAssessing, points, evaluation, strategy, criteria, assessments }) => (
-        <>
+        <div className="space-y-6">
           <Card className="space-y-4">
-            <Work work={work} />
+            <Work work={work} untitled />
             {(canChange || canAssess) && (
               <div className="flex flex-wrap gap-2">
                 {canChange && <Button to={work.example ? `${at}/examples/${id}` : `${at}/submit`}>Edit submission</Button>}
@@ -63,9 +65,9 @@ export default function SubmissionPage() {
             </Card>
           ))}
           {staff && !work.example && assessments.length === 0 && <p className="text-muted">Nobody has been asked to assess this yet.</p>}
-        </>
+        </div>
       )}
-    </WorkshopPage>
+    </ActivityPage>
   )
 }
 

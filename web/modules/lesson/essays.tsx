@@ -1,9 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { essayMark } from '../../../shared/lesson.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Button, Card, EmptyState, Form, Input, MarkdownField, Pagination, Submit, Switch, Time, useForm, useList } from '../../ui/index.ts'
-import { LessonPage, useNumber } from './parts.tsx'
 
 type Essay = Answer['lesson']['essays']['essays'][number]
 
@@ -17,7 +18,7 @@ export default function Essays() {
   const page = Math.max(1, list.page)
   const essays = useQuery(trpc.lesson.essays.queryOptions({ activityId, all: !onlyWaiting, page, marking }, { placeholderData: keepPreviousData }))
   return (
-    <LessonPage activityId={activityId} query={essays} heading="Mark essays">
+    <ActivityPage activityId={activityId} query={essays} heading="Mark essays">
       {({ essays, total, perPage }) => (
         <>
           <div className="mb-4">
@@ -60,7 +61,7 @@ export default function Essays() {
           <Pagination page={page} perPage={perPage} total={total} />
         </>
       )}
-    </LessonPage>
+    </ActivityPage>
   )
 }
 

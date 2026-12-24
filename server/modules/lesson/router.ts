@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
 import { blankRows, essayMark, given, isJump, isQuestion, isSignpost, jumps, type PageForm, type PageType, pageForm, pageTypes } from '../../../shared/lesson.ts'
-import { type Activity, activityTypeOf, findActivity } from '../../core/activities.ts'
+import { type Activity, findActivity } from '../../core/activities.ts'
 import type { PersonContext } from '../../core/context.ts'
 import { fieldErrors, found, missing, refuse } from '../../core/errors.ts'
 import { files, limitMb } from '../../core/files.ts'
@@ -133,38 +133,6 @@ function checkPassword(ctx: PersonContext, { activity, settings }: Lesson, typed
 const jumpChoices = (all: Page[]) => all.map(({ id, title }) => ({ value: String(id), label: title }))
 
 export const lessonRouter = router({
-  /** The top of every page of a lesson: where it stands, and the pages for staff. */
-  header: person.input(inLesson).query(async ({ ctx, input }) => {
-    const activity = await reader(ctx, input.activityId)
-    const [course, section, mayEdit, marks, essays] = await Promise.all([
-      ctx.db.selectFrom('courses').select(['id', 'code']).where('id', '=', activity.course_id).executeTakeFirstOrThrow(),
-      ctx.db
-        .selectFrom('sections')
-        .leftJoin('activities as parent', 'parent.id', 'sections.parent_activity_id')
-        .leftJoin('sections as around', 'around.id', 'parent.section_id')
-        .select((eb) => [eb.fn.coalesce('around.id', 'sections.id').as('id'), eb.fn.coalesce('around.title', 'sections.title').as('title')])
-        .where('sections.id', '=', activity.section_id)
-        .executeTakeFirstOrThrow(),
-      rights.update(ctx, activity),
-      isStaff(ctx, activity),
-      ctx.db.selectFrom('lesson_pages').select('id').where('activity_id', '=', activity.id).where('type', '=', 'essay').where('deleted_at', 'is', null).limit(1).executeTakeFirst(),
-    ])
-    const { label, icon, category } = activityTypeOf(activity)
-    const at = `/activities/${activity.id}`
-    const links = [
-      { label, url: at },
-      ...(isYes(mayEdit)
-        ? [
-            { label: 'Settings', url: `${at}/edit` },
-            { label: 'Edit pages', url: `${at}/lesson/pages` },
-          ]
-        : []),
-      { label: 'Reports', url: `${at}/lesson/reports`, also: [`${at}/lesson/attempts`] },
-      ...(essays ? [{ label: 'Mark essays', url: `${at}/lesson/essays` }] : []),
-    ]
-    return { title: activity.title, icon, category, course, section, links: marks ? links : [] }
-  }),
-
   // ---- Taking the lesson
 
   /** What stands on the page of the activity. */

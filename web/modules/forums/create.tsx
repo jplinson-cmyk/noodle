@@ -1,17 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router'
 import { discussionFields } from '../../../shared/forums.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Button, Checkbox, DateTimeField, Form, FormSection, Input, MarkdownField, Select, Submit, useForm } from '../../ui/index.ts'
-import { Allowance, Attachments, ForumPage, useNumber } from './parts.tsx'
+import { Allowance, Attachments } from './parts.tsx'
 
 export default function CreateDiscussion() {
   const activityId = useNumber('activity')
   const form = useQuery(trpc.forums.startForm.queryOptions({ activityId }))
   return (
-    <ForumPage query={form} heading={({ announcement }) => (announcement ? 'Add an announcement' : 'Add discussion topic')}>
+    <ActivityPage activityId={activityId} query={form} heading={form.data?.announcement ? 'Add an announcement' : 'Add discussion topic'}>
       {(data) => <CreateForm activityId={activityId} data={data} />}
-    </ForumPage>
+    </ActivityPage>
   )
 }
 

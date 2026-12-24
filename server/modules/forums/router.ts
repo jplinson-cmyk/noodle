@@ -14,7 +14,7 @@ import { person, router } from '../../core/trpc.ts'
 import { isAnnouncements } from '../../rights/discussion.ts'
 import { findCourse } from '../../rights/facts.ts'
 import { type Answer, allow, discussion as discussionRights, post as postRights, activity as rights } from '../../rights/index.ts'
-import { filesOf, groupMenu, personOf, readBoard, topOf } from './board.ts'
+import { filesOf, groupMenu, personOf, readBoard } from './board.ts'
 import * as discussions from './discussions.ts'
 import { canChoose, type Discussion, headingOf, me, openForum, type Place, type Post, placeOf } from './forum.ts'
 import { findSubscriber, gradeStudent, readGrading, readSubscribers } from './people.ts'
@@ -103,7 +103,7 @@ export const forumsRouter = router({
   search: person.input(inForum.extend({ words: z.string().max(200) })).query(async ({ ctx, input }) => {
     const place = await openForum(ctx, input.activityId)
     limit(`forum search ${me(ctx)}`, 60, 60)
-    return { top: await topOf(ctx, place), posts: await searchForum(ctx, place, input.words) }
+    return searchForum(ctx, place, input.words)
   }),
 
   subscribe: person.input(inForum.extend({ on })).mutation(async ({ ctx, input }) => {
@@ -125,7 +125,6 @@ export const forumsRouter = router({
     const place = await openToStart(ctx, input.activityId)
     const { forum, staff } = place
     return {
-      top: await topOf(ctx, place),
       announcement: isAnnouncements(forum),
       staff,
       groups: await postingGroups(ctx, place),
@@ -219,7 +218,7 @@ export const forumsRouter = router({
     const author = await ctx.db.selectFrom('users').select(['name', 'avatar_file_id']).where('id', '=', post.user_id).executeTakeFirstOrThrow()
     const heading = headingOf(post, discussion.title)
     return {
-      top: await topOf(ctx, place),
+      activityId: discussion.activity_id,
       title: discussion.title,
       answered: { id: post.id, heading, author: personOf(author.name, author.avatar_file_id), created_at: post.created_at, body: post.body },
       // As long as a subject can be.
@@ -273,10 +272,7 @@ export const forumsRouter = router({
 
   /* For staff */
 
-  grading: person.input(inForum.extend({ page, group })).query(async ({ ctx, input }) => {
-    const place = await openForum(ctx, input.activityId)
-    return { ...(await readGrading(ctx, place, input)), top: await topOf(ctx, place) }
-  }),
+  grading: person.input(inForum.extend({ page, group })).query(async ({ ctx, input }) => readGrading(ctx, await openForum(ctx, input.activityId), input)),
 
   grade: person
     .input(inForum.extend({ userId: id }).extend(markFields.shape))
@@ -285,7 +281,7 @@ export const forumsRouter = router({
   subscribers: person.input(inForum.extend({ search: z.string().max(100).default(''), page })).query(async ({ ctx, input }) => {
     const place = await openToMarkers(ctx, input.activityId)
     const canChange = canChoose(place.forum) && (await rights.update(ctx, place.activity)) === 'yes'
-    return { ...(await readSubscribers(ctx, place, input)), top: await topOf(ctx, place), canChange }
+    return { ...(await readSubscribers(ctx, place, input)), canChange }
   }),
 
   subscribePerson: person.input(inForum.extend({ userId: id, on })).mutation(async ({ ctx, input }) => {

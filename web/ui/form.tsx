@@ -1,5 +1,5 @@
 import { type UseMutationOptions, useMutation } from '@tanstack/react-query'
-import { type ComponentProps, createContext, type ReactNode, use, useEffect, useMemo, useRef, useState } from 'react'
+import { type ComponentProps, createContext, type ReactNode, use, useEffect, useRef, useState } from 'react'
 import type { z } from 'zod'
 import { failure } from '../app/failure.ts'
 import { Alert } from './bits.tsx'
@@ -81,6 +81,14 @@ export function useForm<Schema extends z.ZodType<any, any>, Input = z.input<Sche
   },
 ): Form<z.input<Schema> & Values, Result> {
   const [values, setValues] = useState<Values>(options.values)
+  // A page shows what it read before and asks again. A form that nobody has touched follows the answer, one that somebody is filling in stays as it is.
+  const given = JSON.stringify(options.values)
+  const [follows, setFollows] = useState(given)
+  const changes = useRef(0)
+  if (given !== follows) {
+    setFollows(given)
+    if (changes.current === 0) setValues(options.values)
+  }
   const [errors, setErrors] = useState<Errors>({})
   const [problem, setProblem] = useState<string | null>(null)
   const [holding, setHolding] = useState<string[]>([])
@@ -104,6 +112,7 @@ export function useForm<Schema extends z.ZodType<any, any>, Input = z.input<Sche
     element,
     field: (name: string) => ({ name, value: read(values, name), error: errors[name], onChange: (value: unknown) => form.set(name, value) }),
     set(name: string, value: unknown) {
+      changes.current++
       setValues((now) => write(now, name.split('.'), value))
       setErrors((now) => without(now, name))
     },
@@ -118,10 +127,13 @@ export function useForm<Schema extends z.ZodType<any, any>, Input = z.input<Sche
         return refuse(found, found[''] ?? null)
       }
       sending.current = true
+      const sent = changes.current
       try {
         const result = await mutateAsync(options.input ? options.input(now as z.input<Schema>) : (now as Input))
         setErrors({})
         setProblem(null)
+        // Unless somebody typed on while it was sent.
+        if (changes.current === sent) changes.current = 0
         if (options.saved) toast(options.saved, 'success')
         await options.done?.(result, now as z.input<Schema>)
         return { result }
@@ -133,6 +145,7 @@ export function useForm<Schema extends z.ZodType<any, any>, Input = z.input<Sche
       }
     },
     reset(next = options.values) {
+      changes.current = 0
       setValues(next)
       setErrors({})
       setProblem(null)
@@ -177,10 +190,8 @@ function Problems({ form }: { form: Form<any, any> }) {
 
 /** The kit's own <form>: sends with Enter, shows what is wrong. className sets how the fields stand; the rule is one below the other. */
 export function Form({ form, className, children, ...rest }: { form: Form<any, any>; children: ReactNode } & Omit<ComponentProps<'form'>, 'onSubmit'>) {
-  // Only what a field asks of the form, so fields are not drawn again for every letter.
-  const around = useMemo(() => form, [form])
   return (
-    <FormContext value={around}>
+    <FormContext value={form}>
       <form
         ref={form.element}
         noValidate

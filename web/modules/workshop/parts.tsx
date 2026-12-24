@@ -1,74 +1,18 @@
-import { type UseQueryResult, useQuery } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
-import { useParams } from 'react-router'
 import { groupModeLabels } from '../../../shared/course.ts'
 import type { Strategy } from '../../../shared/workshop.ts'
-import { type Answer, trpc } from '../../app/api.ts'
-import { useFrame } from '../../app/frame.tsx'
-import { ActivityIcon, Badge, FileList, Load, Markdown, PageHeader, Select, Tabs, Time } from '../../ui/index.ts'
-
-/** A number in the address. Anything else is 0, which the server does not know. */
-export function useNumber(name: string): number {
-  const text = useParams()[name] ?? ''
-  return /^\d{1,15}$/.test(text) ? Number(text) : 0
-}
-
-/** A page behind the workshop: its title leads back, staff get the other pages beside it. here: what this page is called. */
-export function WorkshopPage<Data>({
-  activityId,
-  query,
-  here,
-  tabTitle = (name) => name,
-  children,
-}: {
-  activityId: number
-  query: UseQueryResult<Data, any>
-  here: (data: Data) => string
-  tabTitle?: (here: string, title: string) => string
-  children: (data: Data) => ReactNode
-}) {
-  const top = useQuery(trpc.workshop.header.queryOptions({ activityId }))
-  useFrame({ courseId: top.data?.course.id, activityId })
-  return (
-    <Load query={query} whole>
-      {(data) => (
-        <Load query={top} whole>
-          {({ title, icon, category, course, section, links }) => (
-            <>
-              <PageHeader
-                title={title}
-                tabTitle={tabTitle(here(data), title)}
-                icon={<ActivityIcon icon={icon} category={category} />}
-                breadcrumbs={[
-                  { label: course.code, to: `/courses/${course.id}` },
-                  { label: section.title, to: `/courses/${course.id}?section=${section.id}` },
-                  { label: title, to: `/activities/${activityId}` },
-                  { label: here(data) },
-                ]}
-              />
-              {links.length > 0 && <Tabs label={title} items={links} />}
-              <div className="space-y-6">{children(data)}</div>
-            </>
-          )}
-        </Load>
-      )}
-    </Load>
-  )
-}
+import type { Answer } from '../../app/api.ts'
+import { Badge, FileList, Markdown, Select, Time } from '../../ui/index.ts'
 
 export const LateBadge = () => <Badge tone="warning">Late</Badge>
 
 export const pointsText = (points: number): string => `${points} ${points === 1 ? 'point' : 'points'}`
 
-/** One piece of work to read. */
-export function Work({ work }: { work: Answer['workshop']['submission']['work'] }) {
-  const id = `work-${work.id}`
+/** One piece of work to read. untitled: the page around it has its title already. */
+export function Work({ work, untitled }: { work: Answer['workshop']['submission']['work']; untitled?: boolean }) {
   return (
-    <article className="space-y-4" aria-labelledby={id}>
+    <article className="space-y-4" aria-label={work.title}>
       <div>
-        <h3 id={id} className="text-lg font-bold wrap-anywhere text-ink">
-          {work.title}
-        </h3>
+        {!untitled && <h3 className="text-lg font-bold wrap-anywhere text-ink">{work.title}</h3>}
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
           {work.example ? (
             <Badge>Example</Badge>

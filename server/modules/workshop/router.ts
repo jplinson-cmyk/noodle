@@ -44,12 +44,6 @@ const exampleOf = async (ctx: PersonContext, activityId: number, exampleId: numb
   found(await submissions.submissionsOf(ctx, activityId).where('id', '=', exampleId).where('example_number', '>', 0).executeTakeFirst())
 
 export const workshopRouter = router({
-  header: person.input(inWorkshop).query(async ({ ctx, input }) => {
-    const place = await placeOf(ctx, input.activityId)
-    allow(await activityRights.view(ctx, place.activity))
-    return pages.header(ctx, place)
-  }),
-
   home: person.input(inWorkshop).query(async ({ ctx, input }) => {
     const place = await placeOf(ctx, input.activityId)
     allow(await activityRights.view(ctx, place.activity))

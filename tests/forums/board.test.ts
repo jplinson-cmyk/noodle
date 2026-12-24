@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { deleteGroup } from '../../server/core/groups.ts'
 import { readBoard } from '../../server/modules/forums/board.ts'
 import { prune, unreadIn } from '../../server/modules/forums/tracking.ts'
 import { gone, makeScene, queriesOf, refused, wrong } from './scene.ts'
@@ -30,7 +31,7 @@ describe('the list of discussions', () => {
     const { forum, bravo, charlie } = await three()
     const board = await s.board(s.student, forum)
     expect(titles(board)).toEqual(['Alpha', 'Charlie', 'Bravo'])
-    expect(board).toMatchObject({ total: 3, page: 1, kind: 'general', staff: false, create: true, single: null, otherForums: [], graded: false, hasUnread: true })
+    expect(board).toMatchObject({ total: 3, page: 1, kind: 'general', staff: false, create: true, single: null, otherForums: [], hasUnread: true })
     expect(board.discussions[0]).toMatchObject({ replies: 2, unread: 2, starter: { name: 'Priya Shah' }, last: { by: { name: 'Tomas Reyes' } }, hidden: false, locked: false })
 
     expect(titles(await s.board(s.student, forum, { sort: 'title', dir: 'asc' }))).toEqual(['Alpha', 'Bravo', 'Charlie'])
@@ -194,6 +195,17 @@ describe('in separate groups', () => {
     expect((await s.t.as(s.teacher).forums.startForm({ activityId: forum.id })).groups).toHaveLength(2)
     expect((await s.t.as(s.student).forums.startForm({ activityId: forum.id })).groups).toEqual([{ id: owls.id, name: 'Owls' }])
     await expect(s.t.as(s.other).forums.follow({ discussionId: mine, on: true })).rejects.toMatchObject(gone)
+  })
+
+  it('keep a group from being deleted while a discussion of it is there', async () => {
+    const forum = await s.forum({}, { group_mode: 'separate' })
+    const owls = await s.make.groupOf(s.course, [s.student], { name: 'Owls' })
+    const discussionId = await s.start(s.student, forum, { group_id: owls.id })
+    expect(await deleteGroup(s.as(s.teacher), owls)).toBe(false)
+    await expect(s.thread(s.other, discussionId)).rejects.toMatchObject(gone)
+    await s.t.as(s.teacher).forums.remove({ discussionId })
+    expect(await deleteGroup(s.as(s.teacher), owls)).toBe(true)
+    await expect(s.thread(s.other, discussionId)).rejects.toMatchObject(gone)
   })
 
   it('that are visible, all can read and only members start', async () => {

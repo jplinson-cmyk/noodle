@@ -7,6 +7,7 @@ import { FieldErrors, fieldErrors, found } from '../../core/errors.ts'
 import { files } from '../../core/files.ts'
 import * as gradebook from '../../core/gradebook.ts'
 import { encrypt } from '../../core/secret.ts'
+import { isYes, activity as rights } from '../../rights/index.ts'
 import * as attempts from './attempts.ts'
 import { copyPages } from './pages.ts'
 
@@ -129,8 +130,25 @@ export const lessonType = {
     save,
     completionRules: ['none', 'manual', 'viewed', 'submitted', 'passed'],
     completionLabel: (rule) => (rule === 'submitted' ? 'Go through the activity to the end' : completionLabel(rule, true)),
-    // "Edit pages" and "Mark essays" depend on the person and the lesson, so the screens of the lesson have them.
-    staffLinks: ({ id }) => [{ label: 'Reports', url: `/activities/${id}/lesson/reports` }],
+    async staffLinks(activity, ctx) {
+      const at = `/activities/${activity.id}/lesson`
+      const [mayEdit, essay] = await Promise.all([
+        rights.update(ctx, activity),
+        ctx.db
+          .selectFrom('lesson_pages')
+          .select('id')
+          .where('activity_id', '=', activity.id)
+          .where('type', '=', 'essay')
+          .where('deleted_at', 'is', null)
+          .limit(1)
+          .executeTakeFirst(),
+      ])
+      return [
+        ...(isYes(mayEdit) ? [{ label: 'Edit pages', url: `${at}/pages` }] : []),
+        { label: 'Reports', url: `${at}/reports` },
+        ...(essay ? [{ label: 'Mark essays', url: `${at}/essays` }] : []),
+      ]
+    },
     submitters: attempts.submitters,
     async duplicate(ctx, from, to) {
       const settings = await load(ctx, from)

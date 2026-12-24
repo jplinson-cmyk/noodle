@@ -11,7 +11,9 @@ export default defineConfig({
     env: { TEST_RUN: String(process.pid) },
     // Each worker has its own database and up to five connections, and a server gives out 60 to 100.
     maxWorkers: 3,
+    // Generous, because several runs share a PC. Whoever waits for something wrong only waits longer.
     testTimeout: 30_000,
-    hookTimeout: 60_000,
+    hookTimeout: 180_000,
+    expect: { poll: { timeout: 15_000 } },
   },
 })

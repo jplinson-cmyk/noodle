@@ -244,10 +244,14 @@ describe('manual grading', () => {
     const none = { points: '', comment: '' }
     const other = await s.t.make.teacher(s.course)
     await s.t.as(other).quizzes.mark({ id, answerId, points: '0.75', comment: '' })
-    const save = (was: typeof none) => staff().manualSave({ activityId: quiz.id, marks: [{ id: answerId, points: '0.25', comment: '', was }] })
+    const save = (was: typeof none | null) => staff().manualSave({ activityId: quiz.id, marks: [{ id: answerId, points: '0.25', comment: '', was }] })
     await expect(save(none)).rejects.toMatchObject({ code: 'BAD_REQUEST' })
     expect((await s.answer(id, 'essay')).points).toBe(0.75)
     expect(await save({ points: '0.75', comment: '' })).toBe(1)
+    expect((await s.answer(id, 'essay')).points).toBe(0.25)
+    // Whoever has read that another person marked it too, may still replace that mark.
+    await s.t.as(other).quizzes.mark({ id, answerId, points: '1', comment: '' })
+    expect(await save(null)).toBe(1)
     expect((await s.answer(id, 'essay')).points).toBe(0.25)
   })
 

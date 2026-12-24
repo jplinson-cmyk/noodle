@@ -30,17 +30,17 @@ test('a student hands in, and the teacher is told', async () => {
 })
 ```
 
-| | |
-|---|---|
-| `t.make.course({ ... })` | A row of any table. What is not given gets a sensible value, and rows it hangs on are made too. Names are those of the tables in the singular: `quizAttempt`, `calendarEvent`. A JSON column takes the value itself. |
-| `t.make.quiz(activity, settings)` | An activity with its row of settings. Also `assignment`, `book`, `forum`, `lesson`, ...; the type file is `fileActivity`. `t.make.activity({ type })` for any type. |
-| `t.make.question('numeric', { text, default_mark })` | A question with a version that fits its kind. `questionIn(quiz, kind)` puts it into a quiz. |
-| `t.make.student(course)` | A person in this course. Also `teacher`, `assistant`; `administrator()`, `manager()`; `groupOf(course, people)`. |
-| `t.as(user).module.procedure(input)` | The API as this person. `null`: nobody is logged in. |
-| `t.http(user)` | Whole requests: `get(url)`, `post(url, body)`, `upload(name, content)`. The last gives the note that a form sends along. |
-| `t.ctx`, `t.ctxOf(user)` | To call functions directly, without and with a person. |
-| `t.jobs.run('name', data)`, `t.jobs.all()` | One job now; everything that waits. |
-| `t.db` | The database, for looking and for what no factory does. |
+|                                                      |                                                                                                                                                                                                                      |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `t.make.course({ ... })`                             | A row of any table. What is not given gets a sensible value, and rows it hangs on are made too. Names are those of the tables in the singular: `quizAttempt`, `calendarEvent`. A JSON column takes the value itself. |
+| `t.make.quiz(activity, settings)`                    | An activity with its row of settings. Also `assignment`, `book`, `forum`, `lesson`, ...; the type file is `fileActivity`. `t.make.activity({ type })` for any type.                                                  |
+| `t.make.question('numeric', { text, default_mark })` | A question with a version that fits its kind. `questionIn(quiz, kind)` puts it into a quiz.                                                                                                                          |
+| `t.make.student(course)`                             | A person in this course. Also `teacher`, `assistant`; `administrator()`, `manager()`; `groupOf(course, people)`.                                                                                                     |
+| `t.as(user).module.procedure(input)`                 | The API as this person. `null`: nobody is logged in.                                                                                                                                                                 |
+| `t.http(user)`                                       | Whole requests: `get(url)`, `post(url, body)`, `upload(name, content)`. The last gives the note that a form sends along.                                                                                             |
+| `t.ctx`, `t.ctxOf(user)`                             | To call functions directly, without and with a person.                                                                                                                                                               |
+| `t.jobs.run('name', data)`, `t.jobs.all()`           | One job now; everything that waits.                                                                                                                                                                                  |
+| `t.db`                                               | The database, for looking and for what no factory does.                                                                                                                                                              |
 
 ## Rights in one statement
 
@@ -49,8 +49,14 @@ const course = await t.make.course()
 const { expectRights, teacher, otherStudent, group } = await t.everybody(course)
 
 await expectRights((api) => api.courses.change({ id: course.id, title: 'New' }), {
-  guest: 'login', stranger: 404, student: 403, otherStudent: 403,
-  assistant: 403, teacher: 'ok', manager: 'ok', administrator: 'ok',
+  guest: 'login',
+  stranger: 404,
+  student: 403,
+  otherStudent: 403,
+  assistant: 403,
+  teacher: 'ok',
+  manager: 'ok',
+  administrator: 'ok',
 })
 ```
 
@@ -71,7 +77,9 @@ import { afterAll, beforeAll, expect, test } from 'vitest'
 import { type Program, startProgram } from '../browser/kit.ts'
 
 let program: Program
-beforeAll(async () => { program = await startProgram() }, 180_000)
+beforeAll(async () => {
+  program = await startProgram()
+}, 180_000)
 afterAll(() => program?.stop())
 
 test('the course page', async () => {

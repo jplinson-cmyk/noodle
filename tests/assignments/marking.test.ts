@@ -172,6 +172,7 @@ describe('release', () => {
     await t.as(teacher).assignments.release({ activityId })
     expect((await c.mine(ada)).feedback?.grade).toBe('60.00 / 100.00')
     expect(await c.list(teacher)).toMatchObject({ isReleased: true, waiting: 0 })
+    await t.jobs.all()
     expect((await t.notices(ada)).map((notice) => notice.type)).toEqual(['grade.released'])
     expect(await t.notices(ben)).toEqual([])
     expect((await c.give(teacher, of(await c.work(ben)), { points: 10 })).seen).toBe('shown')
@@ -252,11 +253,13 @@ describe('the marking workflow', () => {
     expect((await c.grade(ada))?.points ?? null).toBeNull()
     expect(await c.grader(teacher, target)).toMatchObject({ points: 70, feedback: 'Held', state: 'in_review', isReleased: false })
     expect(await c.mine(ada)).toMatchObject({ feedback: null, isMarked: false })
+    await t.jobs.all()
     expect(await t.notices(ada)).toEqual([])
     expect((await c.list(teacher)).rows[0]).toMatchObject({ status: 'marked', points: 70, state: 'in_review', finalGrade: '–' })
 
     expect((await c.give(teacher, target, { points: 70, feedback: 'Held', state: 'released' })).seen).toBe('shown')
     expect((await c.mine(ada)).feedback).toMatchObject({ grade: '70.00 / 100.00', comments: 'Held' })
+    await t.jobs.all()
     expect(await t.notices(ada)).toHaveLength(1)
 
     await c.apply(teacher, [ada.id], { do: 'state', state: 'in_marking' })

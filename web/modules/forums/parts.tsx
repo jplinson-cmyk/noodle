@@ -1,89 +1,22 @@
-import { type UseQueryResult, useMutation } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { useParams } from 'react-router'
 import { z } from 'zod'
 import { groupModeLabels } from '../../../shared/course.ts'
 import { attachmentSizeLabels, countWords } from '../../../shared/forums.ts'
-import { type Answer, trpc } from '../../app/api.ts'
-import { failure } from '../../app/failure.ts'
-import { useFrame } from '../../app/frame.tsx'
-import {
-  ActivityIcon,
-  Alert,
-  Avatar,
-  Badge,
-  type Bound,
-  Button,
-  FileField,
-  Form,
-  Load,
-  Modal,
-  ModalButtons,
-  ModalClose,
-  PageHeader,
-  Select,
-  Submit,
-  Tabs,
-  Time,
-  toast,
-  useForm,
-} from '../../ui/index.ts'
+import { type Answer, queryClient, trpc } from '../../app/api.ts'
+import { told } from '../../app/failure.ts'
+import { Alert, Avatar, Badge, type Bound, Button, FileField, Form, Modal, ModalButtons, ModalClose, Select, Submit, Time, toast, useForm } from '../../ui/index.ts'
 
 type Forums = Answer['forums']
 
-/** A number in the address. Anything else is 0, which the server does not know. */
-export function useNumber(name: string): number {
-  const text = useParams()[name] ?? ''
-  return /^\d{1,15}$/.test(text) ? Number(text) : 0
-}
-
-/** A page of a forum: where it stands, the tabs for staff, and under them what the query gives. tabTitle: for the window. */
-export function ForumPage<Data extends { top: Forums['search']['top'] }>({
-  query,
-  heading,
-  tabTitle,
-  children,
-}: {
-  query: UseQueryResult<Data, any>
-  heading: (data: Data) => string
-  tabTitle?: (forum: string) => string
-  children: (data: Data) => ReactNode
-}) {
-  const top = query.data?.top
-  useFrame({ courseId: top?.course.id, activityId: top?.activityId })
-  return (
-    <Load query={query} whole>
-      {(data) => {
-        const { activityId, title, course, section, links } = data.top
-        return (
-          <>
-            <PageHeader
-              title={title}
-              tabTitle={tabTitle?.(title) ?? heading(data)}
-              icon={<ActivityIcon icon="chat-bubble-left-right" category="communication" />}
-              breadcrumbs={[
-                { label: course.code, to: `/courses/${course.id}` },
-                { label: section.title, to: `/courses/${course.id}?section=${section.id}` },
-                { label: title, to: `/activities/${activityId}` },
-                { label: heading(data) },
-              ]}
-            />
-            {links.length > 0 && <Tabs label="Activity" items={links} />}
-            <h2 className="mb-4 text-2xl/7 font-bold wrap-anywhere">{heading(data)}</h2>
-            {children(data)}
-          </>
-        )
-      }}
-    </Load>
-  )
-}
-
-/** For a button that works at once: what was done, or what went wrong, comes as a short message. */
+/** For a button that works at once. What was done, or what went wrong, comes as a short message. */
 export const act = <Input,>(done?: string | ((input: Input) => string)) => ({
+  ...told,
   onSuccess: (_: unknown, input: Input) => {
     if (done) toast(typeof done === 'string' ? done : done(input), 'success')
+    // Everything is asked for again already. Until it is there the button keeps its new state, or it would jump back for a moment.
+    return queryClient.refetchQueries({ type: 'active' }, { cancelRefetch: false })
   },
-  onError: (error: unknown) => toast(failure(error).message, 'danger'),
 })
 
 /** The buttons for one discussion, which stand in the list and on its own page. */

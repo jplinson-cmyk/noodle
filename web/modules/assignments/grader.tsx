@@ -2,11 +2,12 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { FILTERS, type Filter, timeRemaining } from '../../../shared/assignments.ts'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { usePageTitle } from '../../app/start.ts'
 import { Alert, Avatar, Badge, Button, Card, EmptyState, Load, Menu, MenuItem, Select, useList } from '../../ui/index.ts'
 import { MarkPanel } from './mark-panel.tsx'
-import { Comments, Status, useNumber, Version } from './parts.tsx'
+import { Comments, Status, Version } from './parts.tsx'
 
 export type Marking = Answer['assignments']['grader']
 export type Target = { submissionId: number } | { activityId: number; key: string }
@@ -21,14 +22,18 @@ export default function Grader() {
   const page = useQuery(
     trpc.assignments.grader.queryOptions(
       { target, show: show as Filter },
+      // gcTime: never a mark or a version from an earlier visit, because somebody else may have marked since.
       // Another filter changes the arrows, and what is typed has to stay. Another student is another page.
-      { placeholderData: (before, query) => (JSON.stringify(query?.queryKey).includes(asked) ? before : undefined) },
+      { gcTime: 0, placeholderData: (before, query) => (query && JSON.stringify(query.queryKey).includes(asked) ? before : undefined) },
     ),
   )
   return (
-    <Load query={page} whole>
-      {(data) => <Page key={asked} data={data} show={show in FILTERS ? show : 'all'} onShow={(show) => setList({ show })} />}
-    </Load>
+    // This page has no frame around it that keeps a message away from the edge.
+    <div className={page.data ? undefined : 'p-6'}>
+      <Load query={page} whole>
+        {(data) => <Page key={asked} data={data} show={show in FILTERS ? show : 'all'} onShow={(show) => setList({ show })} />}
+      </Load>
+    </div>
   )
 }
 

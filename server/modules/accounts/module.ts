@@ -16,6 +16,7 @@ export const accounts = defineModule({
   notices: [{ key: 'account.data_ready', group: 'System', label: 'Your data is ready to download' }],
   menus: {
     person: [
+      { label: 'Preferences', url: '/user/preferences', order: 100 },
       { label: 'Two-step sign-in', url: '/account/two-step', order: 110 },
       { label: 'Your data', url: '/account/data', order: 120 },
     ],

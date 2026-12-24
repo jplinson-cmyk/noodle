@@ -138,7 +138,7 @@ function Actions({ thread }: { thread: ThreadData }) {
   const { id: discussionId, starred, pinned, locked, single, staff, otherForums } = thread
   const [moving, setMoving] = useState(false)
   const navigate = useNavigate()
-  const actions = useDiscussionActions(discussionId, () => navigate(`/activities/${thread.top.activityId}`))
+  const actions = useDiscussionActions(discussionId, () => navigate(`/activities/${thread.activityId}`))
   const follow = useMutation(
     trpc.forums.follow.mutationOptions(act(({ on }: { on: boolean }) => (on ? 'You will be told about new posts here.' : 'You will no longer be told about new posts here.'))),
   )
@@ -180,14 +180,14 @@ function Actions({ thread }: { thread: ThreadData }) {
   )
 }
 
-const Neighbours = ({ thread: { newer, older, top } }: { thread: ThreadData }) => (
+const Neighbours = ({ thread: { newer, older, activityId } }: { thread: ThreadData }) => (
   <nav aria-label="Discussions" className="mt-6 flex items-center justify-between gap-3 border-t border-line pt-4">
     {newer ? (
       <Button variant="ghost" icon="chevron-left" to={`/discussions/${newer.id}`} aria-label={`Newer discussion: ${newer.title}`} title={newer.title} />
     ) : (
       <span className="size-10" />
     )}
-    <TextLink to={`/activities/${top.activityId}`}>Go to all discussions</TextLink>
+    <TextLink to={`/activities/${activityId}`}>Go to all discussions</TextLink>
     {older ? (
       <Button variant="ghost" icon="chevron-right" to={`/discussions/${older.id}`} aria-label={`Older discussion: ${older.title}`} title={older.title} />
     ) : (

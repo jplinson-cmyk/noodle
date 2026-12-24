@@ -1,5 +1,7 @@
 import { Navigate, useSearchParams } from 'react-router'
-import { ForumPage, useNumber } from './parts.tsx'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
+import { Load } from '../../ui/index.ts'
 import { Thread, useThread } from './thread.tsx'
 
 export default function DiscussionPage() {
@@ -13,9 +15,14 @@ export default function DiscussionPage() {
 }
 
 function Discussion({ discussionId }: { discussionId: number }) {
+  const query = useThread(discussionId)
   return (
-    <ForumPage query={useThread(discussionId)} heading={(thread) => thread.title}>
-      {(thread) => <Thread thread={thread} />}
-    </ForumPage>
+    <Load query={query} whole>
+      {({ activityId, title }) => (
+        <ActivityPage activityId={activityId} query={query} heading={title}>
+          {(thread) => <Thread thread={thread} />}
+        </ActivityPage>
+      )}
+    </Load>
   )
 }

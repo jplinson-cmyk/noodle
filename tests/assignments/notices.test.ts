@@ -43,6 +43,12 @@ describe('new work', () => {
 describe('reminders', () => {
   const remind = () => c.t.jobs.run('assignment-due-reminders')
   const reminders = async (user: User) => (await heard(user)).filter((type) => type === 'assignment.due').length
+  /** One after the other, because each of them runs the jobs that wait. */
+  const remindersOf = async (...users: User[]) => {
+    const counts: number[] = []
+    for (const user of users) counts.push(await reminders(user))
+    return counts
+  }
 
   beforeEach(async () => {
     await c.t.at('2026-03-02 10:00')
@@ -57,7 +63,7 @@ describe('reminders', () => {
     await c.mark(await c.sent(marked), 5)
     await remind()
     await remind()
-    expect(await Promise.all([ada, ben, marked, teacher].map(reminders))).toEqual([1, 0, 0, 0])
+    expect(await remindersOf(ada, ben, marked, teacher)).toEqual([1, 0, 0, 0])
     const [mail] = await c.t.mails()
     expect(mail).toMatchObject({ to: ada.email, subject: `"${c.activity.title}" is due within 24 hours` })
     expect(mail?.text).toContain(`/activities/${c.activityId}`)

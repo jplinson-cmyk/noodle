@@ -14,14 +14,14 @@
     "types": "tsc --noEmit",
     "lint": "biome check .",
     "format": "biome check --write .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "worker": "node server/worker.ts",
+    "admin": "node server/admin.ts"
   },
   "dependencies": {
     "@dnd-kit/react": "0.5.4",
     "@fastify/cookie": "11.1.6",
-    "@fastify/helmet": "13.2.1",
     "@fastify/multipart": "10.1.10",
-    "@fastify/rate-limit": "11.3.0",
     "@fastify/static": "11.0.0",
     "@heroicons/react": "2.2.0",
     "@simplewebauthn/browser": "14.2.0",

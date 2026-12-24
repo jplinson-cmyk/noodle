@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router'
 import { replyFields } from '../../../shared/forums.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
-import { Button, Checkbox, Form, FormSection, Input, Markdown, MarkdownField, Submit, useForm } from '../../ui/index.ts'
-import { Allowance, Attachments, Author, By, ForumPage, useNumber } from './parts.tsx'
+import { Button, Checkbox, Form, FormSection, Input, Load, Markdown, MarkdownField, Submit, useForm } from '../../ui/index.ts'
+import { Allowance, Attachments, Author, By } from './parts.tsx'
 
 export default function Reply() {
   const discussionId = useNumber('discussion')
@@ -11,9 +13,13 @@ export default function Reply() {
   const postId = Number(params.get('post')) || null
   const form = useQuery(trpc.forums.replyForm.queryOptions({ discussionId, postId }))
   return (
-    <ForumPage query={form} heading={({ title }) => title} tabTitle={() => (form.data ? `Reply to ${form.data.title}` : '')}>
-      {(data) => <ReplyForm key={data.answered.id} discussionId={discussionId} data={data} />}
-    </ForumPage>
+    <Load query={form} whole>
+      {({ activityId, title }) => (
+        <ActivityPage activityId={activityId} query={form} heading={title}>
+          {(data) => <ReplyForm key={data.answered.id} discussionId={discussionId} data={data} />}
+        </ActivityPage>
+      )}
+    </Load>
   )
 }
 

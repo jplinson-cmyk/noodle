@@ -2,7 +2,7 @@ import type { FastifyReply } from 'fastify'
 import { type RawBuilder, type SqlBool, sql } from 'kysely'
 import { renderMarkdown } from '../../../shared/markdown.ts'
 import { type Question, questionTypes, type Response, squish } from '../../../shared/questions.ts'
-import { type AttemptFilter, attemptState, attemptStates, duration, type ResponsePart, responseParts, secondsBetween } from '../../../shared/quizzes.ts'
+import { type AttemptFilter, attemptState, attemptStates, duration, type QuestionState, type ResponsePart, responseParts, secondsBetween } from '../../../shared/quizzes.ts'
 import { showTime } from '../../../shared/time.ts'
 import type { Activity } from '../../core/activities.ts'
 import { audit } from '../../core/audit.ts'
@@ -53,7 +53,6 @@ export async function frame(ctx: Context, activity: Activity) {
   ])
   return {
     title: activity.title,
-    courseId: activity.course_id,
     /** The menu above a list of people. everyone: without a choice it is not only about their own groups. */
     groups: mode === 'none' ? null : { mode, choices: groups.map(({ id, name }) => ({ id, name })), everyone: teaches || mode === 'visible' },
     maximum: item?.max_points ?? 0,
@@ -195,7 +194,7 @@ export async function grades(ctx: Context, activity: Activity, filter: AttemptFi
       /** In the order of the questions. Null: no mark to show. */
       marks: questions.map(({ slot }) => {
         const one = answer(row, slot)
-        return one && { id: one.id, points: one.points, state: one.state }
+        return one && { id: one.id, points: one.points, state: (one.state ?? 'answered') as QuestionState }
       }),
     })),
     average: await average(ctx, query, questions, maximum),

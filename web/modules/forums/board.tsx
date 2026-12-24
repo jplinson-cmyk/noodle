@@ -84,7 +84,6 @@ function Board({ activityId, board, list, setList }: { activityId: number; board
             {announcements ? 'Add an announcement' : 'Add discussion topic'}
           </Button>
         )}
-        {board.graded && <Button to={`/activities/${activityId}/grade-people`}>Grade people</Button>}
         <Search activityId={activityId} />
       </div>
 

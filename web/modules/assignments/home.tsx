@@ -32,11 +32,6 @@ function Summary({ activityId, summary }: { activityId: number; summary: NonNull
             Grade
           </Button>
         )}
-        {summary.links.map(({ label, url }) => (
-          <Button key={url} variant="ghost" to={url}>
-            {label}
-          </Button>
-        ))}
       </div>
       <section aria-labelledby="grading-summary" className="space-y-3">
         <h2 id="grading-summary" className="text-2xl/7 font-bold">

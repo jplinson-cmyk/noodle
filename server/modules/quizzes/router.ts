@@ -162,7 +162,7 @@ export const quizzesRouter = router({
     .input(inQuiz.extend({ group, slot: place, which: z.enum(['waiting', 'marked', 'all']), size: sizeOf(manualSizes, 20), page }))
     .query(async ({ ctx, input }) => manual.question(ctx, await staff(ctx, input.activityId), input.group, input.slot, input.which, input.size, input.page)),
   manualSave: person
-    .input(inQuiz.extend({ marks: z.array(markInput.extend({ id, was: markInput })).max(Math.max(...manualSizes)) }))
+    .input(inQuiz.extend({ marks: z.array(markInput.extend({ id, was: markInput.nullable() })).max(Math.max(...manualSizes)) }))
     .mutation(async ({ ctx, input }) => manual.save(ctx, await staff(ctx, input.activityId), input.marks)),
 
   // ---- Overrides

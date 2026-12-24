@@ -82,7 +82,7 @@ export function SubmissionTable({ scope, list, pictures, sort, onSort, ticked, o
               {/* On a phone the column that stays put leaves room for the others. */}
               <span className="flex max-w-32 items-center gap-3 sm:max-w-none">
                 {pictures && <Avatar name={row.name} picture={row.picture} className="max-sm:hidden" />}
-                <span className="min-w-0 wrap-anywhere">{row.name}</span>
+                <span className="min-w-24 wrap-anywhere">{row.name}</span>
               </span>
             </th>
             {withGroups && <td>{row.group ?? none}</td>}

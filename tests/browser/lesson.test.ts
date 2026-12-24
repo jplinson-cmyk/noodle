@@ -71,13 +71,11 @@ test.each(both)('a student goes through a lesson: %s', long, async (name, window
   const who: Who = name === 'phone' ? 'student1' : 'student2'
   const visit = await program.open(who, window)
   const { page } = visit
-  const { id: user_id } = await program.db.selectFrom('users').select('id').where('email', '=', `${who}@noodle.test`).executeTakeFirstOrThrow()
-  await program.db
-    .insertInto('lesson_attempts')
-    .values({ activity_id: lesson, user_id, number: 1, started_at: new Date(), lesson_page_id: sea['What is a reef?'] ?? null })
-    .execute()
 
-  await visit.go(`/activities/${lesson}/lesson/play`)
+  await visit.go(`/activities/${lesson}`)
+  await look(visit, `home-${name}`)
+  await press(visit, 'Start the lesson')
+  await at(visit, `/activities/${lesson}/lesson/play`)
   await heading(visit, 'What is a reef?')
   await page.getByText('Media: reef-map.docx').click()
   await page.getByRole('link', { name: 'Download reef-map.docx' }).waitFor()
@@ -136,6 +134,8 @@ test.each(both)('a student goes through a lesson: %s', long, async (name, window
   await page.goBack()
   // The lesson is over, so there is nothing to go on with.
   await at(visit, `/activities/${lesson}`)
+  await page.getByRole('link', { name: 'Look back at attempt 1' }).waitFor()
+  await look(visit, `home-after-${name}`)
 })
 
 test('the clock ends an attempt, and the end shows the score and what comes next', long, async () => {
@@ -168,6 +168,47 @@ test('the clock ends an attempt, and the end shows the score and what comes next
   expect(await visit.problems()).toEqual([])
 })
 
+test.each(both)('a teacher makes a lesson and sets it up: %s', long, async (name, window) => {
+  const { section_id, course_id } = await program.db.selectFrom('activities').select(['section_id', 'course_id']).where('id', '=', lesson).executeTakeFirstOrThrow()
+  const visit = await program.open('teacher', window)
+  const { page } = visit
+  const section = (title: string) =>
+    page
+      .getByRole('button', { name: title, exact: true })
+      .or(page.locator('summary', { hasText: title }))
+      .first()
+      .click()
+  await visit.go(`/courses/${course_id}/sections/${section_id}/activities/create/lesson`)
+  await page.getByLabel('Name', { exact: true }).fill(`Tides ${name}`)
+  await page.getByLabel('Linked media').setInputFiles({ name: 'tides.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%%EOF\n') })
+  await section('Time and access')
+  await page.getByLabel('Ask for a password').check()
+  await press(visit, 'Save and display')
+  await says(visit, 'Type a password, or switch it off.')
+  if (shots) await visit.shot(`${shots}/settings-${name}.png`)
+  await page.getByLabel('Password', { exact: true }).fill('seaweed')
+  await press(visit, 'Save and display')
+  await says(visit, 'This lesson has no pages yet')
+  await page.getByRole('link', { name: 'Add pages' }).waitFor()
+
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await says(visit, 'Now: tides.pdf. A new file replaces it.')
+  await section('Time and access')
+  await says(visit, 'Leave blank to keep the password that is set.')
+  expect(await page.getByLabel('Password', { exact: true }).inputValue()).toBe('')
+  await page.getByLabel('Next activity').selectOption('Life on a coral reef')
+  await press(visit, 'Save and display')
+  await says(visit, 'This lesson has no pages yet')
+  const saved = await program.db
+    .selectFrom('lessons')
+    .innerJoin('activities', 'activities.id', 'activity_id')
+    .select(['password', 'next_activity_id'])
+    .where('title', '=', `Tides ${name}`)
+    .executeTakeFirstOrThrow()
+  expect(saved).toEqual({ password: expect.any(String), next_activity_id: lesson })
+  expect(saved.password).not.toContain('seaweed')
+})
+
 test.each(both)('a teacher builds pages: %s', long, async (name, window) => {
   const visit = await program.open('teacher', window)
   const { page } = visit
@@ -196,6 +237,7 @@ test.each(both)('a teacher builds pages: %s', long, async (name, window) => {
   await heading(visit, `Heat ${name}`)
   expect(await list.allTextContents()).toContain(`Heat ${name}`)
   await says(visit, 'leads to: Threats')
+  await expect.poll(() => page.evaluate(() => document.querySelector(location.hash)!.getBoundingClientRect().top < innerHeight)).toBe(true)
 
   await press(visit, `Move Heat ${name} up`)
   await expect.poll(async () => (await list.allTextContents()).indexOf(`Heat ${name}`)).toBe(3)
@@ -214,7 +256,10 @@ test.each(both)('a teacher builds pages: %s', long, async (name, window) => {
 test.each(both)('a teacher reads reports and marks: %s', long, async (name, window) => {
   const visit = await program.open('teacher', window)
   const { page } = visit
-  await visit.go(`/activities/${lesson}/lesson/essays`)
+  await visit.go(`/activities/${lesson}`)
+  await says(visit, /essays? (is|are) waiting for a mark/)
+  await look(visit, `home-teacher-${name}`)
+  await visit.page.getByRole('link', { name: 'Mark essays' }).last().click()
   await page
     .getByRole('button', { name: /^Mark the essay by/ })
     .first()

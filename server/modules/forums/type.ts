@@ -8,7 +8,8 @@ import { closeColumn, findColumn, type ItemData, openColumn, updateItem } from '
 import { nextActivityPosition } from '../../core/outline.ts'
 import { time } from '../../core/time.ts'
 import { finishers, keepSingle, singleOf } from './discussions.ts'
-import { gradeTypeOf, readForum } from './forum.ts'
+import { gradeTypeOf, modeOf, readForum, readGradeType } from './forum.ts'
+import { rescore } from './ratings.ts'
 
 /** What no column holds is worked out or stands in the gradebook. */
 const columnsOf = ({ grade_type, scale_id, pass_points, ...columns }: ForumSettings) => columns
@@ -39,8 +40,14 @@ export const forumType = defineActivityType<ForumSettings>({
 
   save: (ctx, activity, settings) => save(ctx, activity, settings, ctx.user?.id),
 
-  // shortcut: `activity` says nothing about the settings, so "Grade people" stands on the board itself. Put it here when staffLinks() can ask the database.
-  staffLinks: ({ id }) => [{ label: 'Subscribers', url: `/activities/${id}/subscribers` }],
+  async staffLinks({ id }, ctx) {
+    const forum = await readForum(ctx, id)
+    if (!forum) return []
+    return [
+      ...((await readGradeType(ctx, forum)) === 'none' ? [] : [{ label: 'Grade people', url: `/activities/${id}/grade-people` }]),
+      ...(modeOf(forum) === 'disabled' ? [] : [{ label: 'Subscribers', url: `/activities/${id}/subscribers` }]),
+    ]
+  },
 
   submitters: async (ctx, activity) => {
     const forum = await readForum(ctx, activity.id)
@@ -61,6 +68,14 @@ export const forumType = defineActivityType<ForumSettings>({
     const author = ctx.user?.id ?? single?.user_id
     if (forum?.type === 'single' && author) await keepSingle(ctx, { activity, forum, staff: true }, author)
   },
+
+  /** The course page changes the name without the settings. */
+  async follow(ctx, activity, what) {
+    const forum = await readForum(ctx, activity.id)
+    if (what === 'renamed' && forum?.type === 'single' && ctx.user) await keepSingle(ctx, { activity, forum, staff: true }, ctx.user.id)
+  },
+
+  rescore,
 })
 
 async function save(ctx: Context, activity: Activity, settings: ForumSettings, authorId: number | undefined): Promise<void> {
@@ -68,6 +83,7 @@ async function save(ctx: Context, activity: Activity, settings: ForumSettings, a
     fieldErrors({ 'settings.type': 'This forum already has several discussions, so it cannot become a single discussion.' })
   }
 
+  const before = await readForum(ctx, activity.id)
   const values = {
     ...columnsOf(settings),
     grade_max: settings.grade_type === 'value' ? settings.grade_max : null,
@@ -84,6 +100,8 @@ async function save(ctx: Context, activity: Activity, settings: ForumSettings, a
 
   if (forum.type === 'single' && authorId) await keepSingle(ctx, { activity, forum, staff: true }, authorId)
   await saveColumn(ctx, activity, settings)
+  // A new maximum has done this already.
+  if (before && (before.rating_aggregate !== forum.rating_aggregate || before.rating_roles === 'none')) await rescore(ctx, activity)
 }
 
 /** The one mark of a forum: from ratings, typed for the whole forum, or none. */

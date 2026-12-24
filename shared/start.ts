@@ -1,4 +1,4 @@
-/** What the frame of every page is drawn from. The core answers it: trpc.core.start and trpc.core.course. */
+/** What the frame of every page is drawn from. The core answers it: trpc.core.start, trpc.core.course and trpc.core.activity. */
 
 export type MenuItem = {
   label: string
@@ -38,8 +38,8 @@ export type Start = {
     /** at: announced, as an ISO time, while that is still to come. on: only administrators can use the site now. */
     maintenance: { at: string | null; on: boolean }
     maxUploadMb: number
-    /** Where people arrive after they log in: the setting "Start page". The Dashboard when it is left out. */
-    home?: string
+    /** Where people arrive after they log in: the setting "Start page". */
+    home: string
   }
   person: {
     id: number
@@ -68,4 +68,21 @@ export type CourseStart = {
   /** May change the course: shows the Edit mode switch on its pages. */
   canEdit: boolean
   menu: MenuItem[]
+}
+
+/** What stands above every page of one activity. */
+export type ActivityStart = {
+  id: number
+  title: string
+  /** False: students do not see it, or not what it sits in. */
+  isVisible: boolean
+  /** missing: its add-on is turned off or gone, so there is nothing to show. */
+  type: { key: string; label: string; icon: string; category: string; missing: boolean }
+  course: { id: number; code: string }
+  section: { id: number; title: string }
+  /** Teachers and assistants. */
+  isStaff: boolean
+  canEdit: boolean
+  /** The activity, its settings and the pages of its type. Empty for students. */
+  tabs: { label: string; url: string }[]
 }

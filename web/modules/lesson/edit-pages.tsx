@@ -1,10 +1,11 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useLayoutEffect, useRef } from 'react'
-import { useLocation } from 'react-router'
+import { useLayoutEffect, useRef } from 'react'
 import { isQuestion, pageTypes } from '../../../shared/lesson.ts'
+import { ActivityPage } from '../../app/activity.tsx'
+import { useHashTarget, useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Alert, Button, Card, EmptyState, ErrorText, Markdown, Menu, MenuItem, Switch, toast, useList } from '../../ui/index.ts'
-import { count, LessonPage, useNumber } from './parts.tsx'
+import { count } from './parts.tsx'
 
 type Page = Answer['lesson']['pages']['pages'][number]
 
@@ -13,7 +14,7 @@ export default function EditPages() {
   const activityId = useNumber('activity')
   const pages = useQuery(trpc.lesson.pages.queryOptions({ activityId }))
   return (
-    <LessonPage activityId={activityId} query={pages} heading="Edit pages">
+    <ActivityPage activityId={activityId} query={pages} heading="Edit pages">
       {({ attempted, pages }) => (
         <>
           {attempted && (
@@ -24,21 +25,14 @@ export default function EditPages() {
           <Pages activityId={activityId} pages={pages} />
         </>
       )}
-    </LessonPage>
+    </ActivityPage>
   )
 }
 
 function Pages({ activityId, pages }: { activityId: number; pages: Page[] }) {
   const [{ expanded }, setList] = useList({ expanded: 0 })
-  const { hash } = useLocation()
-  const shown = useRef('')
-  // After saving, the page that was changed is in sight. A new one comes with the second answer, after the list of before.
-  useEffect(() => {
-    const target = pages.length && hash !== shown.current && document.getElementById(hash.slice(1))
-    if (!target) return
-    shown.current = hash
-    target.scrollIntoView({ block: 'center' })
-  }, [hash, pages])
+  // After saving, the page that was changed is in sight.
+  useHashTarget()
 
   const pressed = useRef<string>(null)
   const move = useMutation(trpc.lesson.movePage.mutationOptions())
@@ -79,7 +73,7 @@ function Pages({ activityId, pages }: { activityId: number; pages: Page[] }) {
             },
           })
           return (
-            <li key={pageId} id={`page-${pageId}`}>
+            <li key={pageId} id={`page-${pageId}`} className="scroll-mt-24">
               <Card className="space-y-4">
                 <div className="flex flex-wrap items-start gap-3">
                   <div className="min-w-0 flex-1 basis-60">
