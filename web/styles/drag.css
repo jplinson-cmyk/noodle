@@ -1,0 +1,49 @@
+/* What @dnd-kit wants to write into the page as a style element. The strict Content-Security-Policy refuses that, so it stands here. */
+[data-dnd-dragging] {
+  position: fixed !important;
+  top: var(--dnd-top, 0) !important;
+  left: var(--dnd-left, 0) !important;
+  right: unset !important;
+  bottom: unset !important;
+  z-index: calc(infinity);
+  width: var(--dnd-width, auto);
+  max-width: var(--dnd-width, auto);
+  height: var(--dnd-height, auto);
+  max-height: var(--dnd-height, auto);
+  margin: 0 !important;
+  transform: var(--dnd-transform, none) !important;
+  transition: var(--dnd-transition) !important;
+  touch-action: none;
+  will-change: translate;
+}
+
+[data-dnd-dragging],
+[data-dnd-dragging] * {
+  pointer-events: none !important;
+}
+
+[data-dnd-dragging]:not([data-dnd-dropping]) {
+  translate: var(--dnd-translate) !important;
+}
+
+[data-dnd-dragging][popover] {
+  overflow: visible;
+  color: inherit;
+}
+
+[data-dnd-dragging]::backdrop {
+  display: none;
+}
+
+[data-dnd-placeholder] {
+  transition: none;
+}
+
+[data-dnd-placeholder="hidden"] {
+  visibility: hidden;
+}
+
+html:has([data-dnd-dragging]) * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}

@@ -1,0 +1,153 @@
+/* The choices of an installed theme, next to its colours. web/app/theme.ts sets them as data attributes on <html>; without a theme none is there. */
+[data-topbar="line"] .topbar {
+  border-bottom: 3px solid var(--color-accent-content);
+}
+
+[data-topbar="accent"] {
+  --page-ink: var(--color-ink);
+  --page-link: var(--color-accent-content);
+  --page-edge: var(--color-line-strong);
+  --page-surface: var(--color-surface);
+  --page-strong: var(--color-sunk-strong);
+  --page-muted: var(--color-muted);
+
+  .topbar {
+    --color-line-strong: #fff;
+    --color-sunk-strong: var(--color-accent-hover);
+    --color-accent-soft: var(--color-accent-active);
+    --color-muted: var(--color-accent-active);
+    --color-accent-content: #fff;
+    --color-ink: #fff;
+    border-bottom-color: transparent;
+    background: var(--color-accent);
+    color: #fff;
+  }
+
+  .topbar a > svg > rect {
+    fill: rgb(255 255 255 / 0.2);
+  }
+
+  /* On a phone the search field lies over the bar, in the colours of the page. */
+  .topbar [role="search"] {
+    --color-ink: var(--page-ink);
+    --color-accent-content: var(--page-link);
+    --color-line-strong: var(--page-edge);
+    --color-surface: var(--page-surface);
+    --color-sunk-strong: var(--page-strong);
+    --color-muted: var(--page-muted);
+    color: var(--page-ink);
+  }
+
+  .topbar [role="switch"] > :last-child {
+    box-shadow: 0 0 0 1px #fff;
+  }
+
+  .topbar [role="switch"][aria-checked="true"] > :last-child {
+    background: #fff;
+  }
+
+  .topbar [role="switch"][aria-checked="true"] > :last-child > * {
+    background: var(--color-accent);
+  }
+}
+
+[data-corners="square"] {
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-control: 0;
+  --radius-menu: 0;
+  --radius-dialog: 0;
+}
+
+[data-corners="round"] {
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-control: 1.25rem;
+  --radius-menu: 1.25rem;
+  --radius-dialog: 1.25rem;
+}
+
+[data-width="wide"] {
+  .frame > main {
+    max-width: none;
+  }
+
+  .frame:not(.frame-full) .reading {
+    max-width: 52rem;
+  }
+
+  @media (width >= 62rem) {
+    .frame:not(.frame-full) {
+      grid-template-columns: auto minmax(0, 72rem) auto;
+    }
+  }
+}
+
+:is([data-cards="shadow"], [data-cards="flat"]) {
+  .card:not(:target),
+  .drawer-panel {
+    border-color: transparent;
+  }
+
+  /* The course page marks the section of this week, and the one an address points at, on its edge. */
+  .card.border-s-accent {
+    border-inline-start-color: var(--color-accent);
+  }
+}
+
+[data-cards="shadow"] :is(.card, .drawer-panel) {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 6px 20px rgb(0 0 0 / 0.08);
+}
+
+.dark[data-cards="shadow"] :is(.card, .drawer-panel) {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5);
+}
+
+/* A page whose title is for screen readers only gets no empty band. */
+[data-heading="band"] .page-header:has(h1:not(.sr-only)) {
+  --color-muted: var(--color-subtle);
+  margin-bottom: 1.5rem;
+  padding: 1rem clamp(1rem, 3vw, 1.5rem);
+  border-radius: var(--radius-2xl);
+  background: var(--color-accent-soft);
+}
+
+[data-font="system"] {
+  --font-sans: system-ui, sans-serif;
+}
+
+[data-font="rounded"] {
+  --font-sans: ui-rounded, "Trebuchet MS", sans-serif;
+}
+
+[data-font="serif"] :is(h1, h2, h3) {
+  font-family: "Palatino Linotype", Palatino, "Noto Serif", serif;
+}
+
+[data-login="centre"] .auth-grid {
+  grid-template-columns: minmax(0, 1fr);
+
+  .auth-side {
+    display: none;
+  }
+
+  > main {
+    background: none;
+  }
+
+  > main > div {
+    max-width: 30rem;
+    padding: clamp(1.25rem, 5vw, 2.5rem);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-2xl);
+    background: var(--color-surface);
+  }
+}

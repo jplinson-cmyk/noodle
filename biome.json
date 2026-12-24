@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["server/**", "shared/**", "web/**", "tests/**", "*.ts", "*.json", "!server/db/types.ts", "!package-lock.json", "!**/*.svg"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 180 },
+  "javascript": { "formatter": { "quoteStyle": "single", "semicolons": "asNeeded", "trailingCommas": "all", "arrowParentheses": "always" } },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    "rules": {
+      "correctness": { "noUnusedImports": "error", "noUnusedVariables": "error", "useImportExtensions": "off" },
+      "style": { "useImportType": "error", "noNonNullAssertion": "off", "useNodejsImportProtocol": "error" },
+      "suspicious": { "noConsole": "off", "noControlCharactersInRegex": "off", "noExplicitAny": "off" }
+    }
+  }
+}

@@ -1,0 +1,278 @@
+/* A field: label, control, description, error. Inside a form section, or a form with the class form-rows, the label stands left of the control. */
+@layer components {
+  .field {
+    display: grid;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .field-label {
+    line-height: 1.25rem;
+  }
+
+  .control {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-field);
+    color: var(--color-ink);
+    font-size: 1rem;
+  }
+
+  .control::placeholder {
+    color: var(--color-muted);
+  }
+
+  .control:disabled {
+    background-color: var(--color-sunk-strong);
+    color: var(--color-muted);
+  }
+
+  .control[aria-invalid="true"] {
+    border-color: var(--color-error);
+  }
+
+  /* A box around a text and its buttons. */
+  .control-frame {
+    overflow: hidden;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-field);
+  }
+
+  .control-frame:has([aria-invalid="true"]) {
+    border-color: var(--color-error);
+  }
+
+  .file-box {
+    width: 100%;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-field);
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .file-box[aria-invalid="true"] {
+    border-color: var(--color-error);
+  }
+
+  .file-box:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .file-box::file-selector-button {
+    margin-inline-end: 1rem;
+    border: 0;
+    border-inline-end: 1px solid var(--color-line);
+    background-color: var(--color-neutral-soft);
+    padding: 0.625rem 1rem;
+    color: var(--color-ink);
+    font-weight: 500;
+    cursor: inherit;
+  }
+
+  .control:focus,
+  .control-frame:has(textarea:focus) {
+    border-color: var(--color-accent-content);
+    outline: 2px solid var(--color-accent-content);
+    outline-offset: 0;
+  }
+
+  .control[aria-invalid="true"]:focus {
+    border-color: var(--color-error);
+    outline-color: var(--color-error);
+  }
+
+  select.control:not([multiple]) {
+    appearance: none;
+    padding-inline-end: 2.25rem;
+    background-image: url("./select-light.svg");
+    background-position: right 0.5rem center;
+    background-repeat: no-repeat;
+    background-size: 1.25rem;
+    text-overflow: ellipsis;
+  }
+
+  .dark select.control:not([multiple]) {
+    background-image: url("./select-dark.svg");
+  }
+
+  [dir="rtl"] select.control:not([multiple]) {
+    background-position: left 0.5rem center;
+  }
+
+  /* The required mark: a small red circle with an exclamation mark. */
+  .required-mark {
+    display: inline-block;
+    flex: none;
+    width: 0.875rem;
+    height: 0.875rem;
+    background: var(--color-danger-strong) url("./required.svg");
+    border-radius: 50%;
+  }
+
+  .form-section {
+    position: relative;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .form-section > details > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 1rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.5rem;
+    list-style: none;
+  }
+
+  .form-section > details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .form-section > details[open] > summary .form-section-arrow {
+    transform: rotate(90deg);
+  }
+
+  .form-section > details > div {
+    display: grid;
+    gap: 1rem;
+    padding-block: 0.5rem 1.5rem;
+  }
+
+  /* The first of several sections offers "Expand all". */
+  .form-section-all {
+    display: none;
+    position: absolute;
+    inset-inline-end: 0;
+    bottom: 100%;
+    padding-block: 0.5rem;
+    color: var(--color-accent-content);
+  }
+
+  .form-section:not(.form-section ~ .form-section):has(~ .form-section) {
+    margin-top: 2.5rem;
+  }
+
+  .form-section:not(.form-section ~ .form-section):has(~ .form-section) > .form-section-all {
+    display: block;
+  }
+
+  .form-section-all:hover {
+    text-decoration: underline;
+  }
+
+  @media (width >= 48rem) {
+    :is(.form-section, .form-rows) .field:not(.field-choice, [data-stacked] *) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+      column-gap: 1rem;
+    }
+
+    :is(.form-section, .form-rows) .field:not(.field-choice, [data-stacked] *) > * {
+      grid-column: 2;
+    }
+
+    :is(.form-section, .form-rows) .field:not(.field-choice, [data-stacked] *) > .field-label {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: start;
+      padding-top: 0.625rem;
+    }
+
+    :is(.form-section, .form-rows) .field-choice:not([data-stacked] *, .field .field) {
+      margin-inline-start: calc(25% + 0.75rem);
+    }
+  }
+}
+
+@layer components {
+  .choice {
+    appearance: none;
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.3rem;
+    background: var(--color-field) center / 0.875rem no-repeat;
+  }
+
+  .choice[type="radio"] {
+    border-radius: 50%;
+  }
+
+  .choice:is(:checked, :indeterminate) {
+    border-color: var(--color-accent);
+    background-color: var(--color-accent);
+  }
+
+  .choice:checked {
+    background-image: url("./check.svg");
+  }
+
+  .choice[type="radio"]:checked {
+    background-image: url("./dot.svg");
+  }
+
+  .choice:indeterminate {
+    background-image: url("./partly.svg");
+  }
+
+  .choice[aria-invalid="true"] {
+    border-color: var(--color-error);
+  }
+
+  /* On a dark card the accent alone is hard to tell from the card. */
+  .dark .choice:is(:checked, :indeterminate) {
+    border-color: var(--color-accent-content);
+  }
+
+  .switch {
+    appearance: none;
+    flex: none;
+    width: 2rem;
+    height: 1rem;
+    border-radius: 1rem;
+    background: var(--color-muted) url("./dot.svg") left center / 1rem no-repeat;
+    transition: background-position 150ms;
+  }
+
+  .switch:checked {
+    background-color: var(--color-accent);
+    background-position: right center;
+  }
+
+  .dark .switch {
+    background-color: var(--color-line);
+    box-shadow: 0 0 0 1px var(--color-line-strong);
+  }
+
+  .dark .switch:checked {
+    background-color: var(--color-accent);
+  }
+
+  [dir="rtl"] .switch:not(:checked) {
+    background-position: right center;
+  }
+
+  [dir="rtl"] .switch:checked {
+    background-position: left center;
+  }
+
+  :is(.choice, .switch):disabled {
+    opacity: 0.5;
+  }
+}
+
+/* The browser would leave the background away on paper, and with it the tick. */
+@media print {
+  .choice,
+  .switch,
+  .strand-done {
+    print-color-adjust: exact;
+  }
+}

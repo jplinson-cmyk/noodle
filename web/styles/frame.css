@@ -1,0 +1,318 @@
+/* The frame of every page: top bar, a centred column and a drawer on either side of it. */
+@layer components {
+  .topbar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: var(--topbar);
+    padding-inline: 0.75rem;
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-surface);
+  }
+
+  @media (width >= 48rem) {
+    .topbar {
+      padding-inline: 1.25rem;
+    }
+  }
+
+  .topbar-icon {
+    position: relative;
+    display: flex;
+    flex: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-control);
+    color: var(--color-ink);
+  }
+
+  .topbar-icon:hover {
+    background: var(--color-sunk-strong);
+  }
+
+  @media (width < 48rem) {
+    .topbar-icon {
+      width: 2.25rem;
+    }
+  }
+
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius-control);
+    color: var(--color-ink);
+    line-height: 1.5rem;
+    white-space: nowrap;
+  }
+
+  .pill:hover {
+    background: var(--color-sunk-strong);
+  }
+
+  .pill:is([aria-current="page"], .is-current) {
+    background: var(--color-accent-soft);
+    color: var(--color-accent-content);
+    font-weight: 500;
+  }
+
+  .frame {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 1.25rem;
+    padding: calc(var(--topbar) + 1.5rem) 1rem 6rem;
+  }
+
+  @media (width >= 48rem) {
+    .frame {
+      padding-inline: 1.25rem;
+    }
+  }
+
+  .frame > main {
+    width: 100%;
+    max-width: 830px;
+    margin-inline: auto;
+  }
+
+  .frame-full > main {
+    max-width: none;
+  }
+
+  @media (width >= 62rem) {
+    .frame {
+      grid-template-columns: auto minmax(0, 830px) auto;
+      justify-content: center;
+    }
+
+    .frame-full {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+
+    .frame > main {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .frame > .drawer-start {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .frame > .drawer-end {
+      grid-column: 3;
+      grid-row: 1;
+    }
+  }
+
+  .drawer-panel {
+    display: none;
+    flex-direction: column;
+    background: var(--color-surface);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .drawer[data-open] .drawer-panel {
+    display: flex;
+  }
+
+  .drawer[data-open] .drawer-open-button {
+    display: none;
+  }
+
+  .drawer-start {
+    --drawer-width: 285px;
+  }
+
+  .drawer-end {
+    --drawer-width: 315px;
+  }
+
+  @media (width < 62rem) {
+    .drawer-panel {
+      position: fixed;
+      inset-block: 0;
+      z-index: 50;
+      width: min(var(--drawer-width), calc(100vw - 3rem));
+    }
+
+    .drawer-start .drawer-panel {
+      inset-inline-start: 0;
+      border-inline-end: 1px solid var(--color-line);
+    }
+
+    .drawer-end .drawer-panel {
+      inset-inline-end: 0;
+      border-inline-start: 1px solid var(--color-line);
+    }
+
+    .drawer[data-open] .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgb(0 0 0 / 0.5);
+    }
+
+    /* A half-round tab near the bottom corner. The page keeps a margin of the same width, so it never lies on the text. */
+    .frame {
+      padding-bottom: calc(var(--footer) + 8rem);
+    }
+
+    .frame:has(> .drawer-start) {
+      padding-inline-start: 1.75rem;
+    }
+
+    .frame:has(> .drawer-end) {
+      padding-inline-end: 1.75rem;
+    }
+
+    .drawer-open-button {
+      position: fixed;
+      bottom: calc(var(--footer) + 4.5rem);
+      z-index: 20;
+      width: 1.5rem;
+      height: 3rem;
+      box-shadow: 0 2px 4px rgb(0 0 0 / 0.15);
+    }
+
+    .drawer-start .drawer-open-button {
+      inset-inline-start: -1px;
+      border-start-end-radius: 1.5rem;
+      border-end-end-radius: 1.5rem;
+    }
+
+    .drawer-end .drawer-open-button {
+      inset-inline-end: -1px;
+      border-start-start-radius: 1.5rem;
+      border-end-start-radius: 1.5rem;
+    }
+  }
+
+  @media (width >= 62rem) {
+    .drawer {
+      position: sticky;
+      top: calc(var(--topbar) + 1.5rem);
+      z-index: 25;
+      align-self: start;
+    }
+
+    .drawer-panel {
+      width: var(--drawer-width);
+      max-height: calc(100dvh - var(--topbar) - var(--footer) - 3rem);
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-2xl);
+    }
+
+    /* Ends above the help button, which is in the same corner. */
+    .drawer-end .drawer-panel {
+      max-height: calc(100dvh - var(--topbar) - var(--footer) - 5.5rem);
+    }
+
+    .drawer-open-button {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 50%;
+    }
+  }
+
+  .drawer-open-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-line);
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+
+  .drawer-open-button:hover {
+    background: var(--color-sunk-strong);
+  }
+
+  /* Course index in Edit mode. A mouse finds the tools of a row over the end of its name, so names keep the full width. */
+  .index-tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+  }
+
+  @media (hover: hover) {
+    .index-row {
+      position: relative;
+    }
+
+    .index-tools {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      border-radius: 0.25rem;
+      background: var(--color-sunk-strong);
+      opacity: 0;
+    }
+
+    .index-row:is(:hover, :focus-within) .index-tools {
+      opacity: 1;
+    }
+  }
+
+  /* Fixed to the window. The shell keeps its contents in line with the page column. */
+  .sticky-footer {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    /* A space-y list around it lifted it off the edge of the window. */
+    margin-bottom: 0 !important;
+    border-top: 1px solid var(--color-line);
+    background: var(--color-surface);
+  }
+
+  .sticky-footer-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 5rem;
+    width: var(--column-width, min(830px, 100% - 2rem));
+    margin-inline-start: var(--column-start, auto);
+    margin-inline-end: auto;
+    padding-block: 0.5rem;
+  }
+
+  [role="dialog"] .sticky-footer {
+    position: static;
+  }
+
+  /* Bottom right, above a sticky footer when there is one. A phone gets a footer with the same links instead. */
+  .page-help {
+    position: fixed;
+    inset-inline-end: 1.25rem;
+    bottom: calc(var(--footer) + 1.25rem);
+    z-index: 20;
+  }
+
+  @media (width < 48rem) {
+    .page-help {
+      display: none;
+    }
+  }
+
+  @media print {
+    .topbar,
+    .drawer,
+    .sticky-footer,
+    .page-help {
+      display: none;
+    }
+
+    .frame {
+      display: block;
+      padding: 0;
+    }
+  }
+}

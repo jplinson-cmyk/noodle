@@ -42,6 +42,7 @@ yarn-error.log
 # People, marks and passwords. Never in a repository.
 /storage/postgres*
 /storage/backups
+/storage/app
 /database.dump
 /database/*.sqlite*
 .env.*
