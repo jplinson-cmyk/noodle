@@ -3,6 +3,7 @@
 namespace App\Content;
 
 use App\Activities\ActivityTypes;
+use App\Activities\MissingType;
 use App\Models\Activity;
 use App\Models\Course;
 use App\Models\Discussion;
@@ -136,7 +137,7 @@ class Outline
             }
 
             $copy->save();
-            ActivityTypes::get($activity->type)->duplicate($activity, $copy);
+            ActivityTypes::for($activity)->duplicate($activity, $copy);
 
             if ($into === null) {
                 $at = array_search($activity->id, self::activityIds($section->id));
@@ -147,14 +148,14 @@ class Outline
         });
     }
 
-    /** A copy right after the original, with everything in it. */
+    /** A copy right after the original, with everything in it that can be copied: an activity whose add-on is not here cannot. */
     public static function duplicateSection(Section $section): Section
     {
         return DB::transaction(function () use ($section) {
             $copy = $section->replicate()->unsetRelations();
             $copy->forceFill(['position' => self::nextSectionPosition($section->course_id), 'is_highlighted' => false])->save();
 
-            $section->activities()->get()->each(fn (Activity $activity) => self::duplicate($activity, $copy));
+            $section->activities()->whereIn('type', array_keys(ActivityTypes::all()))->get()->each(fn (Activity $activity) => self::duplicate($activity, $copy));
             self::placeSection($copy, $section->position + 1);
 
             return $copy->refresh();
@@ -171,13 +172,16 @@ class Outline
         return (int) Activity::where('section_id', $sectionId)->max('position') + 1;
     }
 
-    /** Anything people have handed in, tried, posted or been marked on. */
+    /** Anything people have handed in, tried, posted or been marked on. Without its add-on nobody can tell, so then the answer is yes. */
     public static function hasWork(Activity $activity): bool
     {
-        return Submission::where('activity_id', $activity->id)->exists()
+        $type = ActivityTypes::for($activity);
+
+        return $type instanceof MissingType
+            || Submission::where('activity_id', $activity->id)->exists()
             || QuizAttempt::where('activity_id', $activity->id)->exists()
             || Discussion::where('activity_id', $activity->id)->exists()
-            || ActivityTypes::get($activity->type)->submitters($activity) !== []
+            || $type->submitters($activity) !== []
             || Grade::whereIn('grade_item_id', GradeItem::where('activity_id', $activity->id)->select('id'))->exists();
     }
 

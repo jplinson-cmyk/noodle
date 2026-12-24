@@ -1,0 +1,10 @@
+{
+    "id": "wordgames",
+    "name": "Word games",
+    "kind": "plugin",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "An activity with practice games made from your own words and clues: guess the word, pairs, or a crossword.",
+    "author": "Noodle",
+    "licence": "MIT"
+}

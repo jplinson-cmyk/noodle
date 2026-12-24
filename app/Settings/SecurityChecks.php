@@ -2,6 +2,7 @@
 
 namespace App\Settings;
 
+use App\Addons\Addons;
 use App\Backups\SiteBackup;
 use App\Enums\SiteRole;
 use App\Models\User;
@@ -21,6 +22,7 @@ final class SecurityChecks
         $enforced = PasswordPolicy::rule() !== null;
         $open = Settings::get('registration_open');
         $backup = SiteBackup::latest();
+        $broken = array_filter(Addons::all(), fn (array $addon) => $addon['kind'] === 'plugin' && $addon['problem'] !== null);
 
         return [
             self::check('https', __('Secure connection (HTTPS)'),
@@ -64,6 +66,13 @@ final class SecurityChecks
                     SiteBackup::onSameDisk() => __('The backups are on the same disk as the site, so one broken disk takes both. Set BACKUP_FOLDER in the server file to a folder on another disk.'),
                     default => __('The last one was made on :date.', ['date' => LocalTime::display(Date::createFromTimestamp($backup))]),
                 }, route('admin.tasks')),
+            self::check('addons', __('Plugins'),
+                $broken || Addons::state() === null ? 'warning' : 'ok',
+                match (true) {
+                    Addons::state() === null => __('The list of plugins could not be read, so all of them are off.'),
+                    $broken !== [] => implode(' ', array_map(fn (array $addon) => $addon['name'].': '.$addon['problem'], $broken)),
+                    default => __('No plugin was switched off by an error, and their files are the published ones.'),
+                }, route('admin.addons')),
         ];
     }
 

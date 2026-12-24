@@ -2,7 +2,7 @@
 @props(['type', 'size' => 48])
 
 @php
-    $type = is_string($type) ? \App\Activities\ActivityTypes::get($type) : $type;
+    $type = is_string($type) ? \App\Activities\ActivityTypes::all()[$type] ?? new \App\Activities\MissingType($type) : $type;
     $colour = match (method_exists($type, 'category') ? $type->category() : 'other') {
         'assessment' => 'text-kind-assessment',
         'collaboration' => 'text-kind-collaboration',

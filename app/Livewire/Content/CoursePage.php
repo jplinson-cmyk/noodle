@@ -3,6 +3,7 @@
 namespace App\Livewire\Content;
 
 use App\Activities\ActivityTypes;
+use App\Activities\MissingType;
 use App\Audit\Audit;
 use App\Availability\EditsAvailability;
 use App\Completion\Completion;
@@ -241,8 +242,19 @@ class CoursePage extends Component
 
     public function bulkDuplicate(): void
     {
-        $this->eachPicked(fn (Activity $activity) => Outline::duplicate($activity), fn (Section $section) => Outline::duplicateSection($section));
+        $left = 0;
+
+        $this->eachPicked(
+            function (Activity $activity) use (&$left) {
+                ActivityTypes::for($activity) instanceof MissingType ? $left++ : Outline::duplicate($activity);
+            },
+            fn (Section $section) => Outline::duplicateSection($section),
+        );
         $this->picked = [];
+
+        if ($left > 0) {
+            Flux::toast(variant: 'warning', text: trans_choice(':count item was not copied, because it is not available at the moment.|:count items were not copied, because they are not available at the moment.', $left));
+        }
     }
 
     public function bulkDelete(): void

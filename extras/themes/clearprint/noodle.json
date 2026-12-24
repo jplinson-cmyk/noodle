@@ -1,0 +1,15 @@
+{
+    "id": "clearprint",
+    "name": "Clearprint",
+    "kind": "theme",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "The strongest contrast. Black on cream with dark blue links, in dark mode white on black with yellow links.",
+    "author": "Noodle",
+    "licence": "MIT",
+    "theme": {
+        "light": { "accent": "#1a1a1a", "link": "#0033a0", "paper": "#fffdf5", "surface": "#ffffff", "sunk": "#fbf7e8", "ink": "#000000", "muted": "#3a3a3a", "line": "#6b6b6b" },
+        "dark": { "accent": "#1450b8", "link": "#ffe066", "paper": "#000000", "surface": "#0d0d0d", "sunk": "#080808", "ink": "#ffffff", "muted": "#dcdcdc", "line": "#8c8c8c" },
+        "choices": { "topbar": "line", "corners": "square", "width": "column", "cards": "line", "heading": "plain", "font": "standard", "login": "centre" }
+    }
+}

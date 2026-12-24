@@ -2,6 +2,7 @@
 
 namespace App\Settings;
 
+use App\Addons\Theme;
 use App\Courses\Categories;
 use App\Support\LocalTime;
 use Closure;
@@ -230,13 +231,7 @@ final class SettingsRegistry
             return; // The regex rule reports it.
         }
 
-        [$r, $g, $b] = array_map(function (string $part): float {
-            $share = hexdec($part) / 255;
-
-            return $share <= 0.04045 ? $share / 12.92 : (($share + 0.055) / 1.055) ** 2.4;
-        }, str_split(substr($value, 1), 2));
-
-        if (1.05 / (0.2126 * $r + 0.7152 * $g + 0.0722 * $b + 0.05) < 4.5) {
+        if (Theme::contrast($value, '#ffffff') < 4.5) {
             $fail(__('This colour is too light to read. Choose a darker one.'));
         }
     }

@@ -47,7 +47,8 @@ class SettingsPagesTest extends TestCase
 
         $this->assertSame($keys->count(), $keys->unique()->count());
         $this->assertSame([], $keys->diff(array_keys(Settings::DEFAULTS))->values()->all());
-        $this->assertSame(['disabled_activity_types'], collect(array_keys(Settings::DEFAULTS))->diff($keys)->values()->all());
+        // These two have a page of their own.
+        $this->assertSame(['disabled_activity_types', 'theme'], collect(array_keys(Settings::DEFAULTS))->diff($keys)->values()->all());
     }
 
     public function test_only_an_admin_opens_or_saves_settings(): void

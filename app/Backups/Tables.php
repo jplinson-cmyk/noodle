@@ -2,6 +2,7 @@
 
 namespace App\Backups;
 
+use App\Support\Modules;
 use App\Support\Text;
 use BackedEnum;
 use DateTimeImmutable;
@@ -130,10 +131,10 @@ final class Tables
     /** @var array<string, array{columns: array<string, array{type: string, nullable: bool}>, links: array<string, array{string, string}>, casts: array<string, string>}> */
     private static array $facts = [];
 
-    /** @return array<string, array{string, string}|null> */
+    /** @return array<string, array{0: string, 1: string, 2?: class-string}|null> with those of plugins, which also name their model */
     public static function all(bool $people): array
     {
-        return $people ? self::CONTENT + self::PEOPLE : self::CONTENT;
+        return self::CONTENT + Modules::get('content_tables') + ($people ? self::PEOPLE + Modules::get('people_tables') : []);
     }
 
     /** @return array<string, array{type: string, nullable: bool}> without passwords and keys, which never go into a file or come out of one */
@@ -203,7 +204,7 @@ final class Tables
     private static function facts(string $table): array
     {
         return self::$facts[$table] ??= (function () use ($table): array {
-            $model = 'App\\Models\\'.Str::studly(Str::singular($table));
+            $model = self::all(true)[$table][2] ?? 'App\\Models\\'.Str::studly(Str::singular($table));
             $casts = class_exists($model) ? (new $model)->getCasts() : [];
             $secret = array_filter($casts, fn (string $cast) => Str::startsWith($cast, ['encrypted', 'hashed']));
             $columns = $links = [];

@@ -8,8 +8,7 @@
 @if ($container->activities->isNotEmpty() || $editing)
     <ul class="mt-3 min-h-2 space-y-2" @if ($editing) wire:sort="sortActivity" wire:sort:group-id="{{ $container->id }}" wire:sort:config="{ handle: '[data-activity-handle]' }" wire:sort:group="activities" @endif>
         @foreach ($container->activities as $activity)
-            @continue(! $types->has($activity->type))
-            @include($activity->type === App\Content\SubsectionType::KEY ? 'livewire.content.course-subsection' : 'livewire.content.course-activity', ['type' => $types[$activity->type]])
+            @include($activity->type === App\Content\SubsectionType::KEY ? 'livewire.content.course-subsection' : 'livewire.content.course-activity', ['type' => $types[$activity->type] ?? App\Activities\ActivityTypes::for($activity)])
         @endforeach
     </ul>
 @endif

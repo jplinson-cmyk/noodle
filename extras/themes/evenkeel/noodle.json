@@ -1,0 +1,15 @@
+{
+    "id": "evenkeel",
+    "name": "Evenkeel",
+    "kind": "theme",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Close to the look of Noodle itself, but calmer. Steel blue on a cool, light page.",
+    "author": "Noodle",
+    "licence": "MIT",
+    "theme": {
+        "light": { "accent": "#3a5f85", "link": "#2f5a85", "paper": "#eff3f7", "surface": "#ffffff", "sunk": "#f5f8fa", "ink": "#232b34", "muted": "#586470", "line": "#d3dbe3" },
+        "dark": { "accent": "#3f678f", "link": "#a3c4e2", "paper": "#191d22", "surface": "#282e36", "sunk": "#20252b", "ink": "#e1e6eb", "muted": "#bcc6d0", "line": "#424b56" },
+        "choices": { "topbar": "plain", "corners": "small", "width": "column", "cards": "line", "heading": "plain", "font": "standard", "login": "split" }
+    }
+}

@@ -73,6 +73,7 @@ final class Settings
         'grades_hide_until_release' => true,
 
         // Appearance. The four images hold a path on the private disk; see SiteImages.
+        'theme' => null, // id of a theme in the add-ons folder; see App\Addons\Theme
         'brand_colour' => null,
         'logo' => null,
         'logo_compact' => null,

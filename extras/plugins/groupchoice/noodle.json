@@ -1,0 +1,10 @@
+{
+    "id": "groupchoice",
+    "name": "Choose a group",
+    "kind": "plugin",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "An activity where students put themselves in a group of the course, with a number of places for each group.",
+    "author": "Noodle",
+    "licence": "MIT"
+}

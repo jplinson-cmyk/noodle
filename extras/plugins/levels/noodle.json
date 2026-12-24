@@ -1,0 +1,10 @@
+{
+    "id": "levels",
+    "name": "Points and levels",
+    "kind": "plugin",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Students get points for finished activities, forum posts and finishing the course, and go up in level. With a class ranking for those who want it.",
+    "author": "Noodle",
+    "licence": "MIT"
+}

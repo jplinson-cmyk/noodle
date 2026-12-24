@@ -1,0 +1,15 @@
+{
+    "id": "lantern",
+    "name": "Lantern",
+    "kind": "theme",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Made for the evening. Nearly black with lamp-yellow links in dark mode, quiet stone and dark gold in light mode.",
+    "author": "Noodle",
+    "licence": "MIT",
+    "theme": {
+        "light": { "accent": "#6e5600", "link": "#6e5400", "paper": "#efede4", "surface": "#faf9f6", "sunk": "#f3f1ea", "ink": "#1f1d17", "muted": "#565248", "line": "#d2cec2" },
+        "dark": { "accent": "#756000", "link": "#f2cf63", "paper": "#0e0f12", "surface": "#191b20", "sunk": "#131519", "ink": "#ece9e0", "muted": "#b8b4a8", "line": "#34373f" },
+        "choices": { "topbar": "line", "corners": "small", "width": "column", "cards": "flat", "heading": "plain", "font": "system", "login": "centre" }
+    }
+}

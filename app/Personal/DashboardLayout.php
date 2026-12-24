@@ -4,6 +4,7 @@ namespace App\Personal;
 
 use App\Models\DashboardBlock;
 use App\Models\User;
+use App\Support\Modules;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -27,7 +28,13 @@ final class DashboardLayout
             'text' => __('Text'),
             'timeline' => __('Timeline'),
             'upcoming' => __('Upcoming events'),
-        ];
+        ] + array_map(fn (array $block): string => __($block['label']), Modules::get('blocks'));
+    }
+
+    /** The Livewire component of a block. Those of plugins come from 'blocks' in their register.php. */
+    public static function component(string $type): string
+    {
+        return Modules::get('blocks')[$type]['component'] ?? ($type === 'courses' ? 'home.course-overview' : "home.blocks.{$type}");
     }
 
     /** @return Collection<int, DashboardBlock> */
@@ -111,8 +118,9 @@ final class DashboardLayout
         $rows = DashboardBlock::where('user_id', $user->id)->orderBy('position')->orderBy('id')->get()->toBase();
 
         // An empty dashboard is stored as one placeholder row, or removing the last block would bring the standard set back.
+        // The block of a plugin that is turned off keeps its row and is left out, as that placeholder is.
         return $rows->isNotEmpty()
-            ? $rows->reject(fn (DashboardBlock $block) => $block->type === 'none')->values()
+            ? $rows->whereIn('type', array_keys(self::types()))->values()
             : collect(self::DEFAULT)->flatMap(fn (array $types, string $region) => collect($types)
                 ->map(fn (string $type, int $index) => new DashboardBlock(['type' => $type, 'region' => $region, 'position' => $index])))->values();
     }

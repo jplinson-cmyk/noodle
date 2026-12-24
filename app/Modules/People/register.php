@@ -27,7 +27,7 @@ ActivityCompletion::creating(fn (ActivityCompletion $done) => Auth::id() === $do
 
 return [
     'course_nav' => [
-        ['label' => 'Reports', 'route' => 'courses.reports', 'icon' => 'chart-bar', 'order' => 50, 'can' => 'viewReports', 'active' => ['reports.*', 'courses.completion.report']],
+        ['label' => 'Reports', 'route' => 'courses.reports', 'icon' => 'chart-bar', 'order' => 50, 'can' => 'viewReports', 'active' => ['reports.*', 'courses.completion.report', 'studytime.course']],
         ['label' => 'Groups', 'route' => 'courses.groups', 'icon' => 'user-group', 'order' => 110, 'can' => 'viewGroups', 'more' => true, 'active' => ['courses.groups.*', 'courses.groupings']],
         ['label' => 'Enrolment methods', 'route' => 'courses.enrolments', 'icon' => 'key', 'order' => 120, 'can' => 'update', 'more' => true],
         ['label' => 'Switch role', 'route' => 'courses.switch-role', 'icon' => 'eye', 'order' => 200, 'can' => 'switchRole', 'more' => true],

@@ -95,7 +95,7 @@ class Timeline extends Component
         $rows = $this->learning($user)
             ->concat($this->marking($enrolments->where('role', '!=', CourseRole::Student)->pluck('course'), $user))
             ->filter(fn (array $row) => blank($this->search) || Str::contains(
-                implode(' ', [$row['activity']->title, $row['activity']->course->title, ActivityTypes::get($row['activity']->type)->label()]),
+                implode(' ', [$row['activity']->title, $row['activity']->course->title, ActivityTypes::for($row['activity'])->label()]),
                 trim($this->search),
                 ignoreCase: true,
             ))
@@ -158,7 +158,7 @@ class Timeline extends Component
                 'at' => $entry['due_at'],
                 'local' => $entry['local'],
                 'overdue' => $entry['overdue'],
-                'note' => __(':type is due', ['type' => ActivityTypes::get($entry['activity']->type)->label()]),
+                'note' => __(':type is due', ['type' => ActivityTypes::for($entry['activity'])->label()]),
                 'url' => route('activities.show', $entry['activity']),
                 'action' => match ($entry['activity']->type) {
                     'assignment' => __('Add submission'),

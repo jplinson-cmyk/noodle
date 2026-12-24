@@ -2,6 +2,8 @@
 
 namespace App\Courses;
 
+use App\Activities\ActivityTypes;
+use App\Activities\MissingType;
 use App\Audit\Audit;
 use App\Availability\Conditions;
 use App\Content\Outline;
@@ -193,8 +195,11 @@ final class ImportContent
                 $new = $copy->subsection()->sole();
                 $this->pairs[] = [$activity->subsection, $new];
                 $inside = $new->activities()->get();
+                // An activity whose add-on is not here was left out of the copy.
+                [$missing, $copied] = $activity->subsection->activities()->get()->partition(fn (Activity $one) => ActivityTypes::for($one) instanceof MissingType);
+                array_push($this->skipped, ...$missing->pluck('title'));
 
-                foreach ($activity->subsection->activities()->get() as $index => $original) {
+                foreach ($copied->values() as $index => $original) {
                     $this->pairs[] = [$original, $inside[$index]];
                 }
             }

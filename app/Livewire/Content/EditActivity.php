@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Content;
 
+use App\Activities\ActivityTypes;
+use App\Activities\MissingType;
 use App\Models\Activity;
 use App\Support\LocalTime;
 use Illuminate\Support\Facades\Gate;
@@ -14,6 +16,14 @@ class EditActivity extends ActivityForm
         $this->authorizeSave();
 
         $this->course = $activity->course;
+
+        // Without its add-on there is no form. The page of the activity says why.
+        if (ActivityTypes::for($activity) instanceof MissingType) {
+            $this->redirectRoute('activities.show', $activity);
+
+            return;
+        }
+
         $this->type = $activity->type;
         $this->section_id = $activity->section_id;
         // Empty, so that a name made from the text follows the text.

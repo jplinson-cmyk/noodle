@@ -48,6 +48,10 @@ yarn-error.log
 !.env.example
 /storage/framework/views-*
 
+# Installed plugins and themes, and the zips made from extras/ for a release.
+/addons
+/dist
+
 # Working notes of the build stay on the PC.
 /docs
 /new-version

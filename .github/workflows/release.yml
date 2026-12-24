@@ -43,9 +43,11 @@ jobs:
           awk -v head="## $version " 'index($0, head) == 1 {on = 1; next} /^## /{on = 0} on' CHANGELOG.md > notes.md
           test -s notes.md
           grep -q "'version' => '$version'" config/app.php
+          # Checks every plugin and theme in extras/ and makes a zip of each in dist/.
+          php dev/addons.php --check
           # start-noodle.cmd sees this file and gets the packages of other makers, which are not in the zip.
           echo > new-version
           git add -f public/build new-version
           git archive --format=zip --prefix=noodle/ -o "noodle-$version.zip" "$(git write-tree)" . \
-            ':!tests' ':!.github/workflows' ':!.github/dependabot.yml' ':!phpunit.xml' ':!phpstan.neon' ':!pint.json'
-          gh release create "$GITHUB_REF_NAME" "noodle-$version.zip" --title "Noodle $version" --notes-file notes.md
+            ':!extras' ':!tests' ':!.github/workflows' ':!.github/dependabot.yml' ':!phpunit.xml' ':!phpstan.neon' ':!pint.json'
+          gh release create "$GITHUB_REF_NAME" "noodle-$version.zip" dist/*.zip dist/SHA256SUMS.txt --title "Noodle $version" --notes-file notes.md

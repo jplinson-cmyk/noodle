@@ -1,0 +1,10 @@
+{
+    "id": "tiles",
+    "name": "Section tiles",
+    "kind": "plugin",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Shows the sections of a course as a grid of tiles instead of a list. Each tile has an icon, the number of activities and, for students, how much is done.",
+    "author": "Noodle",
+    "licence": "MIT"
+}

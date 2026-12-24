@@ -1,10 +1,16 @@
 {{-- On the course page and in the course index. Needs $activity and $course. $onPage is false where the "Move" dialog is not on the page. --}}
-@php $isSubsection = $activity->type === App\Content\SubsectionType::KEY; @endphp
+@php
+    $isSubsection = $activity->type === App\Content\SubsectionType::KEY;
+    $kind = App\Activities\ActivityTypes::for($activity);
+    $missing = $kind instanceof App\Activities\MissingType; // its settings cannot be shown or copied
+@endphp
 
 <flux:dropdown align="end">
     <flux:button size="sm" variant="ghost" icon="ellipsis-vertical" :aria-label="__('Options for :title', ['title' => $activity->title])" />
     <flux:menu>
-        <flux:menu.item icon="cog-6-tooth" :href="route('activities.edit', $activity)" wire:navigate>{{ __('Edit settings') }}</flux:menu.item>
+        @unless ($missing)
+            <flux:menu.item icon="cog-6-tooth" :href="route('activities.edit', $activity)" wire:navigate>{{ __('Edit settings') }}</flux:menu.item>
+        @endunless
         @if ($onPage ?? true)
             <flux:menu.item icon="arrows-up-down" data-dialog wire:click="openMove('activity', {{ $activity->id }})">{{ __('Move') }}</flux:menu.item>
         @endif
@@ -17,8 +23,10 @@
             @endif
         @endunless
         <flux:menu.item :icon="$activity->is_visible ? 'eye-slash' : 'eye'" wire:click="toggleActivity({{ $activity->id }})">{{ $activity->is_visible ? __('Hide') : __('Show') }}</flux:menu.item>
-        <flux:menu.item icon="document-duplicate" wire:click="duplicateActivity({{ $activity->id }})">{{ __('Duplicate') }}</flux:menu.item>
-        @unless ($course->group_mode_forced || ! App\Activities\ActivityTypes::get($activity->type)->usesGroups())
+        @unless ($missing)
+            <flux:menu.item icon="document-duplicate" wire:click="duplicateActivity({{ $activity->id }})">{{ __('Duplicate') }}</flux:menu.item>
+        @endunless
+        @unless ($course->group_mode_forced || ! $kind->usesGroups())
             <flux:menu.submenu :heading="__('Group mode')" icon="user-group">
                 @foreach (['none' => __('No groups'), 'separate' => __('Separate groups'), 'visible' => __('Visible groups')] as $mode => $label)
                     <flux:menu.item :icon="($activity->group_mode ?? 'none') === $mode ? 'check' : null" wire:click="groupActivity({{ $activity->id }}, '{{ $mode }}')">{{ $label }}</flux:menu.item>

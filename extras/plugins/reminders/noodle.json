@@ -1,0 +1,10 @@
+{
+    "id": "reminders",
+    "name": "Study reminders",
+    "kind": "plugin",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Writes to students who stay away from a course, never opened it or have not finished work that is due soon. In the teacher's own words, and never more than once a day.",
+    "author": "Noodle",
+    "licence": "MIT"
+}

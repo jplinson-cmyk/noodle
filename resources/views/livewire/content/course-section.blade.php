@@ -16,7 +16,7 @@
     @if ($canSort && ! $isGeneral) wire:sort:item="{{ $section->id }}" @endif
     data-outline="section-{{ $section->id }}"
     @class([
-        'group/section relative mb-4 scroll-mt-20 rounded-2xl border border-line bg-surface target:border-accent',
+        'card group/section relative mb-4 scroll-mt-20 rounded-2xl border border-line bg-surface target:border-accent',
         'border-s-4 border-s-accent' => $current,
         'bg-sunk!' => ! $section->is_visible,
     ])

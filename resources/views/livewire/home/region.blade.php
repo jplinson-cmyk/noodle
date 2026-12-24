@@ -1,4 +1,5 @@
 {{-- The blocks of one region. Dragging by the handle and the menu do the same thing. --}}
+@php $added = App\Support\Modules::get('blocks'); @endphp
 <div class="flex flex-col gap-4" @if ($editMode) wire:sort="dropBlock" @endif>
     @foreach ($blocks as $block)
         @continue(! $editMode && $block->type === 'text' && blank($block->config['body'] ?? '')) {{-- nothing written yet --}}
@@ -21,7 +22,11 @@
                     </flux:dropdown>
                 </div>
             @endif
-            @livewire($block->type === 'courses' ? 'home.course-overview' : 'home.blocks.'.$block->type, $block->type === 'text' ? ['config' => $block->config ?? []] : [], key($region.$block->key().($block->type === 'text' ? $block->updated_at->timestamp : '')))
+            @livewire(App\Personal\DashboardLayout::component($block->type), match (true) {
+                $block->type === 'text' => ['config' => $block->config ?? []],
+                isset($added[$block->type]) => ['lazy' => true], // so a slow plugin does not hold up the page
+                default => [],
+            }, key($region.$block->key().($block->type === 'text' ? $block->updated_at->timestamp : '')))
         </div>
     @endforeach
     @if ($blocks->isEmpty() && $editMode)

@@ -10,7 +10,7 @@
             {{ __('Import finished: :sections sections and :activities activities were added.', ['sections' => $result['sections'], 'activities' => $result['activities']]) }}
         </x-alert>
         @if ($result['skipped'])
-            <x-alert tone="warning" class="mb-4">{{ __('These could not be copied, because their settings are no longer allowed: :titles', ['titles' => implode(', ', $result['skipped'])]) }}</x-alert>
+            <x-alert tone="warning" class="mb-4">{{ __('These could not be copied, because their settings are no longer allowed or their add-on is not here: :titles', ['titles' => implode(', ', $result['skipped'])]) }}</x-alert>
         @endif
         <ul class="mb-4 list-disc space-y-1 ps-5">
             <li>{{ __('Dates were kept, so check when each activity opens and is due.') }}</li>

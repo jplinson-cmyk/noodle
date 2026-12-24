@@ -1,0 +1,10 @@
+{
+    "id": "studytime",
+    "name": "Study time",
+    "kind": "plugin",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Estimates how long students were busy in each course, from the pages they opened. With a page for each student, a dashboard block and a course report.",
+    "author": "Noodle",
+    "licence": "MIT"
+}

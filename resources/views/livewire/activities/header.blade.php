@@ -1,6 +1,6 @@
 {{-- The top of every page that belongs to one activity of these types. Needs $activity. Optional: $heading. --}}
 @php
-    $kind = App\Activities\ActivityTypes::get($activity->type);
+    $kind = App\Activities\ActivityTypes::for($activity);
     $section = $activity->section->parentActivity?->section ?? $activity->section;
     $here = request()->url();
     $links = auth()->user()->canMark($activity->course) ? [

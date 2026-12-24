@@ -1,6 +1,6 @@
 {{-- Title and tabs for the pages behind an activity. Expects $activity. --}}
 @php
-    $type = App\Activities\ActivityTypes::get($activity->type);
+    $type = App\Activities\ActivityTypes::for($activity);
     $section = $activity->section->parentActivity?->section ?? $activity->section;
     $tabs = [
         ['label' => $type->label(), 'url' => route('activities.show', $activity), 'current' => false],

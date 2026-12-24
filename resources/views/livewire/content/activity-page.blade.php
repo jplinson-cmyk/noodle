@@ -4,6 +4,7 @@
     $course = $activity->course;
     $section = $activity->section->parentActivity?->section ?? $activity->section;
     $type = $activityType;
+    $missing = $type instanceof App\Activities\MissingType;
     $intro = $activity->page && ! $activity->page->show_description ? null : $activity->intro;
 @endphp
 
@@ -24,7 +25,7 @@
     @if ($staff)
         <x-tabs :label="__('Activity')" :items="[
             ['label' => $type->label(), 'url' => route('activities.show', $activity), 'current' => true],
-            ...$canEdit ? [['label' => __('Settings'), 'url' => route('activities.edit', $activity)]] : [],
+            ...$canEdit && ! $missing ? [['label' => __('Settings'), 'url' => route('activities.edit', $activity)]] : [],
             ...$staffLinks,
         ]" />
     @endif
@@ -49,7 +50,15 @@
         </div>
     @endif
 
-    <livewire:dynamic-component :is="$type->component()" :activity="$activity" :key="'activity-'.$activity->id" />
+    @if ($missing)
+        <x-empty-state :icon="$type->icon()" :title="$type->description()">
+            @if ($staff)
+                {{ __('It needs the add-on ":addon", which is turned off or not installed. An administrator can turn it on.', ['addon' => $type->addon()]) }}
+            @endif
+        </x-empty-state>
+    @else
+        <livewire:dynamic-component :is="$type->component()" :activity="$activity" :key="'activity-'.$activity->id" />
+    @endif
 
     @if ($previous || $next || ($course->tracksCompletion() && $activity->completion_rule !== App\Enums\CompletionRule::None))
     <x-sticky-footer>

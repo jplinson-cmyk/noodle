@@ -10,8 +10,9 @@
         @include('partials.head')
     </head>
     <body class="min-h-screen antialiased">
-        <div class="grid min-h-svh lg:grid-cols-2">
-            <div class="relative flex flex-col items-center justify-center gap-6 overflow-hidden bg-accent-active bg-cover bg-center p-12 text-center text-white max-lg:hidden" @if ($picture) style="background-image: linear-gradient(rgb(0 0 0 / .6), rgb(0 0 0 / .6)), url('{{ $picture }}')" @endif>
+        {{-- A theme can leave out the left side (Theme.php), but not one an administrator filled. --}}
+        <div @class(['grid min-h-svh lg:grid-cols-2', 'auth-grid' => ! $picture && ! \App\Settings\Settings::get('welcome_message')])>
+            <div class="auth-side relative flex flex-col items-center justify-center gap-6 overflow-hidden bg-accent-active bg-cover bg-center p-12 text-center text-white max-lg:hidden" @if ($picture) style="background-image: linear-gradient(rgb(0 0 0 / .6), rgb(0 0 0 / .6)), url('{{ $picture }}')" @endif>
                 @if ($picture)
                     {{-- The picture speaks for itself. --}}
                 @elseif ($logo = \App\Settings\SiteImages::url('logo'))

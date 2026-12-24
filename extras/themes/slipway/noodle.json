@@ -1,0 +1,15 @@
+{
+    "id": "slipway",
+    "name": "Slipway",
+    "kind": "theme",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Petrol on pale water. Flat, round cards without frames, and only letters your device already has.",
+    "author": "Noodle",
+    "licence": "MIT",
+    "theme": {
+        "light": { "accent": "#0b6070", "link": "#0a5866", "paper": "#e2f0f3", "surface": "#fbfdfe", "sunk": "#edf5f7", "ink": "#12262b", "muted": "#41585d", "line": "#bdd4d8" },
+        "dark": { "accent": "#0e6778", "link": "#7fd0de", "paper": "#0c1a1d", "surface": "#15282c", "sunk": "#102023", "ink": "#dcebee", "muted": "#a6bdc1", "line": "#2e474c" },
+        "choices": { "topbar": "plain", "corners": "round", "width": "column", "cards": "flat", "heading": "plain", "font": "system", "login": "centre" }
+    }
+}

@@ -80,7 +80,7 @@ final class Deadlines
             : $activity->attempts->isNotEmpty() || $activity->completions->isNotEmpty() || self::handedIn($activity, $user));
 
         // A page with no completion rule never counts as done, so calling it overdue would be wrong for ever.
-        $canBeDone = ($activity->course->tracksCompletion() && $activity->completion_rule !== CompletionRule::None) || ActivityTypes::get($activity->type)->graded();
+        $canBeDone = ($activity->course->tracksCompletion() && $activity->completion_rule !== CompletionRule::None) || ActivityTypes::for($activity)->graded();
 
         return [
             'activity' => $activity,
@@ -98,7 +98,7 @@ final class Deadlines
      */
     private static function handedIn(Activity $activity, User $user): bool
     {
-        $type = ActivityTypes::get($activity->type);
+        $type = ActivityTypes::for($activity);
 
         return ! in_array($activity->type, ['assignment', 'quiz'], true)
             && in_array('submitted', $type->completionRules(), true)

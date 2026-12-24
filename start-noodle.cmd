@@ -55,13 +55,15 @@ rem Already open: only show it. A second copy would do every scheduled job twice
 )
 rem The first PHP program writes this list. Three at once get in each other's way.
 if not exist bootstrap\cache\services.php php artisan package:discover >nul
+rem This one stops by itself after a change of plugins, so that it reads the new files. It starts again after two seconds.
+set "WORK=for /l %%i in (0,0,1) do (php artisan queue:work --tries=3 & ping -n 3 127.0.0.1 >nul)"
 rem With "web" everything runs in this one window.
 if /i "%~1"=="web" (
-  start "" /b php artisan queue:work --tries=3 >nul 2>&1
+  start "" /b cmd /c "%WORK%" >nul 2>&1
   start "" /b php artisan schedule:work >nul 2>&1
   goto web
 )
-start "Noodle emails and notices" /min php artisan queue:work --tries=3
+start "Noodle emails and notices" /min cmd /c "%WORK%"
 start "Noodle scheduled jobs" /min php artisan schedule:work
 rem On the first start: the page where the administrator chooses a password.
 set "PAGE=http://localhost:8090"

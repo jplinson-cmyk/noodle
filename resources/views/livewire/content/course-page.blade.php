@@ -41,7 +41,11 @@
         <x-alert tone="warning" role="alert" class="mb-4" wire:key="kept-{{ $kept->id }}">
             <p class="font-bold">{{ __(':title was not deleted', ['title' => $kept->title]) }}</p>
             <p>
-                {{ $kept->type === App\Content\SubsectionType::KEY ? __('It still has activities in it. Move or delete them first.') : __('It already holds work, posts or marks.') }}
+                {{ match (true) {
+                    $kept->type === App\Content\SubsectionType::KEY => __('It still has activities in it. Move or delete them first.'),
+                    ! $types->has($kept->type) => __('Its add-on is turned off or not installed, so Noodle cannot see whether it holds work.'),
+                    default => __('It already holds work, posts or marks.'),
+                } }}
                 {{ $kept->is_visible ? __('You can hide it instead: students stop seeing it and nothing is lost.') : __('It is hidden, so students cannot see it.') }}
             </p>
             @if ($kept->is_visible)
@@ -84,11 +88,17 @@
         </x-empty-state>
     @endif
 
-    <div @if ($canSort) wire:sort="sortSection" wire:sort:config="{ handle: '[data-section-handle]' }" @endif>
-        @foreach ($rest as $section)
-            @include('livewire.content.course-section')
-        @endforeach
-    </div>
+    {{-- A plugin may show the sections another way when the page only lists them. --}}
+    @php $sectionList = $summaries ? collect(App\Support\Modules::get('section_list'))->first(fn (array $one) => $one['when']($course)) : null; @endphp
+    @if ($sectionList)
+        @include($sectionList['view'], ['sections' => $rest])
+    @else
+        <div @if ($canSort) wire:sort="sortSection" wire:sort:config="{ handle: '[data-section-handle]' }" @endif>
+            @foreach ($rest as $section)
+                @include('livewire.content.course-section')
+            @endforeach
+        </div>
+    @endif
 
     @if ($canSort)
         <flux:button class="mt-4 w-full" icon="plus" wire:click="addSection">{{ __('Add section') }}</flux:button>

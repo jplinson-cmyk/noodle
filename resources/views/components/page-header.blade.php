@@ -1,7 +1,7 @@
 {{-- The page's only h1. hide-title keeps it for screen readers only. Slots: icon (left of the title), actions (right), and the default slot for a line under the title. --}}
 @props(['title', 'breadcrumbs' => [], 'hideTitle' => false])
 
-<header {{ $attributes->class('mb-4 flex flex-col gap-2') }}>
+<header {{ $attributes->class('page-header mb-4 flex flex-col gap-2') }}>
     @if ($breadcrumbs)
         <nav aria-label="{{ __('Breadcrumb') }}">
             <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">

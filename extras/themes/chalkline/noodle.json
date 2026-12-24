@@ -1,0 +1,15 @@
+{
+    "id": "chalkline",
+    "name": "Chalkline",
+    "kind": "theme",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Board green on a soft green page, with a green line under the top bar, friendly letters and clearly outlined cards.",
+    "author": "Noodle",
+    "licence": "MIT",
+    "theme": {
+        "light": { "accent": "#2f6b2f", "link": "#2b632b", "paper": "#eaf2dd", "surface": "#ffffff", "sunk": "#f3f8ea", "ink": "#1f271b", "muted": "#52604a", "line": "#b3c49e" },
+        "dark": { "accent": "#357335", "link": "#a5d69b", "paper": "#18211a", "surface": "#243027", "sunk": "#1d2820", "ink": "#e6ece2", "muted": "#b9c5b4", "line": "#435245" },
+        "choices": { "topbar": "line", "corners": "round", "width": "column", "cards": "line", "heading": "plain", "font": "rounded", "login": "split" }
+    }
+}

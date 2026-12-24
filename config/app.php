@@ -3,7 +3,7 @@
 return [
 
     // The number of the release, the same as in CHANGELOG.md.
-    'version' => '1.0.1',
+    'version' => '1.1.0',
 
     /*
     |--------------------------------------------------------------------------

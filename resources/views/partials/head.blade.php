@@ -3,13 +3,14 @@
     // An admin's own colour. Anything that is not a plain hex colour is ignored.
     $brand = \App\Settings\Settings::get('brand_colour');
     $brand = is_string($brand) && preg_match('/^#[0-9a-f]{6}$/i', $brand) ? $brand : null;
+    $theme = \App\Addons\Theme::current();
 @endphp
 <meta charset="utf-8" />
 {{-- Pictures come from this site only, so a picture in a post cannot report who opened it. --}}
 <meta http-equiv="Content-Security-Policy" content="img-src 'self' data: blob:">
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#343a40" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="{{ $theme['light']['surface'] ?? '#ffffff' }}" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="{{ $theme['dark']['surface'] ?? '#343a40' }}" media="(prefers-color-scheme: dark)" />
 
 <title>{{ filled($title ?? null) ? $title.' - '.$siteName : $siteName }}</title>
 
@@ -21,6 +22,9 @@
 
 @fonts
 @vite(['resources/css/app.css', 'resources/js/app.js'])
+@if ($theme)
+    <style>{!! \App\Addons\Theme::css() !!}</style>
+@endif
 @if ($brand)
     <style>
         :root, .dark { --color-accent: {{ $brand }}; --color-accent-hover: color-mix(in srgb, {{ $brand }}, black 20%); --color-accent-active: color-mix(in srgb, {{ $brand }}, black 40%); }

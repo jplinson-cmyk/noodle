@@ -1,7 +1,7 @@
 <ul class="ms-4 min-h-1" @if ($editing) wire:sort="sortActivity" wire:sort:group-id="{{ $container->id }}" wire:sort:config="{ handle: '[data-index-activity-handle]' }" wire:sort:group="index-activities" @endif>
     @foreach ($container->activities as $row)
         @php
-            $type = $types[$row->type] ?? null;
+            $type = $types[$row->type] ?? App\Activities\ActivityTypes::for($row);
             $locked = ! $staff && ($row->waits() || ! $row->access($user)->open);
             $tracked = $learner && $course->tracksCompletion() && $row->completion_rule !== App\Enums\CompletionRule::None;
             $isDone = in_array($row->id, $completed, true);
@@ -9,7 +9,6 @@
             $failed = $tracked && ! $isDone && $row->completion_rule === App\Enums\CompletionRule::Passed
                 && App\Availability\Facts::of($user, $course->id)->passed($row->id) === false;
         @endphp
-        @continue(! $type)
         <li wire:key="index-activity-{{ $row->id }}" @if ($editing) wire:sort:item="{{ $row->id }}" @endif>
             <div @class(['index-row flex items-center gap-1 rounded-sm border-s-4 pe-1 data-seen:border-accent data-seen:font-bold', 'border-accent bg-accent-soft font-bold' => $here, 'border-transparent hover:bg-sunk-strong' => ! $here])
                 x-bind:data-seen="seen === 'activity-{{ $row->id }}'">

@@ -3,6 +3,7 @@
 namespace App\Content;
 
 use App\Activities\ActivityType;
+use App\Activities\ActivityTypes;
 use App\Models\Activity;
 
 /** A section inside a section. The activity row holds its place; its contents sit in $activity->subsection. */
@@ -84,6 +85,6 @@ class SubsectionType extends ActivityType
     {
         $this->save($to, []);
 
-        $from->subsection?->activities()->get()->each(fn (Activity $inside) => Outline::duplicate($inside, $to->subsection()->sole()));
+        $from->subsection?->activities()->whereIn('type', array_keys(ActivityTypes::all()))->get()->each(fn (Activity $inside) => Outline::duplicate($inside, $to->subsection()->sole()));
     }
 }

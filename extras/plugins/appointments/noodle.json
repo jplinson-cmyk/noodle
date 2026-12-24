@@ -1,0 +1,10 @@
+{
+    "id": "appointments",
+    "name": "Appointments",
+    "kind": "plugin",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Students book a time with a teacher, for example for an oral exam or a talk. Everyone gets a reminder the day before.",
+    "author": "Noodle",
+    "licence": "MIT"
+}

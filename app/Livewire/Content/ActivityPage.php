@@ -3,6 +3,7 @@
 namespace App\Livewire\Content;
 
 use App\Activities\ActivityTypes;
+use App\Activities\MissingType;
 use App\Assignments\Submissions;
 use App\Audit\Audit;
 use App\Completion\Completion;
@@ -34,6 +35,11 @@ class ActivityPage extends Component
             return;
         }
 
+        // Nothing was there to view, so this does not finish it.
+        if (ActivityTypes::for($activity) instanceof MissingType) {
+            return;
+        }
+
         Completion::record($activity, Auth::user(), 'viewed');
         Audit::log('activity.viewed', $activity, $activity->course);
     }
@@ -57,7 +63,7 @@ class ActivityPage extends Component
     public function render(): View
     {
         $user = Auth::user();
-        $type = ActivityTypes::get($this->activity->type);
+        $type = ActivityTypes::for($this->activity);
         $staff = $user->canMark($this->activity->course);
         $learner = $user->learnsIn($this->activity->course);
         $canEdit = $user->can('update', $this->activity);

@@ -22,6 +22,7 @@ use App\Models\Submission;
 use App\Models\User;
 use App\Models\WorkshopSubmission;
 use App\Notifications\Accounts\DataReady;
+use App\Support\Modules;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -215,6 +216,6 @@ class ExportPersonalData implements ShouldQueue
             ])->all(),
             'sign_ins' => DB::table('audit_events')->where('user_id', $person->id)->where('name', 'user.login')
                 ->orderBy('id')->get(['created_at', 'ip_address'])->all(),
-        ];
+        ] + array_merge(...array_map(fn (callable $own): array => $own($person), Modules::get('own_data')));
     }
 }

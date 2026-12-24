@@ -3,6 +3,7 @@
 namespace App\Completion;
 
 use App\Activities\ActivityTypes;
+use App\Activities\MissingType;
 use App\Availability\Availability;
 use App\Availability\Facts;
 use App\Courses\CheckCompletion;
@@ -63,15 +64,22 @@ final class Completion
      */
     public static function recheck(Activity $activity): void
     {
+        $type = ActivityTypes::for($activity);
+
+        // Without its add-on nobody can tell who did the work, and completions would be deleted that were right.
+        if ($type instanceof MissingType) {
+            return;
+        }
+
         $still = match ($activity->completion_rule) {
             CompletionRule::None, CompletionRule::Manual => [],
             // Page views are not kept for ever, but whoever handed something in has seen the activity.
             CompletionRule::Viewed => [
                 ...AuditEvent::where('name', 'activity.viewed')->where('subject_type', $activity->getMorphClass())
                     ->where('subject_id', $activity->id)->whereNotNull('user_id')->distinct()->pluck('user_id'),
-                ...ActivityTypes::get($activity->type)->submitters($activity),
+                ...$type->submitters($activity),
             ],
-            CompletionRule::Submitted => ActivityTypes::get($activity->type)->submitters($activity),
+            CompletionRule::Submitted => $type->submitters($activity),
             CompletionRule::Graded => $activity->gradeItem?->is_visible
                 ? $activity->gradeItem->grades()->whereNotNull('points')->where('is_hidden', false)->pluck('user_id')->all() : [],
             CompletionRule::Passed => $activity->gradeItem?->grades()->pluck('user_id')->all() ?? [],

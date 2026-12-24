@@ -1,0 +1,10 @@
+{
+    "id": "checklist",
+    "name": "Checklist",
+    "kind": "plugin",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "A list of things to do in a course. Students tick what they have done, a teacher ticks it for them, or an item ticks itself when an activity is finished.",
+    "author": "Noodle",
+    "licence": "MIT"
+}

@@ -103,7 +103,7 @@ final class Entries
             'type' => 'course',
             'title' => $activity->title,
             'label' => $label,
-            'icon' => ActivityTypes::get($activity->type)->icon(),
+            'icon' => ActivityTypes::for($activity)->icon(),
             'course' => $activity->course,
             'at' => $at,
             'local' => $due['local'] ?? self::local($at, $user),
