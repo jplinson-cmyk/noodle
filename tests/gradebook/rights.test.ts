@@ -49,7 +49,7 @@ test('what staff read', async () => {
 
 test('marks: the assistant reaches the own group only', async () => {
   const cell = { courseId, itemId: exam.id, studentId: who.student.id }
-  const dialog = { points: '60', feedback: '', excluded: false, is_hidden: false, hidden_until: null, locked: false }
+  const dialog = { points: '60', feedback: '', excluded: false, is_hidden: false, hidden_until: null, locked: false, shown: { points: '', feedback: '' } }
   await who.expectRights((api) => api.gradebook.mark({ ...cell, value: '50' }), staff)
   await who.expectRights((api) => api.gradebook.details(cell), staff)
   await who.expectRights((api) => api.gradebook.saveDetails({ ...cell, ...dialog }), staff)
@@ -70,10 +70,19 @@ test('marks: the assistant reaches the own group only', async () => {
   await who.expectRights((api) => api.gradebook.details(other), outside)
   await who.expectRights((api) => api.gradebook.mark({ ...other, value: '50' }), outside)
   await who.expectRights((api) => api.gradebook.single({ courseId, group, item: null, student: other.studentId }), outside)
+  await who.expectRights((api) => api.gradebook.saveDetails({ ...other, ...dialog }), outside)
+  await who.expectRights((api) => api.gradebook.user({ courseId, group, student: other.studentId, asStudent: false, page: 1 }), outside)
   await who.expectRights((api) => api.gradebook.table({ courseId, ...table, group: who.otherGroup.id }), outside)
   await who.expectRights((_, person) => c.t.http(person).get(`/courses/${courseId}/grades/export?group=${who.otherGroup.id}`), outside)
   const { students: seen, total } = await c.table({}, who.assistant)
   expect([seen.map((one) => one.name), total]).toEqual([['Stella Student'], 1])
+  // Nor is anything about them in the lists: the marks above are of both students.
+  expect((await c.history({}, who.teacher)).events.some((event) => event.student === who.otherStudent.name)).toBe(true)
+  const api = c.as(who.assistant)
+  const lists = [await c.history({}, who.assistant), await c.history({ student: other.studentId }, who.assistant), await api.user({ courseId, group, student: 'all', asStudent: false, page: 1 })]
+  expect(JSON.stringify(lists)).not.toContain(who.otherStudent.name)
+  await c.as(c.teacher).fillZeros({ courseId, itemId: exam.id, group })
+  expect((await api.summary({ courseId, group })).items[0]).toMatchObject({ title: 'Paper exam', marks: 1 })
 })
 
 test('the setup is for teachers', async () => {

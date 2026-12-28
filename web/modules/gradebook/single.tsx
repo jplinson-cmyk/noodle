@@ -121,9 +121,11 @@ function Lines({ side, item, name, lines }: { side: Side; item: Data['item']; na
         const fresh = queryClient.getQueryData(trpc.gradebook.single.queryKey(side))?.lines ?? []
         setEdits((now) => {
           const next = { ...now }
-          for (const { id, cells } of fresh) {
+          for (const { id, cells, isOpen } of fresh) {
             const edit = next[id]
-            if (edit && fields[`${id}.points`]) next[id] = { shown: cells, typed: edit.typed }
+            // Locked by now: the line cannot be put right, and would hold back the others.
+            if (!isOpen) delete next[id]
+            else if (edit && fields[`${id}.points`]) next[id] = { shown: cells, typed: edit.typed }
           }
           return next
         })

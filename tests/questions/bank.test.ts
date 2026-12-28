@@ -203,11 +203,13 @@ test('categories are added, changed, moved and deleted', async () => {
 })
 
 test('two teachers who delete two categories into each other do not collide', async () => {
-  const [a, b] = [await bank.t.make.questionCategory({ course_id: courseId }), await bank.t.make.questionCategory({ course_id: courseId })]
-  await bank.question('description', {}, { category_id: a.id })
-  await bank.question('description', {}, { category_id: b.id })
-  const results = await Promise.allSettled([api().deleteCategory({ courseId, categoryId: a.id, target: b.id }), api().deleteCategory({ courseId, categoryId: b.id, target: a.id })])
+  for (let round = 0; round < 8; round++) {
+    const [a, b] = [await bank.t.make.questionCategory({ course_id: courseId }), await bank.t.make.questionCategory({ course_id: courseId })]
+    await bank.question('description', {}, { category_id: a.id })
+    await bank.question('description', {}, { category_id: b.id })
+    const results = await Promise.allSettled([api().deleteCategory({ courseId, categoryId: a.id, target: b.id }), api().deleteCategory({ courseId, categoryId: b.id, target: a.id })])
     expect(results.map((one) => (one.status === 'fulfilled' ? 'ok' : one.reason.code)).sort()).toEqual(['NOT_FOUND', 'ok'])
+  }
 })
 
 test('a category keeps its place when it is changed', async () => {

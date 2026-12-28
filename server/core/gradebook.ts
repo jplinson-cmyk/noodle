@@ -10,6 +10,7 @@ import { type Context, inTransaction } from './context.ts'
 import { fieldErrors, found, missing, refuse } from './errors.ts'
 import * as groups from './groups.ts'
 import { defineJob } from './jobs.ts'
+import { log } from './log.ts'
 import { type NoticeType, notify } from './notify.ts'
 import { ownDates } from './own-dates.ts'
 import { settings } from './settings.ts'
@@ -221,6 +222,15 @@ export async function deleteItem(ctx: Context, item: Pick<GradeItem, 'id' | 'cou
   })
 }
 
+/** Back with its old grades. */
+export async function restoreItem(ctx: Context, item: Pick<GradeItem, 'id' | 'course_id' | 'title'>): Promise<void> {
+  await inTransaction(ctx, async (ctx) => {
+    await ctx.db.updateTable('grade_items').set({ deleted_at: null, updated_at: new Date() }).where('id', '=', item.id).execute()
+    await audit(ctx, 'grade.changed', { subject: ['grade_item', item.id], courseId: item.course_id, data: { restored: item.title } })
+    await totalsChanged(ctx, item.course_id)
+  })
+}
+
 /** The settings that depend on each other, put right before saving. */
 async function checked(ctx: Context, courseId: number, item: ItemValues, data: ItemData): Promise<ItemValues> {
   const next: ItemValues = { ...pick(item, itemColumns), ...pick(defined(data), itemColumns) }
@@ -405,6 +415,9 @@ export async function flag(ctx: Context, item: Item, studentId: number, flags: F
   })
 }
 
+/** The same mark again, for newer work: only the date of the mark changes. */
+export const touch = (ctx: Context, grade: Pick<Grade, 'id'>): Promise<Grade> => saveGrade(ctx, grade.id, {})
+
 const saveGrade = (ctx: Context, id: number, changed: Partial<Grade>): Promise<Grade> =>
   ctx.db
     .updateTable('grades')
@@ -432,17 +445,28 @@ export async function releaseDue(ctx: Context): Promise<void> {
   const now = new Date()
   const courseExists = sql<SqlBool>`exists (select from courses where courses.id = grade_items.course_id and courses.deleted_at is null)`
   const due = await readItems(ctx, sql`not grade_items.is_visible and grade_items.hidden_until <= ${now} and ${courseExists}`)
-  for (const node of due) await hide(ctx, { kind: 'item', node }, false)
+  await each(ctx, due, (ctx, node) => hide(ctx, { kind: 'item', node }, false))
 
   // Only the category itself: the items inside have dates of their own, and some may stay hidden.
   const categories = await ctx.db.selectFrom('grade_categories').selectAll().where('is_visible', '=', false).where('hidden_until', '<=', now).execute()
-  for (const category of categories) await saveCategoryRow(ctx, category, { is_visible: true, hidden_until: null })
+  await each(ctx, categories, (ctx, category) => saveCategoryRow(ctx, category, { is_visible: true, hidden_until: null }))
 
   const grades = await ctx.db.selectFrom('grades').selectAll().where('is_hidden', '=', true).where('hidden_until', '<=', now).orderBy('id').execute()
   const known = new Map((await readItems(ctx, sql`grade_items.id = ${oneOf(grades.map((grade) => grade.grade_item_id))} and ${courseExists}`)).map((item) => [item.id, item]))
-  for (const grade of grades) {
+  await each(ctx, grades, async (ctx, grade) => {
     const item = known.get(grade.grade_item_id)
     if (item) await flag(ctx, item, grade.user_id, { is_hidden: false, hidden_until: null })
+  })
+}
+
+/** One that fails must not keep all the others hidden. */
+async function each<One extends { id: number }>(ctx: Context, due: One[], release: (ctx: Context, one: One) => Promise<unknown>): Promise<void> {
+  for (const one of due) {
+    try {
+      await inTransaction(ctx, (ctx) => release(ctx, one))
+    } catch (error) {
+      log.error('Something hidden until now could not be shown.', { error, id: one.id })
+    }
   }
 }
 
@@ -1050,8 +1074,8 @@ export async function findColumn(ctx: Context, activityId: number): Promise<Grad
 
 /** Back with its old grades, if it was taken out before. */
 export async function openColumn(ctx: Context, activity: Activity): Promise<Item> {
-  const back = await ctx.db.updateTable('grade_items').set({ deleted_at: null }).where('activity_id', '=', activity.id).where('deleted_at', 'is not', null).executeTakeFirst()
-  if (back.numUpdatedRows > 0n) await totalsChanged(ctx, activity.course_id)
+  const item = await findColumn(ctx, activity.id)
+  if (item?.deleted_at) await restoreItem(ctx, item)
   return itemFor(ctx, activity)
 }
 

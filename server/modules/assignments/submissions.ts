@@ -102,8 +102,9 @@ export const waitingFeedback = (work: Pick<Work, 'held_by' | 'held_points' | 'he
   work.held_by === null && work.held_points === null ? null : work.held_feedback
 
 /** What staff wrote when they returned the work that led to this version. Noodle 1 kept it in the log. */
-export async function returnNote(ctx: Context, version: Pick<Work, 'id' | 'held_feedback'>): Promise<string | null> {
-  if (version.held_feedback) return version.held_feedback
+export async function returnNote(ctx: Context, version: Pick<Work, 'id' | 'held_by' | 'held_points' | 'held_feedback'>): Promise<string | null> {
+  // A mark that waits for its release took the column over. Its feedback is not for the student yet.
+  if (version.held_feedback && waitingFeedback(version) === null) return version.held_feedback
   const event = await ctx.db
     .selectFrom('audit_events')
     .select('data')
@@ -314,6 +315,8 @@ export async function mark(ctx: PersonContext, task: Task, work: Version, points
       return reopenIfFailed(ctx, task, latest)
     }
 
+    // The gradebook checks this only on release, where a wrong mark would stop everybody's.
+    if (points !== null && item.type === 'scale' && !(points >= 1 && Number.isInteger(points))) fieldErrors({ points: 'Choose a word from the scale.' })
     if (points !== null && !(points >= 0 && points <= item.max_points)) fieldErrors({ points: `Enter a mark from 0 to ${item.max_points}.` })
     const before = waitingFeedback(latest)
     const next = {

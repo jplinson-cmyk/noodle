@@ -1,4 +1,6 @@
 import type { inferRouterInputs } from '@trpc/server'
+import { sql } from 'kysely'
+import { expect, vi } from 'vitest'
 import type { Activity } from '../../server/core/activities.ts'
 import * as gradebook from '../../server/core/gradebook.ts'
 import type { gradebookRouter } from '../../server/modules/gradebook/router.ts'
@@ -50,6 +52,21 @@ export async function makeClass() {
     /** Marked by the activity itself. */
     automatic: async (of: { id: number }, points: number, who: User = amina) => gradebook.record(t.ctx, await find(of.id), who.id, points),
     grade: (of: { id: number }, who: User = amina) => t.db.selectFrom('grades').selectAll().where('grade_item_id', '=', of.id).where('user_id', '=', who.id).executeTakeFirst(),
+
+    /** Does something after a call has read the grades of this item, and before it writes them. */
+    async meanwhile<Answer>(of: { id: number }, call: () => Promise<Answer>, change: () => Promise<unknown>): Promise<Answer> {
+      let answer!: Promise<Answer>
+      await t.db.transaction().execute(async (db) => {
+        // hold() waits for this.
+        await db.selectFrom('grade_items').select('id').where('id', '=', of.id).forShare().execute()
+        answer = call()
+        answer.catch(() => {})
+        const waiting = sql`select from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`
+        await vi.waitFor(async () => expect((await waiting.execute(t.db)).rows).toHaveLength(1), 10_000)
+        await change()
+      })
+      return answer
+    },
 
     /* The API */
     as: (user: User) => t.as(user).gradebook,

@@ -9,7 +9,8 @@ beforeEach(async () => {
   exam = await c.item({ title: 'Paper exam' })
 })
 const cell = () => ({ courseId: c.courseId, itemId: exam.id, studentId: c.amina.id })
-const dialog = { points: '', feedback: '', excluded: false, is_hidden: false, hidden_until: null, locked: false }
+const unmarked = { points: '', feedback: '', excluded: false, is_hidden: false, hidden_until: null, locked: false }
+const dialog = { ...unmarked, shown: { points: '', feedback: '' } }
 const row = async (name = 'Amina Zeller') => (await c.table()).students.find((student) => student.name === name)
 
 test('a row for each active student and a column for each item', async () => {
@@ -78,7 +79,7 @@ test('two people in the same cell at the same moment leave one of the two marks'
 
 test('the dialog says who set the mark, and saves mark and feedback', async () => {
   const api = c.as(c.teacher)
-  expect(await api.details(cell())).toMatchObject({ given: null, back: null, form: dialog })
+  expect(await api.details(cell())).toMatchObject({ given: null, back: null, form: unmarked })
   const now = new Date(2026, 11, 1)
   await c.t.at(now)
   await c.mark(exam, 40, c.amina, { feedback: 'First note' })
@@ -113,6 +114,20 @@ test('feedback leaves the activity in charge, and one grade can stay hidden unti
   // The date goes with the tick.
   await c.as(c.teacher).saveDetails({ ...here, ...dialog, points: '65', hidden_until: until })
   expect(await c.grade(quiz)).toMatchObject({ is_hidden: false, hidden_until: null })
+})
+
+test('what nobody touched in the dialog stays as it is by then', async () => {
+  const { item: quiz } = await c.graded('quiz')
+  await c.automatic(quiz, 50)
+  // Another attempt is handed in while the teacher writes.
+  await c.automatic(quiz, 65)
+  const here = { ...cell(), itemId: quiz.id, ...dialog }
+  await c.as(c.teacher).saveDetails({ ...here, shown: { points: '50', feedback: '' }, points: '50', feedback: 'Nice work' })
+  expect(await c.grade(quiz)).toMatchObject({ points: 65, feedback: 'Nice work', overridden: false })
+  await c.as(c.teacher).saveDetails({ ...here, shown: { points: '65', feedback: '' }, points: '70', feedback: '' })
+  expect(await c.grade(quiz)).toMatchObject({ points: 70, feedback: 'Nice work', overridden: true })
+  await c.as(c.teacher).saveDetails({ ...here, shown: { points: '70', feedback: 'Nice work' }, points: '70', feedback: '' })
+  expect(await c.grade(quiz)).toMatchObject({ points: 70, feedback: null })
 })
 
 test('the mark of the activity comes back', async () => {
@@ -213,7 +228,9 @@ test('sorting, searching and the first letters', async () => {
   expect(await names({ first: 'E' })).toEqual(['Eloïse Ångström'])
   // An accent does not make another letter.
   expect(await names({ last: 'A' })).toEqual(['Ben Adams', 'Eloïse Ångström', 'Zoe Adams'])
-  expect(await names({ last: 'D' })).toEqual(['Bo van Dyk'])
+  // Every word after the first counts, so a name of two words is found under both.
+  for (const last of ['V', 'D']) expect(await names({ last })).toEqual(['Bo van Dyk'])
+  expect(await names({ last: 'C' })).toEqual([])
 
   await c.mark(exam, 0, c.ben)
   await c.mark(exam, 90)

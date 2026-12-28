@@ -182,7 +182,8 @@ test('a guest reads the course after the right password, and is in no list', asy
   await visit(' low tide ')
   expect(await t.as(outsider).courses.status({ courseId })).toBeNull()
   expect(await s.enrolmentOf(outsider)).toBeUndefined()
-  for (let count = 0; count < 5; count++) await expect(visit('high tide')).rejects.toMatchObject(wrong({ password: 'That password did not work.' }))
+  // The right one in between gives no more guesses: with the wrong one above these are five.
+  for (let count = 0; count < 4; count++) await expect(visit('high tide')).rejects.toMatchObject(wrong({ password: 'That password did not work.' }))
   await expect(visit('low tide')).rejects.toMatchObject(wrong({ password: expect.stringContaining('Too many tries') }))
 })
 

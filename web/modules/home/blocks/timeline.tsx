@@ -6,7 +6,7 @@ import { type Answer, trpc } from '../../../app/api.ts'
 import { told } from '../../../app/failure.ts'
 import { useClock } from '../../../app/start.ts'
 import { ActivityIcon, Badge, Block, Button, cx, Icon, Load, Menu, MenuChoice, SearchField, TextLink, Time } from '../../../ui/index.ts'
-import { dayAndMonth, longDay } from '../dates.ts'
+import { longDay, shortDay } from '../dates.ts'
 
 type Row = Answer['home']['timeline']['rows'][number]
 
@@ -142,7 +142,7 @@ function Rows({ rows, underDay = false }: { rows: Row[]; underDay?: boolean }) {
           {at && (
             <span className={cx('w-16 shrink-0 text-sm tabular-nums', overdue ? 'text-danger' : 'text-muted')}>
               <Time value={at} only="clock" />
-              {!underDay && <span className="block text-xs">{dayAndMonth(forInput(at, zone).slice(0, 10))}</span>}
+              {!underDay && <span className="block text-xs">{shortDay(forInput(at, zone).slice(0, 10))}</span>}
             </span>
           )}
           <ActivityIcon icon={icon} category={category} size={32} />

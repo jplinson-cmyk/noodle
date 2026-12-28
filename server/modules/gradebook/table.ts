@@ -67,12 +67,12 @@ function heading(tree: gradebook.GradeTree, category: gradebook.GradeCategory) {
 }
 
 const people = async (ctx: PersonContext, course: Course, { search, first, last, group }: Filter) => {
-  // Without its accent.
-  const initial = (word: ReturnType<typeof sql>) => sql<string>`upper(left(normalize(${word}, NFD), 1))`
+  // Without accents. The last name is any word after the first, so "van Dyk" stands under V and D.
+  const name = sql<string>`normalize(trim(users.name), NFD)`
   let query = ctx.db.selectFrom('users').where(await gradebook.studentsWhere(ctx, course, 'users.id', group))
   if (search !== '') query = query.where((eb) => eb.or([contains<'users'>('users.name', search)(eb), contains<'users'>('users.email', search)(eb)]))
-  if (first !== '') query = query.where(sql<SqlBool>`${initial(sql`trim(users.name)`)} = ${first}`)
-  if (last !== '') query = query.where(sql<SqlBool>`${initial(sql`regexp_replace(trim(users.name), '^.* ', '')`)} = ${last}`)
+  if (first !== '') query = query.where(sql<SqlBool>`${name} ilike ${`${first}%`}`)
+  if (last !== '') query = query.where(sql<SqlBool>`${name} ilike ${`% ${last}%`}`)
   return query
 }
 

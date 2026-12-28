@@ -138,6 +138,8 @@ test('a manager restores a deleted course', async () => {
   await expect(t.as(teacher).courses.restore({ courseId })).rejects.toMatchObject({ code: 'NOT_FOUND' })
   await t.as(manager).courses.restore({ courseId })
   expect((await s.read()).deleted_at).toBeNull()
+  // One that is not deleted has nothing to bring back.
+  await expect(t.as(manager).courses.restore({ courseId })).rejects.toMatchObject({ code: 'NOT_FOUND' })
   expect(await s.log()).toEqual(['course.restored'])
 })
 

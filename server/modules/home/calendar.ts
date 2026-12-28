@@ -36,7 +36,7 @@ export async function readCalendarPage(ctx: PersonContext, asked: Asked) {
   const same = { today: today.toString(), hidden, lookahead: chosen.lookahead, courses: courses.map(({ id, title }) => ({ id, title })) }
 
   const between = async (from: Day, to: Day) => byDay(await entries(ctx, startOf(from, zone), endOf(to, zone), asked.courseId, hidden), from, to, zone)
-  const shown = async (view: 'month' | 'week' | 'day', current: Day, from: Day, to: Day, before: Day, after: Day) => ({
+  const shown = async (view: 'month' | 'day', current: Day, from: Day, to: Day, before: Day, after: Day) => ({
     ...same,
     view,
     current: current.toString(),
@@ -49,10 +49,6 @@ export async function readCalendarPage(ctx: PersonContext, asked: Asked) {
   if (asked.view === 'day') {
     const day = readDay(asked.day) ?? today
     return shown('day', day, day, day, day.subtract({ days: 1 }), day.add({ days: 1 }))
-  }
-  if (asked.view === 'week') {
-    const first = startOfWeek(readDay(asked.day) ?? today, firstDay)
-    return shown('week', first, first, first.add({ days: 6 }), first.subtract({ days: 7 }), first.add({ days: 7 }))
   }
   if (asked.view === 'upcoming') {
     const days = Object.groupBy(await upcoming(ctx, asked.courseId, hidden), ({ at }) => dayOf(at, zone).toString()) as Record<string, Entry[]>

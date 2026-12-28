@@ -52,6 +52,9 @@ const feedback = z.string().max(20_000, 'Use at most 20000 characters.')
 /** The dialog about one mark. */
 export const markForm = z.object({ points: typedMark, feedback, excluded: z.boolean(), is_hidden: z.boolean(), hidden_until: moment, locked: z.boolean() })
 
+/** With the mark and the feedback as they were when the dialog opened. */
+export const savedMark = markForm.extend({ shown: markForm.pick({ points: true, feedback: true }) })
+
 /** One line of "Single view". */
 export const cells = z.object({ points: typedMark, feedback, excluded: z.boolean(), hidden: z.boolean(), locked: z.boolean() })
 export type Cells = z.infer<typeof cells>

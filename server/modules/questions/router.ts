@@ -111,8 +111,8 @@ export const questionsRouter = router({
   import: person.input(inCourse.extend(importInput.shape)).mutation(async ({ ctx, input }) => {
     const course = await editable(ctx, input.courseId)
     const into = await bank.category(ctx, course.id, input.category_id)
-    const limits = await ctx.db.selectFrom('courses').select('max_upload_mb').where('id', '=', course.id).executeTakeFirstOrThrow()
-    const { path } = await opened(ctx, input.file as string, { course: limits, only: questionFiles, field: 'file' })
+    // The limit of the site: that of the course is for what students hand in.
+    const { path } = await opened(ctx, input.file as string, { only: questionFiles, field: 'file' })
     const { format, file_categories: fileCategories, match_grades: match, stop_on_error: allOrNothing } = input
     return importQuestions(ctx, course.id, into, { format, text: ofFile(await readFile(onDisk(path))), fileCategories, nearest: match === 'nearest', allOrNothing })
   }),

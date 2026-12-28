@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from 'vitest'
 import { bulkMessage } from '../../server/core/notify.ts'
 import { longestMessage } from '../../shared/messages.ts'
-import { makeScene, queries, refused, type Scene, wrong } from './scene.ts'
+import { makeScene, queries, refused, type Scene, type User, wrong } from './scene.ts'
 
 let s: Scene
 beforeEach(async () => {
@@ -46,16 +46,29 @@ test('two people who start at the same moment share one conversation, and every 
 
 test('the list shows the newest first, with the same number of questions for any length', async () => {
   const { t, ann, ben, course } = s
+  /** Each with a picture, because that asks for a right. */
+  const picture = async (user: User) =>
+    t.db
+      .updateTable('users')
+      .set({ avatar_file_id: (await t.make.file({ attachable_type: 'user', attachable_id: user.id, collection: 'avatar' })).id })
+      .where('id', '=', user.id)
+      .execute()
+  await picture(ben)
   await t.at('2026-03-02 09:00')
   await s.say(ben, ann, 'From Ben')
   await s.open(ann)
   const few = await queries(() => s.list(ann))
   for (const n of [1, 2, 3, 4]) {
     await t.at(`2026-03-02 09:0${n}`)
-    await s.say(await t.make.student(course), ann, `From person ${n}`)
+    const person = await t.make.student(course)
+    await picture(person)
+    await s.say(person, ann, `From person ${n}`)
   }
+  // The first question of a new minute also notes that she is there.
+  await s.list(ann)
   expect(await queries(() => s.list(ann))).toBe(few)
   const list = await s.list(ann)
+  expect(list.filter((chat) => chat.picture).length).toBe(5)
   // One's own notes have no message yet, so they stand last.
   expect(list.map((chat) => chat.last?.text)).toEqual(['From person 4', 'From person 3', 'From person 2', 'From person 1', 'From Ben', undefined])
   expect(list.map((chat) => chat.unread)).toEqual([1, 1, 1, 1, 1, 0])

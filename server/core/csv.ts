@@ -13,16 +13,21 @@ export const cell = (text: string, separator = ','): string => text.replace(star
 export const plain = (text: string, separator = ','): string => text.replace(start(separator, "'"), '')
 
 /** One line of a CSV file, without its end. */
-export const line = (cells: string[]): string => cells.map((text) => (/[",\r\n\t ;]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text)).join(',')
+export const line = (cells: string[], separator = ','): string => cells.map((text) => (/[",\r\n\t ;]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text)).join(separator)
 
-/** Rows of cells. Lines with nothing in them are left out. The separator is found in the first line: comma, semicolon or tab. */
-export function readCsv(text: string): { rows: string[][]; separator: string } {
+/**
+ * Rows of cells. Rows with nothing in them are left out, and numbers says which row of the spreadsheet each one is. The
+ * separator is found in the first line: comma, semicolon or tab.
+ */
+export function readCsv(text: string): { rows: string[][]; numbers: number[]; separator: string } {
   const source = text.replace(/^\ufeff/, '')
   const [first = ''] = source.replace(/"[^"]*"/g, '').split(/[\r\n]/, 1)
   const count = (sign: string) => first.split(sign).length
   const separator = [',', ';', '\t'].reduce((best, sign) => (count(sign) > count(best) ? sign : best))
 
   const rows: string[][] = []
+  const numbers: number[] = []
+  let number = 0
   let row: string[] = []
   let value = ''
   let quoted = false
@@ -32,7 +37,11 @@ export function readCsv(text: string): { rows: string[][]; separator: string } {
   }
   const endRow = () => {
     endCell()
-    if (row.some((one) => one.trim() !== '')) rows.push(row)
+    number++
+    if (row.some((one) => one.trim() !== '')) {
+      rows.push(row)
+      numbers.push(number)
+    }
     row = []
   }
   for (let i = 0; i < source.length; i++) {
@@ -49,5 +58,5 @@ export function readCsv(text: string): { rows: string[][]; separator: string } {
     } else value += sign
   }
   if (value !== '' || row.length > 0) endRow()
-  return { rows, separator }
+  return { rows, numbers, separator }
 }

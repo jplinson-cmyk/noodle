@@ -9,6 +9,7 @@ import { failure } from '../../app/failure.ts'
 import { useFrame } from '../../app/frame.tsx'
 import { NotFound } from '../../app/problem.tsx'
 import { Alert, Button, EmptyState, Load, Loading, PageHeader, Progress, Sortables } from '../../ui/index.ts'
+import CourseStatus from '../courses/status.tsx'
 import { Bulk, Deleted, Dialogs, Kept, nothingPicked, OtherSections, SectionList } from './around-sections.tsx'
 import { CollapseAll, focusMoved, Said } from './controls.tsx'
 import { type CourseContents, forgetShared, type Row, type Section, share, useAct, useCollapse, useDrop } from './outline.ts'
@@ -104,6 +105,7 @@ function CoursePage({ courseId, contents, alone, canEdit, editing }: PageProps) 
       {contents.hasEnded && <Alert className="mb-4">This course has ended. You can still read everything, but not add new work.</Alert>}
       <Kept rows={rows.flatMap((row) => [row, ...inside(row)])} />
       {progress && !alone && <Progress className="mb-4" value={(100 * progress.completed) / progress.tracked} label={`${progress.completed} of ${progress.tracked} done`} />}
+      {contents.isLearner && !alone && <CourseStatus courseId={courseId} />}
 
       {(editing || closable.length > 0) && (
         <div className="mb-2 flex min-h-8 flex-wrap items-center justify-end gap-x-4 gap-y-2">

@@ -171,9 +171,6 @@ test.each(both)('events are added, changed and deleted in the calendar: %s', lon
   await press(visit, 'Save')
   await card.getByText('Coogee Beach').waitFor()
 
-  await page.getByRole('link', { name: 'Week', exact: true }).click()
-  await page.getByRole('link', { name: 'Previous week' }).waitFor()
-  await look(visit, `calendar-week-${window}`)
   await page.getByRole('link', { name: 'Upcoming events', exact: true }).click()
   await card.first().waitFor()
   await look(visit, `calendar-upcoming-${window}`)
@@ -283,18 +280,7 @@ test.each(both)('private files: %s', long, async (window, size, who) => {
   await visit.go('/dashboard')
 })
 
-const pages = [
-  '/',
-  '/dashboard',
-  '/my/courses',
-  '/calendar',
-  '/calendar?view=week',
-  '/calendar?view=day',
-  '/calendar?view=upcoming',
-  '/calendar/export',
-  '/calendar/imported',
-  '/user/files',
-]
+const pages = ['/', '/dashboard', '/my/courses', '/calendar', '/calendar?view=day', '/calendar?view=upcoming', '/calendar/export', '/calendar/imported', '/user/files']
 
 test.each(['student1', 'assistant', 'teacher', 'admin'] as const)('every page opens, also in a small window: %s', long, async (who) => {
   const visit = await program.open(who, { width: 320 })

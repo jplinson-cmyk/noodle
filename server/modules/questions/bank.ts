@@ -59,6 +59,13 @@ export const isInside = (column: string, courseId: number, categoryId: number, s
     union select child.id from question_categories child join inside on child.parent_id = inside.id where ${subcategories}
   ) select id from inside))`
 
+/**
+ * Holds every category of the course until the transaction ends. Whoever changes the tree asks this first:
+ * two changes at once could put categories inside each other, or move questions into one that goes.
+ */
+const holdTree = (ctx: Context, courseId: number) =>
+  ctx.db.selectFrom('question_categories').select(['id', 'parent_id']).where('course_id', '=', courseId).orderBy('id').forUpdate().execute()
+
 type CategoryValues = Omit<CategoryInput, 'info' | 'id_number'> & { info: string | null; id_number: string | null }
 
 const lastPlace = (courseId: number, parentId: number | null) =>
@@ -78,8 +85,7 @@ export async function addCategory(ctx: Context, courseId: number, values: Catego
 export async function saveCategory(ctx: Context, courseId: number, id: number | null, { info, id_number, ...rest }: CategoryInput): Promise<void> {
   const values = { ...rest, info: info || null, id_number: id_number || null }
   await inTransaction(ctx, async (ctx) => {
-    // Two moves at the same moment could each put one category inside the other.
-    const all = await ctx.db.selectFrom('question_categories').select(['id', 'parent_id']).where('course_id', '=', courseId).orderBy('id').forUpdate().execute()
+    const all = await holdTree(ctx, courseId)
     const parentOf = new Map(all.map((one) => [one.id, one.parent_id]))
     if (values.parent_id !== null && !parentOf.has(values.parent_id)) fieldErrors({ parent_id: 'Choose a category.' })
     if (id === null) return void (await addCategory(ctx, courseId, values))
@@ -97,8 +103,9 @@ export async function saveCategory(ctx: Context, courseId: number, id: number | 
 /** One place up (-1) or down (1) among those beside it. */
 export async function moveCategory(ctx: Context, courseId: number, id: number, by: -1 | 1): Promise<void> {
   await inTransaction(ctx, async (ctx) => {
+    await holdTree(ctx, courseId)
     const { parent_id } = await category(ctx, courseId, id)
-    const ids = (await siblings(ctx, courseId, parent_id).select('id').orderBy('position').orderBy('name').orderBy('id').forUpdate().execute()).map((one) => one.id)
+    const ids = (await siblings(ctx, courseId, parent_id).select('id').orderBy('position').orderBy('name').orderBy('id').execute()).map((one) => one.id)
     const from = ids.indexOf(id)
     ids.splice(from, 1)
     ids.splice(Math.max(0, from + by), 0, id)
@@ -112,6 +119,7 @@ export async function moveCategory(ctx: Context, courseId: number, id: number, b
 export async function deleteCategory(ctx: Context, courseId: number, id: number, targetId: number): Promise<void> {
   if (id === targetId) fieldErrors({ target: 'Choose another category.' })
   await inTransaction(ctx, async (ctx) => {
+    await holdTree(ctx, courseId)
     const { parent_id } = await category(ctx, courseId, id)
     await category(ctx, courseId, targetId)
     // Deleted questions, too: they can still stand in a quiz.

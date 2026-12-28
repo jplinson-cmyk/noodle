@@ -197,7 +197,11 @@ test.each(both)('sections and activities of one course go into another: %s', lon
   await press(teacher, 'Next')
   await teacher.page.getByLabel('Include groups and groupings').waitFor()
   await look(teacher, `import-2-${window}`)
-  await press(teacher, 'Next')
+  // Enter and a double click go one step on, not past the last look.
+  await teacher.page.getByLabel('Include groups and groupings').press('Enter')
+  await says(teacher, 'Select none')
+  await press(teacher, 'Previous')
+  await teacher.page.getByRole('button', { name: 'Next', exact: true }).dblclick()
   await press(teacher, 'Select none')
   await press(teacher, 'Next')
   await says(teacher, 'Choose at least one section.')

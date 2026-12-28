@@ -34,11 +34,11 @@ export async function sendEntries(ctx: PersonContext, activityId: number, reply:
 export async function importEntries(ctx: PersonContext, activityId: number, upload: string): Promise<{ added: number; skipped: number }> {
   await openToTeacher(ctx, activityId)
   const { path } = await opened(ctx, upload, { only: ['csv', 'txt'], maxKb: 2048, field: 'csv' })
-  const { rows, separator } = readCsv(ofFile(await readFile(onDisk(path))))
+  const file = readCsv(ofFile(await readFile(onDisk(path))))
 
   return inTransaction(ctx, async (ctx) => {
     const place = await openToTeacher(ctx, activityId, true)
-    const values = readRows(rows, separator, place.glossary.auto_links)
+    const values = readRows(file, place.glossary.auto_links)
     const taken = await takenNames(ctx, activityId)
     const known = new Map((await readCategories(ctx, activityId)).map((one) => [one.name.toLowerCase(), one.id]))
 
@@ -59,7 +59,7 @@ export async function importEntries(ctx: PersonContext, activityId: number, uplo
 const fail = (...problems: string[]) => fieldErrors({ csv: problems.join('\n') })
 
 /** The entries in the file, or what is wrong with it. */
-function readRows([head = [], ...rows]: string[][], separator: string, autoLinks: boolean): EntryRow[] {
+function readRows({ rows: [head = [], ...rows], numbers, separator }: ReturnType<typeof readCsv>, autoLinks: boolean): EntryRow[] {
   if (rows.length === 0 || rows.length > mostRows) fail(`The file needs column names in the first row and between 1 and ${mostRows} entries under them.`)
   const names = head.map((name) => plain(name, separator).trim().toLowerCase())
   if (!names.includes('concept') || !names.includes('definition')) fail('The first row must name the columns "concept" and "definition".')
@@ -78,8 +78,7 @@ function readRows([head = [], ...rows]: string[][], separator: string, autoLinks
       is_whole_word: isYes('whole words', true),
     })
     if (read.success) return read.data
-    // shortcut: readCsv() leaves empty lines out, so they do not count here; use its line numbers once it gives them.
-    problems.push(`Row ${index + 2}: ${read.error.issues[0]?.message}`)
+    problems.push(`Row ${numbers[index + 1]}: ${read.error.issues[0]?.message}`)
     return []
   })
   if (problems.length > 0) fail(...problems.slice(0, 10), ...(problems.length > 10 ? [`And ${problems.length - 10} more rows.`] : []))

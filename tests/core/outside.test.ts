@@ -143,6 +143,9 @@ describe('a table as a file', () => {
     ])
     expect(cell("'=1")).toBe("''=1")
     expect(line(['a b', 'c'])).toBe('"a b",c')
+    sendTable(to, 'csv', 'Grades', ['Name', 'Grade'], [['Ann; =1+1', 5]], '\t')
+    expect(seen.headers).toMatchObject({ 'Content-Type': 'text/plain; charset=utf-8', 'Content-Disposition': "attachment; filename*=UTF-8''grades.txt" })
+    expect(seen.body).toBe('\ufeffName\tGrade\n"Ann;\' =1+1"\t5\n')
   })
 
   it('opens in Excel', () => {
@@ -189,6 +192,8 @@ it('packs files into a ZIP with safe names', async () => {
 it('reads CSV files of any program', () => {
   expect(readCsv('\ufeffname;email\r\n"Ann; B";a@noodle.test\r\n;\r\n"two\nlines";x')).toEqual({
     separator: ';',
+    // As a spreadsheet counts them: the empty row 3 is left out.
+    numbers: [1, 2, 4],
     rows: [
       ['name', 'email'],
       ['Ann; B', 'a@noodle.test'],

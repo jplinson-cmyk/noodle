@@ -4,7 +4,7 @@ import { oneOf, visibleToStudents } from './standing.ts'
 
 /** What people may already know about their marks: nothing here gives away a mark that is still hidden. */
 export type ReleasedMarks = {
-  /** The mark as a percentage of the maximum. Null without a released mark. */
+  /** The mark as a percentage, from the lowest to the highest one possible. Null without a released mark. */
   percent(gradeItemId: number, userId: number): number | null
   /** Null without a released mark, and always when the item has no pass mark. */
   passed(activityId: number, userId: number): boolean | null
@@ -48,7 +48,7 @@ export async function releasedMarks(ctx: Context, courseIds: number[], userIds: 
     percent(gradeItemId, userId) {
       const points = mark(gradeItemId, userId)?.points ?? null
       const item = byItem.get(gradeItemId)
-      return points === null || !item ? null : (100 * points) / item.max_points
+      return points === null || !item ? null : (100 * (points - item.min_points)) / (item.max_points - item.min_points)
     },
     passed(activityId, userId) {
       const item = byActivity.get(activityId)

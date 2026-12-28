@@ -1,5 +1,6 @@
 import { beforeEach, expect, test } from 'vitest'
 import { settings } from '../../server/core/settings.ts'
+import { homeRouter } from '../../server/modules/home/router.ts'
 import { activityVisited, courseVisited } from '../../server/modules/home/visits.ts'
 import { type Kit, makeKit, type Row } from '../kit/index.ts'
 
@@ -13,6 +14,13 @@ const layout = async (user: Row<'users'>) => {
   return { main: main.map((block) => block.type), side: side.map((block) => block.type), available: available.map((block) => block.key) }
 }
 const notFound = { code: 'NOT_FOUND' }
+
+test('all but the front page asks who you are first', async () => {
+  for (const name of Object.keys(homeRouter._def.procedures).filter((one) => one !== 'front')) {
+    const call = (t.as(null).home as unknown as Record<string, (input: object) => Promise<unknown>>)[name]
+    await expect(call?.({}), name).rejects.toMatchObject({ code: 'UNAUTHORIZED' })
+  }
+})
 
 test('blocks are added, moved, removed and put back', async () => {
   const [me, other] = [await t.make.user(), await t.make.user()]
@@ -34,6 +42,10 @@ test('blocks are added, moved, removed and put back', async () => {
   expect((await layout(me)).available).toEqual(expect.arrayContaining(['recent', 'text']))
 
   await expect(home.addBlock({ type: 'badges' })).rejects.toThrow('on your Dashboard already')
+  // A new one goes to the end, however many others are gone.
+  for (const key of ['calendar', 'timeline', 'upcoming']) await home.removeBlock({ key })
+  await home.addBlock({ type: 'files' })
+  expect((await layout(me)).main).toEqual(['courses', 'text', 'text', 'badges', 'files'])
   await expect(home.addBlock({ type: 'none' })).rejects.toThrow()
   await expect(home.removeBlock({ key: 'recent' })).rejects.toMatchObject(notFound)
   expect(await layout(other)).toEqual(start)

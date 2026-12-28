@@ -16,7 +16,7 @@ export default function RoleStrip({ courseId }: { courseId: number }) {
     return (
       <Alert tone="warning" className="mb-4">
         Viewing as {rolesToTry[trying]}.{' '}
-        <button type="button" disabled={back.isPending} onClick={() => back.mutate({ courseId, role: null })} className="ms-2 rounded-sm font-semibold underline">
+        <button type="button" disabled={back.isPending} onClick={() => back.mutate({ courseId, role: null })} className="rounded-sm font-semibold underline">
           Return to my normal role
         </button>
       </Alert>

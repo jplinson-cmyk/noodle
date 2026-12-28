@@ -23,10 +23,12 @@ const groupIn = (request: FastifyRequest): number | null => {
   return /^\d{1,15}$/.test(group) ? Number(group) : missing()
 }
 
+const leftIn = (request: FastifyRequest): boolean => askedFor(request, 'left') === '1'
+
 async function downloadWorksheet(ctx: PersonContext, request: FastifyRequest, reply: FastifyReply) {
   const task = await findStaffTask(ctx, numberIn(request))
   if (!task.assignment.offline_worksheet) missing()
-  const rows = await rosterOf(ctx, task, { groupId: groupIn(request) })
+  const rows = await rosterOf(ctx, task, { groupId: groupIn(request), left: leftIn(request) })
   await startDownload(ctx, 'worksheet.downloaded', { subject: ['activity', task.activity.id], courseId: task.course.id })
   return sendWorksheet(ctx, reply, task, rows.values())
 }
@@ -40,7 +42,7 @@ async function downloadWork(ctx: PersonContext, request: FastifyRequest, reply: 
   const feedback = askedFor(request, 'feedback') === '1'
   const only = askedFor(request, 'only')?.split(',')
   // The roster holds only students this person may see, and no names while they are hidden.
-  const roster = await rosterOf(ctx, task, { groupId: groupIn(request), left: askedFor(request, 'left') === '1' })
+  const roster = await rosterOf(ctx, task, { groupId: groupIn(request), left: leftIn(request) })
   const rows = [...roster.values()].filter((row) => (!only || only.includes(row.key)) && (feedback || row.sent !== null))
   if (rows.length === 0) missing()
 

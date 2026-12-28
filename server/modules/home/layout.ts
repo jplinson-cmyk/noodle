@@ -1,4 +1,4 @@
-import type { Insertable, Selectable } from 'kysely'
+import { type Insertable, type Selectable, sql } from 'kysely'
 import { type TextBlock, textBlock } from '../../../shared/home.ts'
 import { type Context, inTransaction, type PersonContext } from '../../core/context.ts'
 import { found, missing, refuse } from '../../core/errors.ts'
@@ -73,7 +73,9 @@ const find = <Block extends Placed>(blocks: Block[], key: string): Block => foun
 export async function addBlock(ctx: PersonContext, type: string): Promise<void> {
   await change(ctx, async (ctx, blocks) => {
     if (!available(blocks).some((block) => block.key === type)) refuse('This block is on your Dashboard already.')
-    await ctx.db.insertInto('dashboard_blocks').values({ user_id: ctx.user.id, type, region: 'main', position: blocks.length }).execute()
+    // Counting is not enough: what was removed left a gap.
+    const last = sql<number>`(select coalesce(max(position), 0) + 1 from dashboard_blocks where user_id = ${ctx.user.id})`
+    await ctx.db.insertInto('dashboard_blocks').values({ user_id: ctx.user.id, type, region: 'main', position: last }).execute()
   })
 }
 

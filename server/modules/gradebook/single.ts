@@ -94,10 +94,10 @@ const isSame = (one: Cells, other: Cells) => (Object.keys(one) as (keyof Cells)[
 export async function saveSingle(ctx: PersonContext, side: Side, rows: Typed[]): Promise<number> {
   const course = await markedCourse(ctx, side.courseId)
   const lines = new Map(((await linesOf(ctx, course, side)) ?? missing()).map((line) => [line.id, line]))
-  // A line that is not there any more, or was locked meanwhile, is left alone.
+  // A line that is not there any more is left alone.
   const changes = rows.flatMap(({ id, shown, typed }) => {
     const line = lines.get(id)
-    return line && isOpen(ctx, line) && !isSame(typed, shown) ? [{ ...line, shown, typed }] : []
+    return line && line.student.id !== ctx.user.id && !isSame(typed, shown) ? [{ ...line, shown, typed }] : []
   })
 
   return inTransaction(ctx, async (ctx) => {
@@ -109,7 +109,8 @@ export async function saveSingle(ctx: PersonContext, side: Side, rows: Typed[]):
     for (const { id, item, student, shown, typed } of changes) {
       // Locked until the end, so nobody gets in between.
       const now = await gradebook.row(ctx, item.id, student.id)
-      if (!isSame(cellsOf(now), shown)) errors[`${id}.points`] = `Somebody else changed this grade to ${await nowIs(ctx, item, now.points)}. Save again to use yours.`
+      if (gradebook.isLocked(item)) errors[`${id}.points`] = 'This item is locked now, so your change was not saved.'
+      else if (!isSame(cellsOf(now), shown)) errors[`${id}.points`] = `Somebody else changed this grade to ${await nowIs(ctx, item, now.points)}. Save again to use yours.`
       else if (takesPoints(item) && readMark(item, typed.points) === undefined) errors[`${id}.points`] = markMessage(item)
     }
     if (Object.keys(errors).length > 0) fieldErrors(errors)
@@ -123,27 +124,31 @@ export async function saveSingle(ctx: PersonContext, side: Side, rows: Typed[]):
 export async function fill(ctx: PersonContext, side: Side, { bulk, bulk_points }: { bulk: 'empty' | 'all'; bulk_points: string }): Promise<number> {
   const course = await markedCourse(ctx, side.courseId)
   const all = (await linesOf(ctx, course, side)) ?? missing()
+  const takesValue = (grade: gradebook.Grade | null) => !grade?.locked && (bulk === 'all' || (grade?.points ?? null) === null)
   // One number cannot stand for a word in the scales of different items.
   const lines = all.filter(
     (line) =>
       (side.item === null ? line.item.type === 'value' : takesPoints(line.item)) &&
       isOpen(ctx, line) &&
-      !line.grade?.locked &&
-      (bulk === 'all' || (line.grade?.points ?? null) === null),
+      takesValue(line.grade),
   )
   const items = [...new Map(lines.map(({ item }) => [item.id, item])).values()]
   const wrong = items.filter((item) => readMark(item, bulk_points) == null)
   if (wrong.length > 0) fieldErrors({ bulk_points: wrong.map((item) => `${gradebook.itemTitle(item)}: ${markMessage(item)}`).join('\n') })
 
-  await inTransaction(ctx, async (ctx) => {
+  return inTransaction(ctx, async (ctx) => {
     await gradebook.hold(
       ctx,
       items.map((item) => item.id),
     )
-    for (const { item, student, grade } of lines) {
-      const source = (grade?.points ?? null) === null ? 'bulk' : 'gradebook'
-      await gradebook.record(ctx, item, student.id, readMark(item, bulk_points) as number, { markerId: ctx.user.id, source })
+    let filled = 0
+    for (const { item, student } of lines) {
+      // Somebody may have marked or locked it since the lines were read.
+      const now = await gradebook.row(ctx, item.id, student.id)
+      if (!takesValue(now)) continue
+      await gradebook.record(ctx, item, student.id, readMark(item, bulk_points) as number, { markerId: ctx.user.id, source: now.points === null ? 'bulk' : 'gradebook' })
+      filled++
     }
+    return filled
   })
-  return lines.length
 }

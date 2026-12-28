@@ -92,10 +92,20 @@ test('a column of another course is a 404, and nobody imports their own grades',
   await expect(upload(text, { by: g.student })).rejects.toMatchObject(problem(/you cannot mark your own work/))
 })
 
-test('words of a scale are grades, and a formula comes back as the text it was', async () => {
+test('words of a scale and their places are grades, and a formula comes back as the text it was', async () => {
   const scale = await g.make.scale({ words: ['Not yet', 'Good'] })
   const item = await gradebook.addManualItem(asTeacher(), g.course.id, { title: 'Essay', type: 'scale', scale_id: scale.id })
   expect(await upload(`email,Essay,Essay feedback\namina@example.test,good,"'=1+1"\n`)).toEqual({ saved: 1, locked: 0, overridden: 0 })
   expect(await g.grade(item)).toMatchObject({ points: 2, feedback: '=1+1' })
-  await expect(upload('email,Essay\namina@example.test,2\n')).rejects.toMatchObject(problem(/"2" is not a grade for Essay/))
+  expect(await upload('email,Essay\namina@example.test,1\n')).toMatchObject({ saved: 1 })
+  expect(await g.grade(item)).toMatchObject({ points: 1 })
+  for (const place of ['0', '3', '1.5']) await expect(upload(`email,Essay\namina@example.test,${place}\n`)).rejects.toMatchObject(problem(`Row 2: "${place}" is not a grade for Essay.`))
+})
+
+test('marks below zero come in where the item has them, and a problem names the row of the spreadsheet', async () => {
+  const item = await gradebook.addManualItem(asTeacher(), g.course.id, { title: 'Penalty', min_points: -10, max_points: 10 })
+  expect(await upload('email,Penalty\namina@example.test,"-2,5"\n')).toMatchObject({ saved: 1 })
+  expect(await g.grade(item)).toMatchObject({ points: -2.5 })
+  await expect(upload('email,Penalty\n\n,\namina@example.test,-11\n')).rejects.toMatchObject(problem('Row 4: "-11" is not a grade for Penalty.'))
+  await expect(upload('email,Paper exam\namina@example.test,-1\n')).rejects.toMatchObject(problem('Row 2: "-1" is not a grade for Paper exam.'))
 })

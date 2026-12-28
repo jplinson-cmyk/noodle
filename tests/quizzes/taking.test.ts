@@ -360,6 +360,19 @@ describe('the review', () => {
     await expect(mark(other.id, '1')).rejects.toMatchObject({ code: 'NOT_FOUND' })
   })
 
+  test('staff who mark the same answer there do not overwrite each other unseen', async () => {
+    const id = await s.finished(await s.quiz())
+    const { id: answerId } = await s.answer(id, 'single_choice')
+    const seen = { points: '1', comment: '' }
+    await s.t.as(await s.t.make.teacher(s.course)).quizzes.mark({ id, answerId, points: '0.5', comment: 'Half.', was: seen })
+    // They only add a comment, and the mark they send along is the old one.
+    const save = (was: typeof seen | null) => s.t.as(s.teacher).quizzes.mark({ id, answerId, points: '1', comment: 'Good.', was })
+    await expect(save(seen)).rejects.toMatchObject({ cause: { fields: { points: expect.stringContaining('Someone else marked this') } } })
+    expect(await s.answer(id, 'single_choice')).toMatchObject({ points: 0.5, feedback: 'Half.' })
+    await save(null)
+    expect(await s.answer(id, 'single_choice')).toMatchObject({ points: 1, feedback: 'Good.' })
+  })
+
   test('an attempt that does not count has no grade and takes no marks', async () => {
     const id = await s.start(await s.quiz({ time_limit_minutes: 10, time_expiry_action: 'abandon' }))
     await s.save(id, 'single_choice', right.single_choice)

@@ -60,12 +60,12 @@ export async function sendEntries(ctx: PersonContext, activityId: number, reply:
 export async function importEntries(ctx: PersonContext, activityId: number, upload: string, group: number | null): Promise<number> {
   await openToStaff(ctx, activityId)
   const { path } = await opened(ctx, upload, { only: ['csv', 'txt'], maxKb: 2048, field: 'csv' })
-  const { rows, separator } = readCsv(ofFile(await readFile(onDisk(path))))
+  const file = readCsv(ofFile(await readFile(onDisk(path))))
 
   return inTransaction(ctx, async (ctx) => {
     const place = await openToStaff(ctx, activityId, true)
     const group_id = await groupFor(ctx, place, null, group)
-    const entries = readRows(place.fields, rows, separator)
+    const entries = readRows(place.fields, file)
     const now = new Date()
     const records = await ctx.db
       .insertInto('records')
@@ -85,7 +85,7 @@ type Answers = Omit<NewAnswer, 'record_id'>[]
 const fail = (...problems: string[]) => fieldErrors({ csv: problems.join('\n') })
 
 /** The answers of each row, or what is wrong with the file. */
-function readRows(fields: RecordField[], [head = [], ...rows]: string[][], separator: string): Answers[] {
+function readRows(fields: RecordField[], { rows: [head = [], ...rows], numbers, separator }: ReturnType<typeof readCsv>): Answers[] {
   const names = head.map((name) => plain(name, separator).trim().toLowerCase())
   const columns: { at: number; field: RecordField }[] = []
   for (const field of fields) {
@@ -104,8 +104,7 @@ function readRows(fields: RecordField[], [head = [], ...rows]: string[][], separ
     for (const { at, field } of columns) {
       const read = readAnswer(field, fromCell(field, plain(row[at] ?? '', separator)))
       if ('problem' in read) {
-        // shortcut: readCsv() leaves empty lines out, so they do not count here; use its line numbers once it gives them.
-        problems.push(`Row ${index + 2}: ${read.problem}`)
+        problems.push(`Row ${numbers[index + 1]}: ${read.problem}`)
         break
       }
       if (read.value !== null) answers.push({ record_field_id: field.id, value: read.value })

@@ -3,7 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { type Answer, trpc } from '../../app/api.ts'
 import { useCurrentPerson, useSite } from '../../app/start.ts'
-import { Button, Card, cx, EmptyState, Heading, Input, Load, Markdown, PageHeader, Pagination, TextLink, useList } from '../../ui/index.ts'
+import { Button, Card, EmptyState, Heading, Input, Load, Markdown, PageHeader, Pagination, TextLink, useList } from '../../ui/index.ts'
 
 type Front = NonNullable<Answer['home']['front']>
 
@@ -124,7 +124,7 @@ function Courses({ courses }: { courses: Front['courses'] }) {
         <>
           <ul className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
             {courses.rows.map(({ id, title, category, summary }) => (
-              <li key={id} className={cx('card relative flex flex-col overflow-hidden rounded-md border border-line bg-surface hover:border-accent-content')}>
+              <li key={id} className="card relative flex flex-col overflow-hidden rounded-md border border-line bg-surface hover:border-accent-content">
                 <span
                   aria-hidden="true"
                   className="h-28"

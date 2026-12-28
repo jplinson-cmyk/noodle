@@ -212,16 +212,18 @@ function Rest({ source, courseId, to, onBack, onStart }: Going & { source: Answe
     value: form.values[name].includes(id),
     onChange: (on: boolean) => form.set(name, on ? [...form.values[name], id] : form.values[name].filter((one) => one !== id)),
   })
-  const next = () => {
+  const next = async (): Promise<false> => {
     const isEmpty = step === 3 && sectionIds.length === 0
     setAsks(isEmpty)
     if (!isEmpty) setStep(step + 1)
+    return false
   }
 
   return (
     <>
       <Steps step={step} />
-      <Form form={form} className="">
+      {/* Enter goes on like the button, and only the last step sends anything. */}
+      <Form form={step === 4 ? form : { ...form, submit: next }} className="">
         {step === 2 && (
           <div className="space-y-3">
             {options.map((name) => (
@@ -302,13 +304,8 @@ function Rest({ source, courseId, to, onBack, onStart }: Going & { source: Answe
             <Button disabled={form.busy} onClick={() => (step === 2 ? onBack() : setStep(step - 1))}>
               Previous
             </Button>
-            {step === 4 ? (
-              <Submit>Perform import</Submit>
-            ) : (
-              <Button variant="primary" onClick={next}>
-                Next
-              </Button>
-            )}
+            {/* The second click of a double click on Next would go past a step, or start the import. */}
+            <Submit onClick={(event) => event.detail > 1 && event.preventDefault()}>{step === 4 ? 'Perform import' : 'Next'}</Submit>
             <Button to={`/courses/${courseId}`}>Cancel</Button>
           </div>
         </StickyFooter>

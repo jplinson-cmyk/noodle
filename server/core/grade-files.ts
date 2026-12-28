@@ -52,19 +52,19 @@ export async function gradesTable(ctx: Context, course: Course, options: ExportO
 /** shortcut: the import runs inside the request, so give it to a job before raising this. */
 const mostRows = 1000
 
-/** The first line of the file, and the lines under it. */
-export type GradeFile = { head: string[]; rows: string[][] }
+/** The first row of the file, and the rows under it with their numbers. */
+export type GradeFile = { head: string[]; rows: string[][]; numbers: number[] }
 
 const fail = (problems: string[]): never => fieldErrors({ file: problems.join('\n') })
 
 /** One row for each student, with their email address. */
 export function readGradeFile(bytes: Uint8Array): GradeFile {
-  const { rows, separator } = readCsv(ofFile(bytes))
+  const { rows, numbers, separator } = readCsv(ofFile(bytes))
   // The quote that the export puts in front of a possible formula goes away again.
   const [head, ...others] = rows.map((row) => row.map((cell) => plain(cell, separator).trim()))
   if (!head || others.length === 0) return fail(['The file needs column names in the first row and at least one student under them.'])
   if (others.length > mostRows) return fail([`Import at most ${mostRows} rows at a time.`])
-  return { head, rows: others }
+  return { head, rows: others, numbers: numbers.slice(1) }
 }
 
 /** What each column most likely holds, by its name: "email", "item-1", "feedback-1" or nothing. It understands the names in our own export. */
@@ -91,7 +91,7 @@ export type Imported = { saved: number; locked: number; overridden: number }
  * @param map what each column holds, as guessColumns() gives it, or "new" for a new grade item with the name of the column
  * @param replace also change grades that were typed in the gradebook over the activity's own
  */
-export async function importGrades(ctx: Context, course: Course, { head, rows }: GradeFile, map: string[], replace = false): Promise<Imported> {
+export async function importGrades(ctx: Context, course: Course, { head, rows, numbers }: GradeFile, map: string[], replace = false): Promise<Imported> {
   // One transaction, so a problem in a row also takes back the new grade items.
   return inTransaction(ctx, async (ctx) => {
     const email = map.indexOf('email')
@@ -140,7 +140,7 @@ export async function importGrades(ctx: Context, course: Course, { head, rows }:
         }
       }
       if (problem !== null || !student) {
-        problems.push(`Row ${index + 2}: ${problem}.`)
+        problems.push(`Row ${numbers[index]}: ${problem}.`)
         continue
       }
 
@@ -173,12 +173,13 @@ function newItem(ctx: Context, courseId: number, name: string, number: number): 
   return gradebook.addManualItem(ctx, courseId, { title: title.slice(0, 200).toWellFormed() || `Column ${number}`, max_points: Number(max ?? 0) || 100 })
 }
 
-/** A number, with a dot or a comma, or a word of the item's scale. Null when it is neither. */
+/** A number, with a dot or a comma, or a word of the item's scale or its place from 1. Null when it is none of them. */
 function pointsOf(item: gradebook.Item, value: string): number | null {
   if (item.type === 'scale') {
-    const place = (item.words ?? []).findIndex((word) => word.toLowerCase() === value.toLowerCase())
-    return place === -1 ? null : place + 1
+    const words = item.words ?? []
+    const place = words.findIndex((word) => word.toLowerCase() === value.toLowerCase()) + 1 || (/^\d{1,4}$/.test(value) ? Number(value) : 0)
+    return place >= 1 && place <= words.length ? place : null
   }
-  const number = /^\d+(?:[.,]\d+)?$/.test(value) ? round(Number(value.replace(',', '.')), 2) : null
-  return takesPoints(item) && number !== null && number <= item.max_points ? number : null
+  const number = /^-?\d+(?:[.,]\d+)?$/.test(value) ? round(Number(value.replace(',', '.')), 2) : null
+  return takesPoints(item) && number !== null && number >= item.min_points && number <= item.max_points ? number : null
 }

@@ -54,7 +54,10 @@ function Reset({ courseId, code, title, students, types, parts }: { courseId: nu
   const form = useForm(resetForm, trpc.courses.checkReset.mutationOptions(), {
     values: nothing,
     input: (values) => ({ courseId, ...values }),
-    done: () => setAsking(true),
+    done: () => {
+      setResult(null)
+      setAsking(true)
+    },
   })
   const { values } = form
   const count = (one: string, many: string) => `${students} ${students === 1 ? one : many}`
@@ -66,6 +69,20 @@ function Reset({ courseId, code, title, students, types, parts }: { courseId: nu
     ...(values.roles.includes('student') ? [`unenrol ${count('student', 'students')}`] : []),
     ...(values.roles.includes('assistant') ? ['unenrol the assistants'] : []),
   ]
+
+  const others = [...Map.groupBy(parts, (part) => known[part.value]?.section ?? 'Other')].map(([section, parts]) => (
+    <FormSection key={section} title={section}>
+      {parts.map(({ value, label }) => (
+        <Checkbox
+          key={value}
+          label={known[value]?.label ?? label}
+          description={known[value]?.description}
+          value={values.parts.includes(value)}
+          onChange={(on) => form.set('parts', on ? [...values.parts, value] : values.parts.filter((one) => one !== value))}
+        />
+      ))}
+    </FormSection>
+  ))
 
   return (
     <>
@@ -80,6 +97,7 @@ function Reset({ courseId, code, title, students, types, parts }: { courseId: nu
           <p className="text-sm text-muted">Leave a date empty to keep it. The dates of activities do not move.</p>
           <Checkbox label="Delete course events" {...form.field('events')} />
         </FormSection>
+        {others.filter((one) => one.key === 'Completion')}
         <FormSection title="Enrolments">
           <CheckboxGroup
             label="Unenrol users"
@@ -87,19 +105,7 @@ function Reset({ courseId, code, title, students, types, parts }: { courseId: nu
             {...form.field('roles')}
           />
         </FormSection>
-        {[...Map.groupBy(parts, (part) => known[part.value]?.section ?? 'Other')].map(([section, parts]) => (
-          <FormSection key={section} title={section}>
-            {parts.map(({ value, label }) => (
-              <Checkbox
-                key={value}
-                label={known[value]?.label ?? label}
-                description={known[value]?.description}
-                value={values.parts.includes(value)}
-                onChange={(on) => form.set('parts', on ? [...values.parts, value] : values.parts.filter((one) => one !== value))}
-              />
-            ))}
-          </FormSection>
-        ))}
+        {others.filter((one) => one.key !== 'Completion')}
         {types.length > 0 && (
           <FormSection title="Activities">
             <CheckboxGroup label="Delete people's work in" options={types} {...form.field('types')} />

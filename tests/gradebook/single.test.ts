@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from 'vitest'
+import * as gradebook from '../../server/core/gradebook.ts'
 import type { Cells } from '../../shared/gradebook.ts'
 import { type Class, empty, makeClass, queries, refused, type User, wrong } from './class.ts'
 
@@ -55,6 +56,28 @@ test('does not overwrite what somebody else just saved', async () => {
   // At the same moment: one of the two is told.
   const answers = await Promise.allSettled(['60', '70'].map((points) => save({ item: exam }, id, { points }, { points: '50' })))
   expect(answers.map((answer) => answer.status).sort()).toEqual(['fulfilled', 'rejected'])
+})
+
+test('a change that comes after the item was locked is not lost without a word', async () => {
+  await c.as(c.teacher).lock({ courseId: c.courseId, key: `item-${exam.id}`, on: true })
+  const { id } = c.amina
+  expect(await wrong(save({ item: exam }, id, { points: '50' }))).toEqual({ [`${id}.points`]: 'This item is locked now, so your change was not saved.' })
+  expect((await c.grade(exam))?.points ?? null).toBeNull()
+})
+
+test('filling leaves alone what somebody marked or locked at that moment, and does not count it', async () => {
+  const cher = await c.t.make.student(c.course, { name: 'Cher' })
+  const lock = async () => gradebook.flag(await c.t.ctxOf(c.teacher), await c.find(exam.id), c.amina.id, { locked: true })
+  const filled = await c.meanwhile(
+    exam,
+    () => fill({ item: exam }, 'empty', '10'),
+    async () => {
+      await lock()
+      await c.automatic(exam, 90, c.ben)
+    },
+  )
+  expect(filled).toBe(1)
+  expect([(await c.grade(exam))?.points, (await c.grade(exam, c.ben))?.points, (await c.grade(exam, cher))?.points]).toEqual([null, 90, 10])
 })
 
 test('hides, locks and fills the grades of one student', async () => {

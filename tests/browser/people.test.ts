@@ -227,6 +227,7 @@ test.each(both)('trying out a role: %s', long, async (name, window) => {
   await button(visit, /menu/i).last().click()
   await page.getByRole('menuitem', { name: 'Switch role to...' }).click()
   await at(visit, /switch-role$/)
+  await button(visit, 'Switch to Student').waitFor()
   await look(visit, `roles-${name}`)
   await button(visit, 'Switch to Student').click()
   await at(visit, /^\/courses\/\d+$/)

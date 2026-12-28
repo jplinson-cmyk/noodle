@@ -12,6 +12,8 @@ export const monthName = format({ month: 'long' })
 export const monthAndYear = format({ month: 'long', year: 'numeric' })
 /** "4 February" */
 export const dayAndMonth = format({ day: 'numeric', month: 'long' })
+/** "4 Feb" */
+export const shortDay = format({ day: 'numeric', month: 'short' })
 /** "4 February 2026" */
 export const wholeDate = format({ day: 'numeric', month: 'long', year: 'numeric' })
 /** "Wednesday, 4 February 2026" */

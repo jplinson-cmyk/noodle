@@ -87,7 +87,15 @@ export async function changeCourse(ctx: Context, id: number, values: CourseValue
 /** Goes from every list. A site manager can bring it back. */
 export async function removeCourse(ctx: Context, course: Pick<Course, 'id' | 'title'>): Promise<void> {
   await inTransaction(ctx, async (ctx) => {
-    await ctx.db.updateTable('courses').set({ deleted_at: new Date(), updated_at: new Date() }).where('id', '=', course.id).execute()
+    found(
+      await ctx.db
+        .updateTable('courses')
+        .set({ deleted_at: new Date(), updated_at: new Date() })
+        .where('id', '=', course.id)
+        .where('deleted_at', 'is', null)
+        .returning('id')
+        .executeTakeFirst(),
+    )
     ctx.memo.clear()
     await audit(ctx, 'course.deleted', { subject: ['course', course.id], courseId: course.id, data: { title: course.title } })
   })
@@ -95,7 +103,15 @@ export async function removeCourse(ctx: Context, course: Pick<Course, 'id' | 'ti
 
 export async function restoreCourse(ctx: Context, course: Pick<Course, 'id' | 'title'>): Promise<void> {
   await inTransaction(ctx, async (ctx) => {
-    await ctx.db.updateTable('courses').set({ deleted_at: null, updated_at: new Date() }).where('id', '=', course.id).execute()
+    found(
+      await ctx.db
+        .updateTable('courses')
+        .set({ deleted_at: null, updated_at: new Date() })
+        .where('id', '=', course.id)
+        .where('deleted_at', 'is not', null)
+        .returning('id')
+        .executeTakeFirst(),
+    )
     ctx.memo.clear()
     await audit(ctx, 'course.restored', { subject: ['course', course.id], courseId: course.id, data: { title: course.title } })
     // Its category can have been hidden or shown while it was away.

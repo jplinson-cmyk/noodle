@@ -1,4 +1,4 @@
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import * as gradebook from '../../server/core/gradebook.ts'
 import { type Grades, makeGrades, quizScores } from './scene.ts'
 
@@ -127,6 +127,18 @@ test('"hidden until" releases on time and tells students', async () => {
   await g.t.jobs.run('grades-release-due')
   expect(await g.find(item.id)).toMatchObject({ is_visible: true, hidden_until: null })
   expect(await g.told()).toEqual([g.student.id])
+})
+
+test('one item that cannot be released does not keep the others hidden', async () => {
+  const [broken, item] = [await g.item({ is_visible: false, hidden_until: gone(1) }), await g.item({ is_visible: false, hidden_until: gone(1) })]
+  // Its scale is gone, so saving it is refused.
+  await g.change('grade_items', broken.id, { type: 'scale', scale_id: null })
+  await g.t.at(gone(2))
+  const said = vi.spyOn(console, 'error').mockImplementation(() => {})
+  await gradebook.releaseDue(g.as(null))
+  expect(said).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('could not be shown'))
+  said.mockRestore()
+  expect([(await g.find(broken.id)).is_visible, (await g.find(item.id)).is_visible]).toEqual([false, true])
 })
 
 test('categories move, nest and give back what is inside', async () => {

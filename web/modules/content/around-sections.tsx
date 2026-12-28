@@ -15,17 +15,17 @@ type Tools = Answer['content']['tools']
 
 /** The hook sectionList: a module draws the sections of a course in its own way, where the page only lists them. It decides by itself, and else shows its children. */
 type SectionListScreen = () => Promise<{ default: ComponentType<{ courseId: number; sections: Section[]; children: ReactNode }> }>
-const sectionList = modules.map((module) => (module.places as { sectionList?: SectionListScreen } | undefined)?.sectionList).find(Boolean)
+const sectionLists = modules.flatMap((module) => (module.places as { sectionList?: SectionListScreen } | undefined)?.sectionList ?? [])
 
-export function SectionList({ children, ...rest }: { courseId: number; sections: Section[]; children: ReactNode }) {
-  if (!sectionList) return children
-  const Own = lazily(sectionList)
-  return (
-    <Suspense fallback={<Loading />}>
-      <Own {...rest}>{children}</Own>
-    </Suspense>
-  )
-}
+export const SectionList = ({ children, ...rest }: { courseId: number; sections: Section[]; children: ReactNode }): ReactNode =>
+  sectionLists.reduceRight<ReactNode>((list, load) => {
+    const Own = lazily(load)
+    return (
+      <Suspense fallback={<Loading />}>
+        <Own {...rest}>{list}</Own>
+      </Suspense>
+    )
+  }, children)
 
 const reasons = {
   inside: 'It still has activities in it. Move or delete them first.',

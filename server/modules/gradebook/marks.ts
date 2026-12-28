@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { type Cells, type markForm, markMessage, readMark } from '../../../shared/gradebook.ts'
+import { type Cells, markMessage, readMark, type savedMark } from '../../../shared/gradebook.ts'
 import { formatGrade, takesPoints } from '../../../shared/grades.ts'
 import { inTransaction, type PersonContext } from '../../core/context.ts'
 import { fieldErrors, missing } from '../../core/errors.ts'
@@ -61,12 +61,18 @@ export const rangeOf = ({ type, min_points, max_points }: gradebook.Item) => ({ 
 export const wayBack = (item: gradebook.Item, grade: Pick<gradebook.Grade, 'graded_by' | 'overridden'>): 'quiz' | 'activity' | null =>
   item.activity?.type === 'quiz' && grade.graded_by !== null ? 'quiz' : grade.overridden ? 'activity' : null
 
-export async function saveDetails(ctx: PersonContext, { courseId, itemId, studentId, ...typed }: Cell & z.infer<typeof markForm>): Promise<void> {
+export async function saveDetails(ctx: PersonContext, { courseId, itemId, studentId, shown, ...typed }: Cell & z.infer<typeof savedMark>): Promise<void> {
   const { item, student } = await cellOf(ctx, await markedCourse(ctx, courseId), itemId, studentId)
   const until = typed.is_hidden ? await time.toUtc(ctx, typed.hidden_until, 'hidden_until') : null
   await inTransaction(ctx, async (ctx) => {
     await gradebook.hold(ctx, [item.id])
-    await store(ctx, item, student.id, typed, { excluded: typed.excluded, is_hidden: typed.is_hidden, hidden_until: until, locked: typed.locked })
+    const now = cellsOf(await gradebook.row(ctx, item.id, student.id))
+    // What nobody touched stays as it is by now: another attempt may have been marked while the dialog was open.
+    const own = {
+      points: typed.points === shown.points ? now.points : typed.points,
+      feedback: typed.feedback === shown.feedback ? now.feedback : typed.feedback,
+    }
+    await store(ctx, item, student.id, own, { excluded: typed.excluded, is_hidden: typed.is_hidden, hidden_until: until, locked: typed.locked })
   })
 }
 

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { type CopyStatus, copyForm } from '../../../shared/courses.ts'
 import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
-import { Alert, Badge, Button, DateTimeField, Form, FormSection, Input, Select, StickyFooter, Submit, Table, TextLink, Time, toast, useForm } from '../../ui/index.ts'
+import { Alert, Badge, Button, Checkbox, DateTimeField, Form, FormSection, Input, Select, StickyFooter, Submit, Table, TextLink, Time, toast, useForm } from '../../ui/index.ts'
 import { CoursePage, YesNo } from './parts.tsx'
 
 const waits = (status: CopyStatus) => status === 'queued' || status === 'running'
@@ -44,6 +44,7 @@ function NewCopy({ courseId, start: { values, categories }, onView }: { courseId
         <YesNo label="Course visibility" words={['Show', 'Hide']} {...form.field('is_published')} />
         <DateTimeField label="Course start date" {...form.field('starts_at')} />
         <DateTimeField label="Course end date" {...form.field('ends_at')} />
+        <Checkbox disabled label="Keep user data" description="Student work is never copied." />
       </FormSection>
       <Alert className="my-4">
         Student work, marks, posts and enrolments are never copied. You become a teacher of the new course. The dates of its activities stay as they are here, so check them.

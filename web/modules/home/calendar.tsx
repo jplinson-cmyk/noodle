@@ -7,7 +7,7 @@ import { type Answer, trpc } from '../../app/api.ts'
 import { useClock } from '../../app/start.ts'
 import { Badge, Button, cx, EmptyState, Icon, Load, PageHeader, Select, useList } from '../../ui/index.ts'
 import { countOf, type Entry, EntryCard, kinds, Pill } from './calendar-parts.tsx'
-import { dayAndMonth, isSameMonth, longDay, monthAndYear, monthName, numberOf, shortWeekday, weekday, wholeDate } from './dates.ts'
+import { dayAndMonth, isSameMonth, longDay, monthAndYear, monthName, numberOf, shortWeekday, weekday } from './dates.ts'
 import { type AskedEvent, EventWindow } from './event-form.tsx'
 
 type Data = Answer['home']['calendar']
@@ -20,9 +20,9 @@ type Days = [day: string, entries: Entry[]][]
 /** The days that have something, in order. */
 const daysOf = (data: Data): Days => Object.entries(data.days).sort(([a], [b]) => (a < b ? -1 : 1))
 
-const views = { month: Month, week: Week, day: OneDay, upcoming: Upcoming }
+const views = { month: Month, day: OneDay, upcoming: Upcoming }
 
-/** A month, a week, one day, or what comes next. */
+/** A month, one day, or what comes next. */
 export default function Calendar() {
   const { zone } = useClock()
   const [{ view, month, day, course }, go] = useList({ view: 'month', month: '', day: '', course: '' })
@@ -226,45 +226,6 @@ const Cards = ({ list, ask }: { list: Entry[]; ask: Shown['ask'] }) => (
     ))}
   </ul>
 )
-
-/** Seven columns, or on a phone the days below each other. */
-function Week({ data, at, ask }: Shown) {
-  const { current, before, after, today, weeks, days } = data
-  const week = weeks[0] ?? []
-  const last = week.at(-1) ?? current
-  const from = isSameMonth(current, last) ? numberOf(current) : current.slice(0, 4) === last.slice(0, 4) ? dayAndMonth(current) : wholeDate(current)
-  return (
-    <>
-      <Turn
-        title={`${from} to ${wholeDate(last)}`}
-        before={{ to: at({ view: 'week', day: before }), label: 'Previous week' }}
-        after={{ to: at({ view: 'week', day: after }), label: 'Next week' }}
-      />
-      <ol className="grid grid-cols-7 rounded-md border border-line bg-surface max-md:hidden">
-        {week.map((day) => {
-          const list = days[day] ?? []
-          const to = at({ view: 'day', day })
-          return (
-            <li key={day} className="min-h-64 min-w-0 border-line p-2 not-first:border-s">
-              <div className="mb-2 flex items-center justify-between border-b border-line pb-2">
-                <span className="text-sm font-bold">{shortWeekday(day)}</span>
-                <DayNumber day={day} count={list.length} today={today} to={to} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                {list.map((entry) => (
-                  <Pill key={entry.key} entry={entry} day={to} />
-                ))}
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-      <div className="md:hidden">
-        <DayLists days={daysOf(data)} today={today} ask={ask} empty="Nothing on this week." />
-      </div>
-    </>
-  )
-}
 
 function OneDay({ data: { current, before, after, days }, at, ask }: Shown) {
   const list = days[current] ?? []

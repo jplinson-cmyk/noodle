@@ -39,7 +39,7 @@ function Person({ profile }: { profile: Profile }) {
       {course && <InCourse courseId={course.id} />}
       <PageHeader
         title={name}
-        icon={<Avatar name={name} picture={profile.picture} size={100} className="max-sm:size-16!" />}
+        icon={<Avatar name={name} picture={profile.picture} size={100} className="max-sm:size-16! max-sm:text-2xl!" />}
         actions={
           <>
             {!self && (

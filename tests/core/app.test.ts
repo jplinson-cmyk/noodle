@@ -1,7 +1,9 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { buildApp } from '../../server/app.ts'
 import { config } from '../../server/config.ts'
+import { refuse } from '../../server/core/errors.ts'
 import { files, onDisk } from '../../server/core/files.ts'
 import { limit } from '../../server/core/limits.ts'
 import { defineModule, install, modules } from '../../server/core/module.ts'
@@ -17,6 +19,8 @@ install([
     http(app) {
       app.get('/trial/breaks', () => Promise.reject(Object.assign(new Error('secret of the program'), { detail: 'somebody@noodle.test' })))
       app.post('/trial/outside', { config: { fromOutside: true } }, async (request) => ({ got: request.body }))
+      app.post('/trial/outside/wrong', { config: { fromOutside: true } }, () => refuse('Open it from the course again.'))
+      app.get('/trial/who', async (request) => ({ ip: request.ip }))
       app.post('/trial/inside', async () => ({ ok: true }))
     },
   }),
@@ -95,6 +99,12 @@ describe('a change', () => {
 
   it('from another program is for routes that say so', async () => {
     expect((await t.http(null).post('/trial/outside', { a: 1 }, { origin: 'https://tool.example' })).json()).toEqual({ got: { a: 1 } })
+  })
+
+  it('from another site in the browser of a person is refused with a page', async () => {
+    const send = async (accept: string) => t.http(null).post('/trial/outside/wrong', {}, { origin: 'https://tool.example', accept })
+    expect((await send('text/html,*/*')).body).toContain('<h1>Open it from the course again.</h1>')
+    expect((await send('application/json')).json().message).toBe('Open it from the course again.')
   })
 
   it('of the API is JSON and of a sensible size', async () => {
@@ -199,6 +209,25 @@ describe('core.start and core.course', () => {
       administrator: 'ok',
     })
   })
+})
+
+it('believes a web server in front about the visitor, and with * the one that connects', async () => {
+  const visitor = async (proxies: string[]) => {
+    config.proxies = proxies
+    const app = await buildApp(t.db)
+    try {
+      const { host } = config.url
+      return (await app.inject({ url: '/trial/who', headers: { host, 'x-forwarded-for': '203.0.113.9, 198.51.100.7' } })).json().ip
+    } finally {
+      config.proxies = []
+      await app.close()
+    }
+  }
+  expect(await visitor([])).toBe('127.0.0.1')
+  expect(await visitor(['10.0.0.1'])).toBe('127.0.0.1')
+  expect(await visitor(['127.0.0.1'])).toBe('198.51.100.7')
+  // Not the first one: the visitor may have written that.
+  expect(await visitor(['*'])).toBe('198.51.100.7')
 })
 
 it('sends the screens for every other address', async () => {

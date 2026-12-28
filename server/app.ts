@@ -45,10 +45,13 @@ const headers = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
 }
 
+/** Whose word counts about where a visitor comes from. '*' is whoever connects, as in Noodle 1. What that one says about others in front of it is not believed. */
+const trusted = () => (config.proxies.includes('*') ? (_: string, hop: number) => hop === 0 : config.proxies.length > 0 && config.proxies)
+
 /** The program for the web. `db` is kept open: whoever made it closes it. */
 export async function buildApp(db: Db): Promise<FastifyInstance> {
   const app = Fastify({
-    trustProxy: config.proxies.length > 0 ? config.proxies : false,
+    trustProxy: trusted(),
     bodyLimit: 4 * 1024 ** 2,
     // A big upload over a slow line takes its time.
     requestTimeout: 60 * 60_000,
@@ -170,7 +173,9 @@ function answer(error: TRPCError, original: Error, request: FastifyRequest, repl
     )
 }
 
-const wantsPage = (request: FastifyRequest) => request.method === 'GET' && !request.url.startsWith('/api') && (request.headers.accept ?? '').includes('text/html')
+/** Another site can send the browser of a person here with a form, too. */
+const wantsPage = (request: FastifyRequest) =>
+  (request.method === 'GET' || request.routeOptions.config.fromOutside === true) && !request.url.startsWith('/api') && (request.headers.accept ?? '').includes('text/html')
 
 /** Every address of a screen gets the same page, and the program in the browser draws what belongs there. */
 function screen(request: FastifyRequest, reply: FastifyReply): FastifyReply {

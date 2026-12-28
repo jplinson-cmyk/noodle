@@ -61,7 +61,7 @@ test('an unreleased mark does not show anywhere', async () => {
   // One grade of one student.
   await c
     .as(c.teacher)
-    .saveDetails({ courseId, itemId: exam.id, studentId: c.amina.id, points: '90', feedback: '', excluded: false, is_hidden: true, hidden_until: null, locked: false })
+    .saveDetails({ courseId, itemId: exam.id, studentId: c.amina.id, points: '90', feedback: '', excluded: false, is_hidden: true, hidden_until: null, locked: false, shown: { points: '90', feedback: '' } })
   expect(await lines()).toEqual([])
   expect(await lines(c.ben)).not.toEqual([])
 })
@@ -178,7 +178,7 @@ test('the history has every change, and filters', async () => {
   await c.type(exam, '40')
   await c.t.as(assistant).gradebook.saveDetails({
     ...{ courseId, itemId: exam.id, studentId: c.amina.id, points: '45', feedback: 'Better' },
-    ...{ excluded: true, is_hidden: false, hidden_until: null, locked: false },
+    ...{ excluded: true, is_hidden: false, hidden_until: null, locked: false, shown: { points: '40', feedback: '' } },
   })
   await c.type(exam, '80', c.ben)
   const { events, graders, total } = await c.history()

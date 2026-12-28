@@ -33,17 +33,22 @@ export const limitDownloads = (ctx: PersonContext): void => limit(`download|${ct
 const attachment = (reply: FastifyReply, name: string, type: string) =>
   reply.type(type).header('Content-Disposition', disposition(name)).header('Cache-Control', 'private, no-store')
 
-/** A table as a file. Every cell is text or a number, never a formula. The name becomes the name of the file. */
-export function sendTable(reply: FastifyReply, format: string, name: string, head: string[], rows: Cell[][]): FastifyReply {
+/** A table as a file. Every cell is text or a number, never a formula. The name becomes the name of the file. The separator is for csv only. */
+export function sendTable(reply: FastifyReply, format: string, name: string, head: string[], rows: Cell[][], separator = ','): FastifyReply {
   if (!Object.hasOwn(formats, format)) missing()
   const { type, write } = writers[format as Format]
-  return attachment(reply, `${slug(name) || 'table'}.${format}`, type).send(write(name, head, rows))
+  // Excel never splits a .csv at tabs. For a .txt it asks.
+  const isTab = separator === '\t'
+  return attachment(reply, `${slug(name) || 'table'}.${isTab ? 'txt' : format}`, isTab ? 'text/plain; charset=utf-8' : type).send(write(name, head, rows, separator))
 }
 
 // shortcut: the whole table is in memory; write row by row when a site exports hundreds of thousands of them.
-const writers: Record<Format, { type: string; write: (name: string, head: string[], rows: Cell[][]) => string | Buffer }> = {
+const writers: Record<Format, { type: string; write: (name: string, head: string[], rows: Cell[][], separator: string) => string | Buffer }> = {
   // Excel reads the file as UTF-8 only with this mark at the start.
-  csv: { type: 'text/csv; charset=utf-8', write: (_, head, rows) => `\ufeff${[head, ...rows].map((row) => `${line(row.map(safeCell))}\n`).join('')}` },
+  csv: {
+    type: 'text/csv; charset=utf-8',
+    write: (_, head, rows, separator) => `\ufeff${[head, ...rows].map((row) => `${line(row.map(safeCell(separator)), separator)}\n`).join('')}`,
+  },
   xlsx: { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', write: (_, head, rows) => workbook([head, ...rows]) },
   html: { type: 'text/html; charset=utf-8', write: htmlTable },
   json: {
@@ -58,10 +63,12 @@ const writers: Record<Format, { type: string; write: (name: string, head: string
 }
 
 /** A dash alone is no formula, except in the first cell: a reader that splits at semicolons joins it with the cells after it. */
-const safeCell = (value: Cell, column: number): string => {
-  const text = String(value ?? '')
-  return column === 0 || (typeof value === 'string' && value !== '-') ? csvCell(text) : text
-}
+const safeCell =
+  (separator: string) =>
+  (value: Cell, column: number): string => {
+    const text = String(value ?? '')
+    return column === 0 || (typeof value === 'string' && value !== '-') ? csvCell(text, separator) : text
+  }
 
 function htmlTable(name: string, head: string[], rows: Cell[][]): string {
   const draw = (row: Cell[], tag: string) => `<tr>${row.map((value) => `<${tag}>${escapeHtml(String(value ?? ''))}</${tag}>`).join('')}</tr>`

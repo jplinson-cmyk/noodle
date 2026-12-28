@@ -22,3 +22,10 @@ it('does not turn the one discussion of a student into the topic of a single for
   )
   expect((await s.board(s.student, forum)).total).toBe(1)
 })
+
+it('holds the post limit when many requests arrive together', async () => {
+  const forum = await s.forum({ block_period_days: 1, block_threshold: 3 })
+  const discussionId = await s.start(s.teacher, forum)
+  const answers = await Promise.allSettled(Array.from({ length: 8 }, () => s.reply(s.student, discussionId)))
+  expect(answers.filter((answer) => answer.status === 'fulfilled')).toHaveLength(3)
+})

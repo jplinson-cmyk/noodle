@@ -295,6 +295,7 @@ test('a column that is switched off keeps its grades for when it comes back', as
   expect((await g.total(false)).percent).toBeNull()
   expect((await gradebook.openColumn(asTeacher(), activity)).id).toBe(item.id)
   expect((await g.total(false)).percent).toBe(70)
+  expect(await g.audited('grade.changed')).toEqual(expect.arrayContaining([expect.objectContaining({ restored: item.title })]))
   await expect(gradebook.closeColumn(asTeacher(), { ...activity, completion_rule: 'passed' }, 'Choose another rule first.')).rejects.toMatchObject(refused('completion_rule'))
 })
 

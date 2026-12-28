@@ -18,7 +18,7 @@ function MarkForm({ courseId, cell, close, mark }: Props & { mark: Answer['grade
   const { item, student, given, isOverridden, back } = mark
   const form = useForm(markForm, trpc.gradebook.saveDetails.mutationOptions(), {
     values: mark.form,
-    input: (values) => ({ courseId, ...cell, ...values }),
+    input: (values) => ({ courseId, ...cell, ...values, shown: mark.form }),
     saved: 'Mark saved.',
     done: close,
   })

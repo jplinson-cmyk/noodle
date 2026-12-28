@@ -126,7 +126,7 @@ test('one or all of a repeated event', async () => {
   expect(await titles()).toEqual([])
 })
 
-test('a month, a week, a day and what comes next', async () => {
+test('a month, a day and what comes next', async () => {
   await t.make.calendarEvent({ title: 'Reef dive', user_id: student.id, starts_at: new Date('2026-03-12T01:00:00Z') })
   // Three days on the clock of Sydney, and not the day that begins when it ends.
   await t.make.calendarEvent({ title: 'Camp', user_id: student.id, starts_at: new Date('2026-03-13T22:00:00Z'), ends_at: new Date('2026-03-16T13:00:00Z') })
@@ -141,8 +141,7 @@ test('a month, a week, a day and what comes next', async () => {
   expect(await seen(student, { month: '2026-05' })).toEqual(['2026-05-13 Due In May'])
   for (const month of ['2026-13', 'x', '9999-01', '2026-03-01; drop']) expect((await page(student, { month })).current).toBe('2026-03-01')
 
-  expect(await page(student, { view: 'week', day: '2026-03-15' })).toMatchObject({ current: '2026-03-09', before: '2026-03-02', after: '2026-03-16' })
-  expect(await seen(student, { view: 'week' })).toHaveLength(4)
+  expect(await page(student, { view: 'nonsense' })).toMatchObject({ view: 'month', current: '2026-03-01' })
   expect(await seen(student, { view: 'day', day: '2026-03-12' })).toEqual(['2026-03-12 Reef dive'])
   expect(await page(student, { view: 'day', day: 'nonsense' })).toMatchObject({ current: '2026-03-10', before: '2026-03-09', days: {} })
   expect(await seen(student, { view: 'upcoming' })).toEqual(['2026-03-12 Reef dive', '2026-03-13 Due Kelp essay', '2026-03-14 Camp'])

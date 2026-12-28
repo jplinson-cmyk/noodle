@@ -6,7 +6,7 @@ import { type CourseRow, canTeach, ownGroupsOnly } from '../rights/roles.ts'
 import type { Activity, Course } from './activities.ts'
 import { audit } from './audit.ts'
 import { forget } from './availability.ts'
-import { type Context, inTransaction } from './context.ts'
+import { type Context, inTransaction, once } from './context.ts'
 import { found, missing } from './errors.ts'
 import { emit } from './module.ts'
 import { encrypt } from './secret.ts'
@@ -61,7 +61,9 @@ export async function mine(ctx: Context, activity: Pick<GroupedActivity, 'course
 export async function visibleGroups(ctx: Context, activity: GroupedActivity): Promise<Group[] | null> {
   const course = found(await findCourse(ctx, activity.course_id))
   if (groupMode(activity, course) !== 'separate' || (await canTeach(ctx, course))) return null
-  return ctx.user === null ? [] : mine(ctx, activity, ctx.user.id)
+  const id = ctx.user?.id
+  // A list asks this for every row. The name begins with "rules", so forget() clears it when groups change.
+  return id === undefined ? [] : once(ctx, `rules groups ${id} ${activity.course_id} ${activity.grouping_id}`, () => mine(ctx, activity, id))
 }
 
 /** What the group menu of an activity offers the reader. */

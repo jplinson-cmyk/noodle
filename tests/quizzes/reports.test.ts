@@ -109,6 +109,23 @@ describe('grades', () => {
         .slice(-3),
     ).toEqual(['attempts.downloaded', 'attempts.downloaded', 'quiz_statistics.downloaded'])
   })
+
+  test('a download has the same rounding as the page and the gradebook', async () => {
+    const quiz = await s.quiz({ decimals_marks: 1 }, {}, [])
+    await s.t.make.questionIn(quiz, 'essay', {}, { mark: 200 })
+    const id = await s.finished(quiz)
+    await staff().mark({ id, answerId: (await s.answer(id, 'essay')).id, points: '2.01', comment: '' })
+    const lines = async (words: string, { id } = quiz) => (await s.t.http(s.teacher).get(`/activities/${id}/reports/download?format=csv&${words}`)).body.trim().split('\n')
+    // 2.01 of 200 is 1.005%.
+    expect(await s.gradeOf(quiz)).toBe(1.01)
+    expect((await lines('report=grades'))[1]).toMatch(/,1\.01,2\s*$/)
+    expect((await lines('report=statistics'))[1]).toContain(',1,1.01,')
+
+    // What a question gives is not rounded, or half a mark would be a whole one.
+    const small = await s.quiz({ decimals_marks: 0 }, {}, [])
+    await s.t.make.questionIn(small, 'essay', {}, { mark: 0.5 })
+    expect((await lines('report=grades', small))[0]).toContain('Q. 1 /0.5')
+  })
 })
 
 describe('regrading', () => {

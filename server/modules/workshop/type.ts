@@ -4,7 +4,7 @@ import { type Activity, defineActivityType } from '../../core/activities.ts'
 import { type Context, inTransaction } from '../../core/context.ts'
 import { FieldErrors, fieldErrors } from '../../core/errors.ts'
 import { files } from '../../core/files.ts'
-import { addManualItem, deleteItem, type GradeItem, type ItemData, itemFor, updateItem } from '../../core/gradebook.ts'
+import { addManualItem, deleteItem, type GradeItem, type ItemData, itemFor, restoreItem, updateItem } from '../../core/gradebook.ts'
 import { time } from '../../core/time.ts'
 import type { DB } from '../../db/types.ts'
 import { activity as activityRights, isYes } from '../../rights/index.ts'
@@ -166,7 +166,7 @@ export const workshopType = defineActivityType<Settings>({
     if (!item) return
     if (what === 'restored') {
       // With no grade for assessing it was gone before.
-      if (item.deleted_at !== null && workshop.assessment_points > 0) await bringBack(ctx, item)
+      if (item.deleted_at !== null && workshop.assessment_points > 0) await restoreItem(ctx, item)
     } else if (item.deleted_at === null) {
       if (what === 'renamed') await updateItem(ctx, item, { title: itemTitle(activity) })
       else await deleteItem(ctx, item)
@@ -195,10 +195,6 @@ const itemTitle = ({ title }: Activity): string => [...`${title} (assessment)`].
 const anySecondItem = async (ctx: Context, { assessment_item_id: id }: Workshop): Promise<Selectable<DB['grade_items']> | undefined> =>
   id === null ? undefined : ctx.db.selectFrom('grade_items').selectAll().where('id', '=', id).executeTakeFirst()
 
-/** shortcut: only the gradebook should write its tables; use its own function as soon as it can bring an item back. */
-const bringBack = (ctx: Context, item: Pick<GradeItem, 'id'>) =>
-  ctx.db.updateTable('grade_items').set({ deleted_at: null, updated_at: new Date() }).where('id', '=', item.id).execute()
-
 /** Both items stay hidden until the workshop closes. */
 async function saveItems(ctx: Context, { activity, workshop }: Place, settings: Settings, isNew: boolean): Promise<void> {
   const main = { max_points: settings.submission_points, pass_points: settings.pass_points, ...(isNew ? { is_visible: false } : {}) }
@@ -207,7 +203,7 @@ async function saveItems(ctx: Context, { activity, workshop }: Place, settings: 
   const second = await anySecondItem(ctx, workshop)
   const values = { title: itemTitle(activity), max_points: settings.assessment_points }
   if (settings.assessment_points > 0) {
-    if (second?.deleted_at) await bringBack(ctx, second)
+    if (second?.deleted_at) await restoreItem(ctx, second)
     if (second) return changeItem(ctx, second, 'assessment_points', values)
     const { id } = await addManualItem(ctx, activity.course_id, { ...values, is_visible: workshop.phase === 'closed' })
     return void (await changeWorkshop(ctx, activity.id, { assessment_item_id: id }))

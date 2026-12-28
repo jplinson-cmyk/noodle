@@ -66,17 +66,10 @@ async function whyNot(ctx: PersonContext, courseId: number): Promise<string | nu
   return 'Your enrolment in this course is not active now.'
 }
 
-/**
- * Five wrong tries in a minute. Counted for the person, not for the course, so trying many courses gives no more guesses,
- * and before the check, so sending many at once does not either. A right one starts the count anew.
- */
-async function guarded<Value>(ctx: PersonContext, field: string, work: () => Promise<Value>): Promise<Value> {
-  const key = `join|${ctx.user.id}`
-  if (waitFor(key, 5) > 0) fieldErrors({ [field]: 'Too many tries. Wait a minute, then try again.' })
-  hit(key, 60)
-  const value = await work()
-  forget(key)
-  return value
+/** Five wrong tries in a minute. Counted for the person, not for the course, so trying many courses gives no more guesses. */
+const triesOf = (ctx: PersonContext): string => `join|${ctx.user.id}`
+function limitTries(ctx: PersonContext, field: string): void {
+  if (waitFor(triesOf(ctx), 5) > 0) fieldErrors({ [field]: 'Too many tries. Wait a minute, then try again.' })
 }
 
 /** Gives the page to go on to. */
@@ -86,25 +79,28 @@ export async function join(ctx: PersonContext, course: Course, typed: string): P
   if (typed === '' && !self.keyless) fieldErrors({ key: 'Enter the enrolment key.' })
   const key = typed.toUpperCase()
 
-  await guarded(ctx, 'key', () =>
-    inTransaction(ctx, async (ctx) => {
-      // The last place goes to one person, also when two ask for it at the same moment.
-      await ctx.db.selectFrom('courses').select('id').where('id', '=', course.id).forNoKeyUpdate().execute()
-      ctx.memo.clear()
-      // One message for every reason, so it gives nothing away.
-      if (!isYes(await rights.selfEnrol(ctx, course, key))) fieldErrors({ key: 'That key did not work. Check it with your teacher.' })
-      const group = await joining.groupForKey(ctx, course, key)
-      const endsAt = self.duration_days ? new Date(Date.now() + self.duration_days * day) : null
-      const [added] = await enrol(ctx, course, [ctx.user.id], 'student', { method: 'self', endsAt })
-      if (added === undefined) return
-      if (group !== null) await addMembers(ctx, await ctx.db.selectFrom('groups').selectAll().where('id', '=', group).executeTakeFirstOrThrow(), [ctx.user.id])
-      if (self.welcome) {
-        const words: Record<string, string> = { name: ctx.user.name, course: course.title }
-        const text = self.welcome_text?.trim() ? self.welcome_text.replace(/\{(name|course)\}/g, (_, word) => words[word] ?? '') : null
-        await tellAdded(ctx, course, [ctx.user.id], 'student', { text })
-      }
-    }),
-  )
+  limitTries(ctx, 'key')
+  // Before the check, so that sending many at once gives no more guesses.
+  hit(triesOf(ctx), 60)
+  await inTransaction(ctx, async (ctx) => {
+    // The last place goes to one person, also when two ask for it at the same moment.
+    await ctx.db.selectFrom('courses').select('id').where('id', '=', course.id).forNoKeyUpdate().execute()
+    ctx.memo.clear()
+    // One message for every reason, so it gives nothing away.
+    if (!isYes(await rights.selfEnrol(ctx, course, key))) fieldErrors({ key: 'That key did not work. Check it with your teacher.' })
+    const group = await joining.groupForKey(ctx, course, key)
+    const endsAt = self.duration_days ? new Date(Date.now() + self.duration_days * day) : null
+    const [added] = await enrol(ctx, course, [ctx.user.id], 'student', { method: 'self', endsAt })
+    if (added === undefined) return
+    if (group !== null) await addMembers(ctx, await ctx.db.selectFrom('groups').selectAll().where('id', '=', group).executeTakeFirstOrThrow(), [ctx.user.id])
+    if (self.welcome) {
+      const words: Record<string, string> = { name: ctx.user.name, course: course.title }
+      const text = self.welcome_text?.trim() ? self.welcome_text.replace(/\{(name|course)\}/g, (_, word) => words[word] ?? '') : null
+      await tellAdded(ctx, course, [ctx.user.id], 'student', { text })
+    }
+  })
+  // A right key works once in each course, so this gives nobody more guesses.
+  forget(triesOf(ctx))
   ctx.memo.clear()
   return { enter: await inside(ctx, course), joined: true }
 }
@@ -117,8 +113,11 @@ export async function visit(ctx: PersonContext, course: Course, typed: string): 
   const password = await guests.guestPassword(ctx, course)
   if (password === null) return
   if (typed === '') fieldErrors({ password: 'Enter the password.' })
-  await guarded(ctx, 'password', async () => {
-    if (!same(password, typed)) fieldErrors({ password: 'That password did not work.' })
-  })
+  limitTries(ctx, 'password')
+  if (!same(password, typed)) {
+    // Only wrong ones count, and a right one does not start the count anew: it can be sent again between guesses for another course.
+    hit(triesOf(ctx), 60)
+    fieldErrors({ password: 'That password did not work.' })
+  }
   await guests.unlockForGuest(ctx, course)
 }
