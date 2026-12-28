@@ -1,8 +1,9 @@
 import { AlertDialog } from 'radix-ui'
 import { useSyncExternalStore } from 'react'
 import { Button } from './button.tsx'
+import { lastingFocus } from './focus.ts'
 
-type Question = { text: string; act: string; answer: (yes: boolean) => void }
+type Question = { text: string; act: string; from: HTMLElement | null; answer: (yes: boolean) => void }
 
 let open: Question | null = null
 const listeners = new Set<() => void>()
@@ -12,9 +13,11 @@ const show = (question: Question | null) => {
 }
 
 /** if (await confirm('Delete this course?', 'Delete')) ... The buttons and menu items of the kit ask by themselves with their `confirm`. */
-export const confirm = (text: string, act = 'Continue'): Promise<boolean> =>
+export const confirm = (text: string, act = 'Continue'): Promise<boolean> => {
+  const from = lastingFocus()
   // A menu that is still closing would take the focus back.
-  new Promise((answer) => setTimeout(() => show({ text, act, answer })))
+  return new Promise((answer) => setTimeout(() => show({ text, act, from, answer })))
+}
 
 /** Once per page, in the shell. */
 export function ConfirmDialog() {
@@ -36,6 +39,10 @@ export function ConfirmDialog() {
         <div data-holds-page className="fixed inset-0 z-70 bg-black/50" />
         <AlertDialog.Content
           aria-describedby={undefined}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault()
+            question.from?.focus()
+          }}
           className="fixed inset-0 z-70 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[calc(100vw-1rem)] max-w-md overflow-y-auto rounded-dialog border border-line bg-surface p-6 text-ink shadow-lg"
         >
           <AlertDialog.Title className="wrap-anywhere whitespace-pre-line">{question.text}</AlertDialog.Title>

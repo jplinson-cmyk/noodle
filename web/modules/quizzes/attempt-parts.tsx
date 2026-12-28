@@ -240,15 +240,7 @@ export function QuestionBlock({
 }
 
 /** The tinted ground a question stands on. */
-export const Ground = ({ children }: { children: ReactNode }) => (
-  <div
-    className="min-w-0 rounded-md border border-accent/20 bg-accent-soft p-4 text-ink"
-    // Links to the files of an essay are downloads, no pages of the program, so the text around them must not hear of the click.
-    onClickCapture={(event) => (event.target as Element).closest('a[href^="/quiz-files/"]') && event.stopPropagation()}
-  >
-    {children}
-  </div>
-)
+export const Ground = ({ children }: { children: ReactNode }) => <div className="min-w-0 rounded-md border border-accent/20 bg-accent-soft p-4 text-ink">{children}</div>
 
 /** What the author wrote about an answer. */
 export const Feedback = ({ texts }: { texts: string[] }) =>

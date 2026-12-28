@@ -11,7 +11,7 @@ export type Tab = {
   newTab?: boolean
   /** Always sits in More. */
   more?: boolean
-  /** Without it, the tab whose address the page starts with is the current one. */
+  /** Without it, the tab whose address the page starts with is the current one. Said for one, it counts for all, so there can be none. */
   current?: boolean
   /** Other addresses that belong to it: ["/courses/4/groupings"]. The menus of the server send it. */
   also?: string[]
@@ -21,8 +21,7 @@ const covers = (path: string, url: string) => path === url || path.startsWith(`$
 
 /** The current tab: what the caller says, or the longest address that the page starts with. */
 export function currentTab(tabs: Tab[], path: string): Tab | undefined {
-  const said = tabs.find((tab) => tab.current)
-  if (said) return said
+  if (tabs.some((tab) => tab.current !== undefined)) return tabs.find((tab) => tab.current)
   const fits = tabs.flatMap((tab) => [tab.url, ...(tab.also ?? [])].filter((url) => covers(path, url.split(/[?#]/)[0] ?? '')).map((url) => ({ tab, length: url.length })))
   return fits.sort((a, b) => b.length - a.length)[0]?.tab
 }

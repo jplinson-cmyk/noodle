@@ -99,6 +99,20 @@ export const rescore: gradebook.Rescore = async (ctx, activity, userId) => {
 /** Whether an empty mark is refused: an essay has no automatic mark to go back to. */
 export const needsMark = (answer: Pick<Answer, 'marked_by' | 'question'>): boolean => answer.marked_by !== null && answer.question.type === 'essay'
 
+/** was: what the marker saw there. Null: replace whatever stands there, after they read that another person marked it too. */
+export type TypedMark = MarkInput & { id: number; was: MarkInput | null }
+
+/** The mark and the comment of an answer as somebody types them. */
+export const stored = (answer: Pick<Answer, 'points' | 'feedback'>): MarkInput => ({ points: typedMark(answer.points), comment: answer.feedback ?? '' })
+
+/** What is wrong with a typed mark, or null. Ask it while the attempt is held. */
+export function wrongWith(answer: Answer, { points, was }: TypedMark): string | null {
+  const now = stored(answer)
+  if (was && (now.points !== was.points || now.comment !== was.comment))
+    return `Someone else marked this after you opened the page: ${now.points || 'no mark'}. Save again to use yours instead.`
+  return markProblem(points, answer.max_points, needsMark(answer))
+}
+
 /**
  * The marks and comments of a person for answers of one finished attempt. An empty mark goes back to the automatic one.
  * Ask quizAttempt.mark first. field: where the form shows what is wrong with which answer.
@@ -106,7 +120,7 @@ export const needsMark = (answer: Pick<Answer, 'marked_by' | 'question'>): boole
 export async function markAnswers(
   ctx: PersonContext,
   attempt: Pick<Attempt, 'id'>,
-  marks: ({ id: number } & MarkInput)[],
+  marks: TypedMark[],
   field: (id: number) => string = () => 'points',
 ): Promise<void> {
   await inTransaction(ctx, async (ctx) => {
@@ -115,15 +129,16 @@ export async function markAnswers(
     const answers = new Map((await answersOf(ctx, attempt.id)).map((answer) => [answer.id, answer]))
     const { course_id } = await activityOf(ctx, activity_id)
 
-    for (const { id, points: typed, comment } of marks) {
+    for (const mark of marks) {
+      const { id, points: typed, comment } = mark
       const answer = found(answers.get(id))
-      const wrong = markProblem(typed, answer.max_points, needsMark(answer))
+      const wrong = wrongWith(answer, mark)
       if (wrong) fieldErrors({ [field(id)]: wrong })
 
       const given = typed.trim() === '' ? null : Number(typed)
       // Only a changed mark becomes a person's mark.
-      const mark = given === null ? { points: null, marked_by: null } : typedMark(given) !== typedMark(answer.points) ? { points: given, marked_by: ctx.user.id } : {}
-      const next = { feedback: comment.trim() || null, ...mark }
+      const change = given === null ? { points: null, marked_by: null } : typedMark(given) !== typedMark(answer.points) ? { points: given, marked_by: ctx.user.id } : {}
+      const next = { feedback: comment.trim() || null, ...change }
       if (next.feedback === answer.feedback && (next.points === undefined || (next.points === answer.points && next.marked_by === answer.marked_by))) continue
       await ctx.db
         .updateTable('quiz_answers')

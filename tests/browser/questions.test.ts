@@ -62,6 +62,7 @@ test.each(both)('a teacher uses the question bank: %s', long, async (name, windo
   await visit.go(`/courses/${course}/questions`)
   await heading(visit, 'Question bank')
   await look(visit, `bank-${name}`)
+  await expect.poll(() => page.getByText('v1', { exact: true }).filter({ visible: true }).count()).toBeGreaterThan(0)
 
   await press(visit, 'Add condition')
   await page.getByRole('menuitem', { name: 'Type' }).click()
@@ -340,7 +341,7 @@ test.each(both)('a teacher fills a quiz: %s', long, async (name, window) => {
   expect(await page.getByLabel('Section heading').last().inputValue()).toBe('Deep water')
   await page.getByLabel('Shuffle').last().check()
   await says(visit, 'The questions of this section are mixed in each attempt.')
-  await page.getByLabel('Version of question 1').selectOption('v:1 (latest)')
+  await page.getByLabel('Version of question 1').selectOption('v1 (latest)')
   await says(visit, 'This quiz now uses version 1.')
   await look(visit, `quiz-full-${name}`)
 
@@ -364,6 +365,21 @@ test.each(both)('a teacher fills a quiz: %s', long, async (name, window) => {
   await agree(visit, 'Delete selected')
   await says(visit, '6 questions removed from the quiz. They are still in the question bank.')
   await expect.poll(() => slots().count()).toBe(0)
+  expect(await visit.problems()).toEqual([])
+})
+
+test('a tag that no question has any more can be taken off a random question', long, async () => {
+  const quiz = await newQuiz('Old tags')
+  const make = makers(program.db, await readColumns(program.db))
+  const { id: top } = await program.db.selectFrom('question_categories').select('id').where('course_id', '=', course).where('parent_id', 'is', null).executeTakeFirstOrThrow()
+  await make.quizSlot({ activity_id: quiz.id, question_id: null, random_category_id: top, random_tags: JSON.stringify(['gone']) })
+  const visit = await program.open('teacher')
+  const { page } = visit
+  await visit.go(`/activities/${quiz.id}/questions`)
+  await choose(visit, 'Actions for question 1', 'Edit random question')
+  await page.getByRole('dialog').getByLabel('gone').uncheck({ timeout: 10_000 })
+  await press(visit, 'Save changes')
+  await says(visit, 'Random question changed. It counts for new attempts.')
   expect(await visit.problems()).toEqual([])
 })
 

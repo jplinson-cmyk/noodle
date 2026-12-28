@@ -33,10 +33,10 @@ type Posting = {
 type Starting = Posting & Partial<Pick<Discussion, 'is_pinned' | 'display_from' | 'display_until' | 'group_id'>>
 
 export async function start(ctx: Context, place: Place, authorId: number, title: string, body: string, options: Starting = {}): Promise<Discussion> {
-  await refuseWhenBlocked(ctx, place, authorId)
   const { is_pinned = false, display_from = null, display_until = null, group_id = null } = options
 
   return inTransaction(ctx, async (ctx) => {
+    await refuseWhenBlocked(ctx, place, authorId)
     if (place.forum.type === 'eachuser' && (await theirDiscussion(ctx, place.activity.id, authorId))) refuse('You have already started your discussion here.')
     const now = new Date()
     const discussion = await ctx.db
@@ -71,10 +71,10 @@ export async function reply(
   body: string,
   options: Posting & { parent?: Post | null; subject?: string | null; privately?: boolean } = {},
 ): Promise<Post> {
-  await refuseWhenBlocked(ctx, place, authorId)
   const parent = options.parent ?? (await openingOf(ctx, discussion.id))
 
   return inTransaction(ctx, async (ctx) => {
+    await refuseWhenBlocked(ctx, place, authorId)
     const post = await addPost(
       ctx,
       place,
@@ -244,9 +244,9 @@ export async function move(ctx: Context, from: Place, discussion: Discussion, to
   })
 }
 
-/** For a forum with one discussion each. Two requests at once wait for each other here, until the transaction ends. */
+/** For a forum with one discussion each. */
 async function theirDiscussion(ctx: Context, activityId: number, userId: number): Promise<{ name: string } | undefined> {
-  await ctx.db.selectFrom('forums').select('activity_id').where('activity_id', '=', activityId).forNoKeyUpdate().execute()
+  await takeTurns(ctx, activityId)
   return ctx.db
     .selectFrom('discussions')
     .innerJoin('users', 'users.id', 'discussions.user_id')
@@ -287,7 +287,11 @@ export async function allowance(ctx: Context, { activity, forum, staff }: Place,
   return { posted, limit, warn: warn > 0 && posted >= warn, blocked: posted >= limit }
 }
 
+/** Requests at the same moment wait for each other here, until the transaction ends, so that each one counts the others. */
+const takeTurns = (ctx: Context, activityId: number) => ctx.db.selectFrom('forums').select('activity_id').where('activity_id', '=', activityId).forNoKeyUpdate().execute()
+
 async function refuseWhenBlocked(ctx: Context, place: Place, authorId: number): Promise<void> {
+  if (place.forum.block_threshold && place.forum.block_period_days && !place.staff) await takeTurns(ctx, place.activity.id)
   const left = await allowance(ctx, place, authorId)
   if (left?.blocked) fieldErrors({ body: `You have reached the limit of ${left.limit} posts for now. Try again later.` })
 }

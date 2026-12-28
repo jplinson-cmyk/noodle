@@ -72,6 +72,14 @@ export async function choices(ctx: Context, activity: GroupedActivity): Promise<
   return groupMode(activity, course) === 'none' ? [] : ((await visibleGroups(ctx, activity)) ?? groupsIn(ctx, activity))
 }
 
+/** For <GroupMenu> above a list of people. Null without groups. everyone: with no group chosen the list is not only about their own groups. */
+export async function menu(ctx: Context, activity: GroupedActivity) {
+  const mode = groupMode(activity, found(await findCourse(ctx, activity.course_id)))
+  if (mode === 'none') return null
+  const visible = await visibleGroups(ctx, activity)
+  return { mode, everyone: visible === null, groups: (visible ?? (await groupsIn(ctx, activity))).map(({ id, name }) => ({ id, name })) }
+}
+
 /** `column` holds the id of a person, such as 'submissions.user_id'. */
 const isMember = (column: string, groupIds: number[]) => sql<SqlBool>`${sql.ref(column)} in (select user_id from group_members where group_id = ${oneOf(groupIds)})`
 const isMemberOrMe = (ctx: Context, column: string, groups: Group[]) =>

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { duration, type MarkInput, markInput, markProblem, points, secondsBetween, typedMark } from '../../../shared/quizzes.ts'
 import { useHashTarget, useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
+import { failure } from '../../app/failure.ts'
 import { useFrame } from '../../app/frame.tsx'
 import { Badge, Button, Form, Heading, Input, LinkButton, Load, Markdown, Modal, ModalButtons, ModalClose, Submit, Textarea, TextLink, Time, useForm } from '../../ui/index.ts'
 import { QuestionReview } from '../questions/question-review.tsx'
@@ -178,9 +179,12 @@ function MarkForm({ attemptId, question: { id, points, max_points, comment, revi
     const message = markProblem(typed.points, max_points, needsMark)
     if (message) ctx.addIssue({ code: 'custom', path: ['points'], message })
   })
-  const form = useForm(schema, trpc.quizzes.mark.mutationOptions(), {
+  const [was, setWas] = useState<MarkInput | null>({ points: typedMark(points), comment: comment ?? '' })
+  // The rest was checked here, so this error says that another person marked it too. The next time it is replaced.
+  const read = (error: unknown) => failure(error).fields.points && setWas(null)
+  const form = useForm(schema, trpc.quizzes.mark.mutationOptions({ onError: read }), {
     values: { points: typedMark(points), comment: comment ?? '' },
-    input: (typed) => ({ ...typed, id: attemptId, answerId: id }),
+    input: (typed) => ({ ...typed, id: attemptId, answerId: id, was }),
     saved: 'Mark saved.',
     done: close,
   })

@@ -4,9 +4,9 @@ import { type ChoiceSettings, choiceSettings, emptyOption, mostOptions } from '.
 import { type Activity, defineActivityType } from '../../core/activities.ts'
 import type { Context, PersonContext } from '../../core/context.ts'
 import { fieldErrors } from '../../core/errors.ts'
-import { choices, groupMode, inOrder } from '../../core/groups.ts'
+import { menu as groupMenu, inOrder } from '../../core/groups.ts'
 import { oneOf } from '../../core/standing.ts'
-import { canMark, canTeach, hasEnded, isYes, learnsIn, activity as rights } from '../../rights/index.ts'
+import { canMark, hasEnded, isYes, learnsIn, activity as rights } from '../../rights/index.ts'
 import { answersIn, closedTo, optionsOf, picksOf, settingsOf, withoutAnswer } from './answers.ts'
 import { courseOf, keep } from './common.ts'
 
@@ -122,13 +122,12 @@ export async function readChoice(ctx: PersonContext, activity: Activity) {
 
 /** Who picked what, for staff, who always see names. */
 export async function readResponses(ctx: PersonContext, activity: Activity, group: number | null) {
-  const course = await courseOf(ctx, activity)
-  const [options, groups, mode] = [await optionsOf(ctx, activity.id), await choices(ctx, activity), groupMode(activity, course)]
+  const [options, menu] = [await optionsOf(ctx, activity.id), await groupMenu(ctx, activity)]
   // A group that was deleted or that this person has left is no choice any more.
-  const chosen = groups.some((one) => one.id === group) ? group : null
+  const chosen = menu?.groups.some((one) => one.id === group) ? group : null
   const answers = inOrder(await answersIn(ctx, activity, chosen))
   // With groups a limit counts for each group, so it says nothing about everyone together.
-  const limited = (await settingsOf(ctx, activity.id)).limit_answers && (chosen !== null || mode === 'none')
+  const limited = (await settingsOf(ctx, activity.id)).limit_answers && (chosen !== null || menu === null)
   return {
     options: options.map(({ id, text, max_answers }) => ({
       id,
@@ -138,7 +137,8 @@ export async function readResponses(ctx: PersonContext, activity: Activity, grou
     })),
     people: new Set(answers.map((answer) => answer.user_id)).size,
     waiting: await withoutAnswer(ctx, activity, chosen),
-    groups: { mode, chosen, options: groups.map(({ id, name }) => ({ id, name })), everyone: mode === 'visible' || (await canTeach(ctx, course)) },
+    menu,
+    group: chosen,
     canChange: isYes(await rights.update(ctx, activity)),
   }
 }

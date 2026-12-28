@@ -1,5 +1,6 @@
 import type { FastifyReply } from 'fastify'
 import { type RawBuilder, type SqlBool, sql } from 'kysely'
+import { round } from '../../../shared/grades.ts'
 import { renderMarkdown } from '../../../shared/markdown.ts'
 import { type Question, questionTypes, type Response, squish } from '../../../shared/questions.ts'
 import { type AttemptFilter, attemptState, attemptStates, duration, type QuestionState, type ResponsePart, responseParts, secondsBetween } from '../../../shared/quizzes.ts'
@@ -278,8 +279,6 @@ export async function responses(ctx: Context, activity: Activity, filter: Attemp
   }
 }
 
-const rounded = (value: number, decimals: number): number => Number(value.toFixed(decimals))
-
 /** Grades, or Responses with these parts, as a file with everybody in the filter. */
 export async function download(ctx: PersonContext, reply: FastifyReply, activity: Activity, format: string, filter: AttemptFilter, parts: ResponsePart[] | null) {
   await startDownload(ctx, 'attempts.downloaded', { subject: ['activity', activity.id], courseId: activity.course_id })
@@ -301,11 +300,11 @@ export async function download(ctx: PersonContext, reply: FastifyReply, activity
     cells = await cellsOf(ctx, rows, questions, parts)
   } else {
     const mark = await marksOf(ctx, rows)
-    headings = questions.map(({ number, max }) => `Q. ${number} /${rounded(max, decimals)}`)
+    headings = questions.map(({ number, max }) => `Q. ${number} /${max}`)
     cells = (row) =>
       questions.map(({ slot }) => {
         const one = mark(row, slot)
-        return one === null ? '' : one.points === null ? 'Requires grading' : rounded(one.points, decimals)
+        return one === null ? '' : one.points === null ? 'Requires grading' : round(one.points, decimals)
       })
   }
   const at = (moment: Date | null | undefined) => (moment ? showTime(moment, zone, clock) : '')
@@ -324,7 +323,7 @@ export async function download(ctx: PersonContext, reply: FastifyReply, activity
         at(attempt?.started_at),
         at(attempt?.submitted_at),
         attempt?.seconds == null ? '' : duration(attempt.seconds),
-        attempt?.grade == null ? null : rounded(attempt.grade, quiz.decimals_grade),
+        attempt?.grade == null ? null : round(attempt.grade, quiz.decimals_grade),
         ...cells(row),
       ]
     }),

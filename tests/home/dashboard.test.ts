@@ -182,6 +182,15 @@ test('visits show in the recent items while the person may see them', async () =
   expect(await recent()).toEqual([])
 })
 
+test('a visit counts when the person may see the page', async () => {
+  const course = await t.make.course()
+  const [student, stranger] = [await t.make.student(course), await t.make.user()]
+  const [open, hidden] = [await t.make.page({ course_id: course.id }), await t.make.page({ course_id: course.id, is_visible: false })]
+  for (const user of [student, stranger]) for (const activityId of [open.id, hidden.id, null]) await t.as(user).people.visit({ courseId: course.id, activityId })
+  expect(await t.db.selectFrom('recent_items').select(['user_id', 'activity_id']).execute()).toEqual([{ user_id: student.id, activity_id: open.id }])
+  expect(await t.db.selectFrom('course_user_flags').select('user_id').execute()).toEqual([{ user_id: student.id }])
+})
+
 test('the small blocks show only your own badges and files', async () => {
   const [me, other] = [await t.make.user(), await t.make.user()]
   const badge = await t.make.badge({ name: 'Diver' })

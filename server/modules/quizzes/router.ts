@@ -127,12 +127,12 @@ export const quizzesRouter = router({
 
   // ---- Marking
 
-  /** The mark and the comment of one answer, from the review of an attempt. */
-  mark: person.input(onAnswer.extend(markInput.shape)).mutation(async ({ ctx, input }) => {
+  /** The mark and the comment of one answer, from the review of an attempt. was: what stood there when somebody started to type. */
+  mark: person.input(onAnswer.extend({ ...markInput.shape, was: markInput.nullable().default(null) })).mutation(async ({ ctx, input }) => {
     const attempt = await findAttempt(ctx, input.id)
     allow(await quizAttempt.view(ctx, attempt))
     allow(await quizAttempt.mark(ctx, attempt))
-    await markAnswers(ctx, attempt, [{ id: input.answerId, points: input.points, comment: input.comment }])
+    await markAnswers(ctx, attempt, [{ id: input.answerId, points: input.points, comment: input.comment, was: input.was }])
   }),
 
   // ---- Results

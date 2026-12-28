@@ -182,7 +182,7 @@ test('an assistant with groups reaches only those', async () => {
   expect(JSON.stringify(page)).not.toMatch(/Outside work|Ben Second/)
   expect(page.plan).toBeNull()
   // A group of others is no choice.
-  expect((await api.report({ ...at, group: 999 })).groups.chosen).toBeNull()
+  expect((await api.report({ ...at, group: 999 })).group).toBeNull()
 
   // The phase and the grades are everyone's.
   expect((await api.home(at)).runsAll).toBe(false)

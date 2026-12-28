@@ -5,7 +5,7 @@ import { ActivityPage } from '../../app/activity.tsx'
 import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { told } from '../../app/failure.ts'
-import { Button, Checkbox, Form, Select, Submit, Table, useForm, useList } from '../../ui/index.ts'
+import { Button, Checkbox, Form, GroupMenu, Select, Submit, Table, useForm, useList } from '../../ui/index.ts'
 import { peopleAnswered } from './parts.tsx'
 
 type ResponsesAnswer = Answer['resources']['responses']
@@ -17,28 +17,18 @@ export default function Responses() {
   const query = useQuery(trpc.resources.responses.queryOptions({ activityId, group: list.group || null }, { placeholderData: keepPreviousData }))
   return (
     <ActivityPage activityId={activityId} query={query} heading="Responses">
-      {({ people, groups: { mode, chosen, options, everyone }, ...rest }) => (
+      {({ people, menu, group, ...rest }) => (
         <div className="space-y-6">
-          {mode !== 'none' && options.length === 0 && !everyone && <p className="text-muted">You are not in a group.</p>}
-          {options.length > 0 && (
-            <Select
-              className="max-w-xs"
-              label={mode === 'separate' ? 'Separate groups' : 'Visible groups'}
-              empty={everyone ? 'All participants' : 'All my groups'}
-              options={options.map(({ id, name }) => ({ value: id, label: name }))}
-              value={chosen}
-              onChange={(group: number | null) => setList({ group: group ?? 0 })}
-            />
-          )}
+          <GroupMenu menu={menu} value={group} onChange={(group) => setList({ group })} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-muted">{peopleAnswered(people)}</p>
             {people > 0 && (
-              <Button icon="arrow-down-tray" href={`/activities/${activityId}/choice-responses/export${chosen === null ? '' : `?group=${chosen}`}`}>
+              <Button icon="arrow-down-tray" href={`/activities/${activityId}/choice-responses/export${group === null ? '' : `?group=${group}`}`}>
                 Download as CSV
               </Button>
             )}
           </div>
-          <Answers key={chosen} activityId={activityId} {...rest} />
+          <Answers key={group} activityId={activityId} {...rest} />
         </div>
       )}
     </ActivityPage>

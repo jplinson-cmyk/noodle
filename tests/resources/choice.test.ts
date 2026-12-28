@@ -221,9 +221,9 @@ test('with separate groups people see only the results of their own', async () =
 
   const names = async (person: Person, group: number | null = null) => (await responses(activity, person, group)).options.flatMap((one) => one.answers.map((answer) => answer.name))
   expect(await names(s.assistant)).toEqual(['Stella Student'])
-  expect(await responses(activity, s.assistant)).toMatchObject({ people: 1, waiting: [], canChange: false, groups: { mode: 'separate', everyone: false } })
+  expect(await responses(activity, s.assistant)).toMatchObject({ people: 1, waiting: [], canChange: false, menu: { mode: 'separate', everyone: false } })
   expect(await names(s.teacher)).toEqual(['Stella Student', 'Otto Otherstudent'])
-  expect(await responses(activity, s.teacher, s.otherGroup.id)).toMatchObject({ people: 1, waiting: ['Quiet'], groups: { chosen: s.otherGroup.id, everyone: true } })
+  expect(await responses(activity, s.teacher, s.otherGroup.id)).toMatchObject({ people: 1, waiting: ['Quiet'], group: s.otherGroup.id, menu: { everyone: true } })
   // A group that they cannot choose is no choice, and shows nothing more.
   expect(await names(s.assistant, s.otherGroup.id)).toEqual(['Stella Student'])
 

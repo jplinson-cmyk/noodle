@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigationType } from 'react-router'
 import { modules } from '../modules/index.ts'
 import { Alert, Time } from '../ui/bits.tsx'
@@ -13,6 +13,7 @@ import { FrameProvider, FrameRoot, useColumn, useCurrentFrame } from './frame.ts
 import { Logo, Noodle } from './logo.tsx'
 import { lazily, placed } from './module.ts'
 import { PageHelp } from './page-help.tsx'
+import { SiteText } from './site-text.tsx'
 import { useCurrentPerson, useSite } from './start.ts'
 import { TopBar } from './top-bar.tsx'
 
@@ -124,9 +125,6 @@ function SiteNotice() {
   return null
 }
 
-/** Few sites have such a text, so what turns it into HTML is not part of the first download. */
-const Markdown = lazy(async () => ({ default: (await import('../ui/markdown.tsx')).Markdown }))
-
 /** Logging in and the pages around it: the site on the left, one form on the right. A phone shows the form only. */
 export function LoginFrame() {
   const { name, logo, loginBackground, welcome, summary } = useSite()
@@ -141,13 +139,7 @@ export function LoginFrame() {
       >
         {!loginBackground && (logo ? <img src={logo} alt="" className="max-h-24 max-w-60 object-contain" /> : <Noodle className="size-24" />)}
         <p className="max-w-md text-[2rem]/[2.375rem] font-bold wrap-anywhere">Welcome to {name}</p>
-        {text ? (
-          <Suspense>
-            <Markdown text={text} className="max-w-md text-lg [&_a]:text-white!" />
-          </Suspense>
-        ) : (
-          <p className="max-w-md text-lg">Your courses, work and marks in one place.</p>
-        )}
+        {text ? <SiteText text={text} className="max-w-md text-lg [&_a]:text-white!" /> : <p className="max-w-md text-lg">Your courses, work and marks in one place.</p>}
       </div>
       <main id="main" tabIndex={-1} className="flex flex-col items-center justify-center bg-surface px-4 py-10 outline-none">
         <div className="w-full max-w-[400px]">

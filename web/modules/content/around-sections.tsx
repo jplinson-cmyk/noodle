@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactNode, Suspense } from 'react'
+import { type ReactNode, Suspense } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { type Answer, api } from '../../app/api.ts'
 import { lazily } from '../../app/module.ts'
@@ -13,13 +13,11 @@ import type { Picked } from './section.tsx'
 
 type Tools = Answer['content']['tools']
 
-/** The hook sectionList: a module draws the sections of a course in its own way, where the page only lists them. It decides by itself, and else shows its children. */
-type SectionListScreen = () => Promise<{ default: ComponentType<{ courseId: number; sections: Section[]; children: ReactNode }> }>
-const sectionLists = modules.flatMap((module) => (module.places as { sectionList?: SectionListScreen } | undefined)?.sectionList ?? [])
-
+/** The place sectionList: a module draws the sections of a course in its own way, where the page only lists them. It decides by itself, and else shows its children. */
 export const SectionList = ({ children, ...rest }: { courseId: number; sections: Section[]; children: ReactNode }): ReactNode =>
-  sectionLists.reduceRight<ReactNode>((list, load) => {
-    const Own = lazily(load)
+  modules.reduceRight<ReactNode>((list, { places }) => {
+    if (!places?.sectionList) return list
+    const Own = lazily(places.sectionList)
     return (
       <Suspense fallback={<Loading />}>
         <Own {...rest}>{list}</Own>

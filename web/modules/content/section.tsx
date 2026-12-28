@@ -118,7 +118,7 @@ export function SectionCard({ section, index, alone, summary }: { section: Secti
 
       <div id={`section-${id}-content`} hidden={isClosed}>
         {hasText && (
-          <div className={cx('px-4 pb-4', isBare && 'pt-4')}>
+          <div className={cx("px-4 pb-4 space-y-2", isBare && "pt-4")}>
             <Restricted reasons={reasons} locked={isLocked} />
             {section.summary && <Prose courseId={courseId} text={section.summary} />}
           </div>

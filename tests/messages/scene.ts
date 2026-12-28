@@ -45,8 +45,7 @@ export async function makeScene() {
     team: (people: User[], name = 'Red team') => t.make.groupOf(course, people, { name, messaging: true }),
     names: async (list: Promise<{ name: string }[]>) => (await list).map((one) => one.name),
     prefer: (user: User, values: Partial<Preferences>) => as(user).savePreferences({ privacy: 'courses', enter: true, ...values }),
-    setting: async (name: 'messaging_enabled' | 'students_see_participants', value: boolean) =>
-      settings.change(await t.ctxOf(await t.make.administrator()), { [name]: value }),
+    setting: async (name: 'messaging_enabled' | 'students_see_participants', value: boolean) => settings.change(await t.ctxOf(await t.make.administrator()), { [name]: value }),
     count: async (table: 'messages' | 'message_deletions' | 'conversations' | 'contacts') => (await t.db.selectFrom(table).select('id').execute()).length,
   }
 }

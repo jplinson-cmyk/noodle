@@ -9,7 +9,7 @@ import { choices, groupMode, mine } from '../../core/groups.ts'
 import { oneOf } from '../../core/standing.ts'
 import type { DB } from '../../db/types.ts'
 import { findCourse, me } from '../../rights/facts.ts'
-import { activity as activityRights, allow, canTeach, record as rights } from '../../rights/index.ts'
+import { activity as activityRights, allow, record as rights } from '../../rights/index.ts'
 
 export type RecordSet = Selectable<DB['record_sets']>
 /** One database activity as somebody opens it. staff: teachers and assistants. */
@@ -59,13 +59,7 @@ export const failed = ({ issues }: ZodError): never => fieldErrors(Object.fromEn
 
 const plainGroups = (groups: { id: number; name: string }[]) => groups.map(({ id, name }) => ({ id, name }))
 
-/** The group menu of the list. Null when this activity has no groups. */
-export async function groupMenu(ctx: Context, { activity }: Place) {
-  const course = found(await findCourse(ctx, activity.course_id))
-  const mode = groupMode(activity, course)
-  if (mode === 'none') return null
-  return { mode, groups: plainGroups(await choices(ctx, activity)), everyone: mode === 'visible' || (await canTeach(ctx, course)) }
-}
+
 
 /** The groups this person can add an entry for. Staff may also leave the group empty, which means everyone. */
 export async function groupsToAddFor(ctx: Context, { activity, staff }: Place, record: { group_id: number | null } | null = null) {

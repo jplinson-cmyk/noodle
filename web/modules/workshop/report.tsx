@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type Answer, trpc } from '../../app/api.ts'
-import { Badge, EmptyState, Load, Pagination, Table, TextLink, Time, useList } from '../../ui/index.ts'
-import { GroupPicker, LateBadge } from './parts.tsx'
+import { Badge, EmptyState, GroupMenu, Load, Pagination, Table, TextLink, Time, useList } from '../../ui/index.ts'
+import { LateBadge } from './parts.tsx'
 
 type Row = Answer['workshop']['report']['rows'][number]
 
@@ -11,14 +11,14 @@ export function Report({ activityId }: { activityId: number }) {
   const report = useQuery(trpc.workshop.report.queryOptions({ activityId, group: list.group || null, page: list.page || 1 }, { placeholderData: keepPreviousData }))
   return (
     <Load query={report}>
-      {({ graded, groups, max, maxAssessing, rows, total, perPage }) => {
+      {({ graded, menu, group, max, maxAssessing, rows, total, perPage }) => {
         const title = graded ? 'Grades report' : 'Submissions report'
         return (
           <section aria-labelledby="report" className="space-y-3">
             <h2 id="report" className="text-lg font-bold text-ink">
               {title}
             </h2>
-            <GroupPicker groups={groups} onChange={(group) => setList({ group })} />
+            <GroupMenu menu={menu} value={group} onChange={(group) => setList({ group })} />
             {total === 0 ? (
               <EmptyState icon="users" title="No students here yet" />
             ) : (

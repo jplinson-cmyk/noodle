@@ -1,3 +1,4 @@
+import { sql } from 'kysely'
 import { beforeEach, expect, test } from 'vitest'
 import { messagesRouter } from '../../server/modules/messages/router.ts'
 import type { Api, Outcome, Role } from '../kit/index.ts'
@@ -32,7 +33,9 @@ const inside: Record<string, (api: Messages) => unknown> = {
   clear: (api) => api.clear({ conversationId }),
 }
 /** What needs somebody who is known, or who asked, or who is blocked: 404 for a number that is nobody. */
-const people = Object.fromEntries((['write', 'addContact', 'acceptContact', 'removeContact', 'block', 'unblock'] as const).map((name) => [name, (api: Messages) => api[name]({ userId: 999_999 })]))
+const people = Object.fromEntries(
+  (['write', 'addContact', 'acceptContact', 'removeContact', 'block', 'unblock'] as const).map((name) => [name, (api: Messages) => api[name]({ userId: 999_999 })]),
+)
 /** What is only about the reader. */
 const own: Record<string, (api: Messages) => unknown> = {
   list: (api) => api.list(),
@@ -107,7 +110,6 @@ test('both members read it, also when the other one has left or their account is
 test('the text is in no log, no notice, no job and no email', async () => {
   const { t } = s
   const tables = await Promise.all([t.db.selectFrom('audit_events').selectAll().execute(), t.db.selectFrom('notifications').selectAll().execute()])
-  const { sql } = await import('kysely')
   const jobs = await sql`select data from pgboss.job`.execute(t.db)
   expect(jobs.rows.length).toBeGreaterThan(0)
   await sql`update pgboss.job set start_after = now() - interval '1 second' where state = 'created'`.execute(t.db)

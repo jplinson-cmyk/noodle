@@ -1,7 +1,8 @@
-import { Button } from '../ui/button.tsx'
+import { Button, TextLink } from '../ui/button.tsx'
 import { LoginHeader, PageHeader } from '../ui/page.tsx'
 import type { Failure } from './failure.ts'
-import { useCurrentPerson } from './start.ts'
+import { SiteText } from './site-text.tsx'
+import { logOut, useCurrentPerson } from './start.ts'
 
 function words({ status, message, wait = 60 }: Failure): [string, string] {
   if (status === 401) return ['Log in first', 'This page is for people who are logged in.']
@@ -23,6 +24,8 @@ export function Problem({ failure }: { failure: Failure }) {
   const person = useCurrentPerson()
   const [title, text] = words(failure)
   const again = failure.status === 0 || failure.status >= 500
+  // Only administrators get in during maintenance, and one of them may be logged in with another account.
+  const closed = failure.status === 503
   const button = again ? (
     <Button variant="primary" onClick={() => location.reload()} className={person ? '' : 'w-full'}>
       Try again
@@ -35,13 +38,18 @@ export function Problem({ failure }: { failure: Failure }) {
   return person ? (
     <div className="space-y-4">
       <PageHeader title={title} />
-      <p>{text}</p>
-      {button}
+      {closed ? <SiteText text={text} /> : <p>{text}</p>}
+      <div className="flex flex-wrap gap-2">
+        {button}
+        {closed && <Button onClick={logOut}>Log out</Button>}
+      </div>
     </div>
   ) : (
     <div className="mx-auto flex max-w-[400px] flex-col gap-6">
-      <LoginHeader title={title}>{text}</LoginHeader>
+      <LoginHeader title={title}>{!closed && text}</LoginHeader>
+      {closed && <SiteText text={text} />}
       {button}
+      {closed && <TextLink to="/login">Log in as an administrator</TextLink>}
     </div>
   )
 }

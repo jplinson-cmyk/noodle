@@ -5,11 +5,12 @@ import { audit } from '../../core/audit.ts'
 import { type Context, inTransaction, type PersonContext } from '../../core/context.ts'
 import { found, missing } from '../../core/errors.ts'
 import { type FileRow, files } from '../../core/files.ts'
+import { menu as groupMenu } from '../../core/groups.ts'
 import { oneOf } from '../../core/standing.ts'
 import { contains } from '../../core/text.ts'
 import { me } from '../../rights/facts.ts'
 import { type Answer, activity as activityRights, allow, isYes, record as rights } from '../../rights/index.ts'
-import { failed, groupFor, groupMenu, groupsToAddFor, missingToComplete, openDatabase, openToStaff, type Place, settle } from './database.ts'
+import { failed, groupFor, groupsToAddFor, missingToComplete, openDatabase, openToStaff, type Place, settle } from './database.ts'
 
 // ---- Reading
 
@@ -112,7 +113,7 @@ export type ListInput = {
 
 export async function readList(ctx: Context, place: Place, input: ListInput) {
   const { activity, set, fields, staff } = place
-  const menu = await groupMenu(ctx, place)
+  const menu = await groupMenu(ctx, activity)
   const group = menu?.groups.find((one) => one.id === input.group)?.id ?? null
   const all = await visible(ctx, place, group)
   const waiting =

@@ -22,8 +22,6 @@ function Hub({ menu, version, serverMb }: Answer['site']['hub']) {
   const [{ tab, q }] = useList({ tab: '', q: '' })
   const search = q.trim()
   const shown = tabs.filter((name) => menu.some((item) => item.tab === name))
-  // While a search is open no tab is the current one. The kit would take the one whose address looks most like this page; with a slash at the end none does.
-  const at = search ? '/admin/' : '/admin'
   const current = shown.find((name) => name.toLowerCase() === tab.toLowerCase()) ?? shown[0]
 
   return (
@@ -36,7 +34,8 @@ function Hub({ menu, version, serverMb }: Answer['site']['hub']) {
       <Tabs
         label="Site administration"
         max={8}
-        items={shown.map((name) => ({ label: name, url: name === shown[0] ? at : `${at}?tab=${name.toLowerCase()}`, current: !search && name === current }))}
+        // While a search is open no tab is the current one.
+        items={shown.map((name) => ({ label: name, url: name === shown[0] ? '/admin' : `/admin?tab=${name.toLowerCase()}`, current: !search && name === current }))}
       />
       {search ? (
         <Results search={search} menu={menu} serverMb={serverMb} />

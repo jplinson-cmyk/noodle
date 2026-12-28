@@ -107,6 +107,15 @@ test('a page that was opened is in the recent items, and a block can be dragged 
   await look(visit, 'timeline-at-the-side')
 })
 
+test('the user menu leads to the personal pages', long, async () => {
+  const visit = await program.open('student4', { width: 390, height: 800, dark: true })
+  await visit.go('/dashboard')
+  await press(visit, /^User menu for/)
+  const links = await visit.page.getByRole('menuitem').evaluateAll((all) => all.map((one) => one.getAttribute('href')))
+  expect(links).toEqual(expect.arrayContaining(['/user', '/grades', '/calendar', '/user/files', '/user/reports', '/user/preferences']))
+  await look(visit, 'user-menu-phone')
+})
+
 test.each(both)('courses can be starred and removed from view: %s', long, async (window, size, who) => {
   const visit = await program.open(who, size)
   const { page } = visit

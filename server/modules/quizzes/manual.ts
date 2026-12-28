@@ -1,11 +1,11 @@
 import { type SqlBool, sql } from 'kysely'
-import { everythingShown, type ManualChoice, type MarkInput, markProblem, typedMark } from '../../../shared/quizzes.ts'
+import { everythingShown, type ManualChoice } from '../../../shared/quizzes.ts'
 import type { Activity } from '../../core/activities.ts'
 import { inTransaction, type PersonContext } from '../../core/context.ts'
 import { fieldErrors, found } from '../../core/errors.ts'
 import { oneOf } from '../../core/standing.ts'
 import { review } from '../questions/engine.ts'
-import { markAnswers, needsMark } from './grading.ts'
+import { markAnswers, stored, type TypedMark, wrongWith } from './grading.ts'
 import { chosenGroup, numbered, reachable } from './reports.ts'
 import type { Answer } from './rows.ts'
 
@@ -37,8 +37,6 @@ export async function overview(ctx: PersonContext, activity: Activity, group: nu
     return waiting + marked > 0 || type === 'essay' ? [{ slot, number, name, waiting, marked, total }] : []
   })
 }
-
-const stored = (answer: Pick<Answer, 'points' | 'feedback'>): MarkInput => ({ points: typedMark(answer.points), comment: answer.feedback ?? '' })
 
 /** One page of answers to the question at this place in the quiz. */
 export async function question(ctx: PersonContext, activity: Activity, group: number | null, slot: number, which: ManualChoice, size: number, page: number) {
@@ -74,9 +72,6 @@ export async function question(ctx: PersonContext, activity: Activity, group: nu
   }
 }
 
-/** was: what stood there when the page was opened. Null: replace whatever stands there, after somebody read that another person marked it too. */
-export type TypedMark = MarkInput & { id: number; was: MarkInput | null }
-
 /** Saves the changed marks of a page and says how many. Nothing is saved when one of them is wrong, or when somebody else marked meanwhile. */
 export async function save(ctx: PersonContext, activity: Activity, typed: TypedMark[]): Promise<number> {
   // "2.50" and "2.5" are the same mark.
@@ -92,14 +87,9 @@ export async function save(ctx: PersonContext, activity: Activity, typed: TypedM
     const field = (id: number) => `marks.${id}.points`
 
     const wrong: Record<string, string> = {}
-    for (const { id, points, was } of changed) {
-      const answer = found(rows.get(id))
-      const now = stored(answer)
-      const problem =
-        was && (now.points !== was.points || now.comment !== was.comment)
-          ? `Someone else marked this after you opened the page: ${now.points || 'no mark'}. Save again to use yours instead.`
-          : markProblem(points, answer.max_points, needsMark(answer))
-      if (problem) wrong[field(id)] = problem
+    for (const mark of changed) {
+      const problem = wrongWith(found(rows.get(mark.id)), mark)
+      if (problem) wrong[field(mark.id)] = problem
     }
     if (Object.keys(wrong).length > 0) fieldErrors(wrong)
 

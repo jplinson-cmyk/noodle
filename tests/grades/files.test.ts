@@ -99,7 +99,8 @@ test('words of a scale and their places are grades, and a formula comes back as 
   expect(await g.grade(item)).toMatchObject({ points: 2, feedback: '=1+1' })
   expect(await upload('email,Essay\namina@example.test,1\n')).toMatchObject({ saved: 1 })
   expect(await g.grade(item)).toMatchObject({ points: 1 })
-  for (const place of ['0', '3', '1.5']) await expect(upload(`email,Essay\namina@example.test,${place}\n`)).rejects.toMatchObject(problem(`Row 2: "${place}" is not a grade for Essay.`))
+  for (const place of ['0', '3', '1.5'])
+    await expect(upload(`email,Essay\namina@example.test,${place}\n`)).rejects.toMatchObject(problem(`Row 2: "${place}" is not a grade for Essay.`))
 })
 
 test('marks below zero come in where the item has them, and a problem names the row of the spreadsheet', async () => {

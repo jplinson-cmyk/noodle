@@ -32,6 +32,7 @@ test('queries do not grow with the rows', { timeout: 300_000 }, async () => {
       attemptsOf.push(await s.finished(quiz, s.student))
       await s.t.make.quizOverride({ activity_id: quiz.id, user_id: person.id, time_limit_minutes: 5 })
     }
+    await s.t.db.deleteFrom('group_members').execute()
     await s.t.db.deleteFrom('groups').execute()
     await s.t.make.groupOf(s.course, members)
     for (const [who, person] of [['teacher', s.teacher], ['assistant', assistant]] as const) {
@@ -51,37 +52,6 @@ test('queries do not grow with the rows', { timeout: 300_000 }, async () => {
   await round(2)
   await round(8)
   proto.query = query
-  console.log(JSON.stringify(results, null, 1))
+  expect(results).toEqual({})
 })
 
-test('a password and answers of the old program', async () => {
-  const s = await makeScene()
-  // password_hash('comet', PASSWORD_BCRYPT, ['cost' => 4])
-  const { hashSync } = await import('bcryptjs')
-  const quiz = await s.quiz({ password: hashSync('comet', 4).replace(/^\$2.\$/, '$2y$') }, {}, ['matching', 'single_choice', 'essay'])
-  await expect(s.start(quiz, s.student, 'x')).rejects.toMatchObject({ code: 'BAD_REQUEST' })
-  const id = await s.start(quiz, s.student, 'comet')
-  await s.t.db.updateTable('quiz_answers').set({ response: '{"pairs":[]}' }).where('id', '=', (await s.answer(id, 'matching')).id).execute()
-  await s.t.db.updateTable('quiz_answers').set({ response: '{"selected":[]}' }).where('id', '=', (await s.answer(id, 'single_choice')).id).execute()
-  const page = await s.t.as(s.student).quizzes.attempt({ id, page: null })
-  console.log(JSON.stringify(page).slice(0, 1500))
-  await s.save(id, 'matching', right.matching)
-  console.log(await s.submit(id))
-})
-
-test('a reset of very many attempts', { timeout: 300_000 }, async () => {
-  const s = await makeScene()
-  const quiz = await s.quiz()
-  const { sql } = await import('kysely')
-  await sql`insert into quiz_attempts (activity_id, user_id, number, status, behaviour, started_at, submitted_at, created_at, updated_at)
-    select ${quiz.id}, ${s.student.id}, n, 'graded', 'deferred', now(), now(), now(), now() from generate_series(1, 32000) n`.execute(s.t.db)
-  await sql`insert into quiz_attempts (activity_id, user_id, number, status, behaviour, started_at, submitted_at, created_at, updated_at)
-    select ${quiz.id}, ${s.teacher.id}, n, 'graded', 'deferred', now(), now(), now(), now() from generate_series(1, 32000) n`.execute(s.t.db)
-  await sql`insert into quiz_attempts (activity_id, user_id, number, status, behaviour, started_at, submitted_at, created_at, updated_at)
-    select ${quiz.id}, ${(await s.t.make.student(s.course)).id}, n, 'graded', 'deferred', now(), now(), now(), now() from generate_series(1, 5000) n`.execute(s.t.db)
-  const { quizType } = await import('../../server/modules/quizzes/type.ts')
-  const started = Date.now()
-  await quizType.reset?.(await s.teacherCtx(), quiz as never)
-  console.log('reset', Date.now() - started)
-  expect(await s.t.db.selectFrom('quiz_attempts').select('id').execute()).toHaveLength(0)
-})

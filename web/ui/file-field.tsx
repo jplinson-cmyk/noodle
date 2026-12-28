@@ -11,7 +11,7 @@ const known = new Map<string, Uploaded>()
 
 /**
  * Files go up as soon as they are chosen, and the form waits for them. The value is what shared/files.ts calls an upload, or null;
- * with multiple it is a list: uploads(5) in the schema, files.store on the server. maxMb is the limit of the course, if it has its own.
+ * with multiple it is a list: uploads(5) in the schema, files.store on the server. maxMb is the limit of the course, if it has its own, and 0.5 is 512 KB.
  */
 export function FileField({
   multiple,
@@ -40,7 +40,7 @@ export function FileField({
     className?: string
   }) {
   const site = useSite()
-  const limit = maxMb ?? site.maxUploadMb
+  const limit = (maxMb ?? site.maxUploadMb) * 1024 * 1024
   const form = useFormAround()
   const own = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -65,8 +65,8 @@ export function FileField({
           wrong.push(`You can add ${max} ${max === 1 ? 'file' : 'files'} at most.`)
           break
         }
-        if (file.size > limit * 1024 * 1024) {
-          wrong.push(`${file.name} is larger than ${limit} MB.`)
+        if (file.size > limit) {
+          wrong.push(`${file.name} is larger than ${sizeLabel(limit)}.`)
           continue
         }
         setGoing({ name: file.name, percent: 0 })
@@ -90,7 +90,7 @@ export function FileField({
   }
 
   return (
-    <Field {...text} error={error} description={description ?? `Up to ${limit} MB each.`}>
+    <Field {...text} error={error} description={description ?? `Up to ${sizeLabel(limit)} each.`}>
       {(control) => (
         <div className="flex min-w-0 flex-col gap-2">
           <input

@@ -145,7 +145,7 @@ export const lessonType = {
       ])
       return [
         ...(isYes(mayEdit) ? [{ label: 'Edit pages', url: `${at}/pages` }] : []),
-        { label: 'Reports', url: `${at}/reports` },
+        { label: 'Reports', url: `${at}/reports`, also: [`${at}/attempts`] },
         ...(essay ? [{ label: 'Mark essays', url: `${at}/essays` }] : []),
       ]
     },

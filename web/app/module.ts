@@ -1,5 +1,6 @@
-import { type ComponentType, lazy } from 'react'
+import { type ComponentType, lazy, type ReactNode } from 'react'
 import type { BoundForm } from '../ui/form.tsx'
+import type { Answer } from './api.ts'
 
 type Load<Props> = () => Promise<{ default: ComponentType<Props> }>
 
@@ -38,6 +39,8 @@ type Places = {
   /** Buttons in the top bar with their number of unread things (messages). Use <TopBarButton>. */
   bell?: Load<object>
   messages?: Load<object>
+  /** Around the sections of a course, where the course page only lists them. It draws them its own way, or shows its children. */
+  sectionList?: Load<{ courseId: number; sections: Answer['content']['course']['sections']; children: ReactNode }>
 }
 
 export type Screens = {

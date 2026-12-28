@@ -9,6 +9,7 @@ import { conflict, fieldErrors, found, refuse } from '../../core/errors.ts'
 import { files as store } from '../../core/files.ts'
 import * as limiter from '../../core/limits.ts'
 import { log } from '../../core/log.ts'
+import { oneOf } from '../../core/standing.ts'
 import { time } from '../../core/time.ts'
 import { isPast } from '../../rights/facts.ts'
 import { quizAttempt } from '../../rights/index.ts'
@@ -261,6 +262,6 @@ export async function retime(ctx: Context, activity: Activity, who?: Expression<
 export async function erase(ctx: Context, ids: number[]): Promise<void> {
   if (ids.length === 0) return
   await store.remove(ctx, ...(await store.of(ctx, 'quiz_attempt', ids)))
-  await ctx.db.deleteFrom('quiz_answers').where('quiz_attempt_id', 'in', ids).execute()
-  await ctx.db.deleteFrom('quiz_attempts').where('id', 'in', ids).execute()
+  await ctx.db.deleteFrom('quiz_answers').where('quiz_attempt_id', '=', oneOf(ids)).execute()
+  await ctx.db.deleteFrom('quiz_attempts').where('id', '=', oneOf(ids)).execute()
 }

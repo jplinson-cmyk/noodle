@@ -33,7 +33,6 @@ function Preview({ drawn, again, busy }: { drawn: Drawn; again: () => void; busy
   const [page, setPage] = useState(1)
   const [responses, setResponses] = useState<Record<string, Response>>({})
   const preview = { activityId: activity.id, key }
-  const fill = useMutation(trpc.quizzes.previewFill.mutationOptions({ ...told, onSuccess: setResponses }))
   const finish = useMutation(
     trpc.quizzes.previewFinish.mutationOptions({
       onSuccess: () => goTo(firstQuestion),
@@ -42,6 +41,16 @@ function Preview({ drawn, again, busy }: { drawn: Drawn; again: () => void; busy
         if (!wrong) return told.onError(error)
         setPage(wrong.page)
         goTo(idOf(wrong))
+      },
+    }),
+  )
+  const fill = useMutation(
+    trpc.quizzes.previewFill.mutationOptions({
+      ...told,
+      onSuccess: (right) => {
+        // An essay has no right answer, so what is written there stays.
+        setResponses((now) => ({ ...now, ...right }))
+        finish.reset()
       },
     }),
   )

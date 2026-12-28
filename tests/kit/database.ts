@@ -17,6 +17,8 @@ const extras = [
   "create function public.now() returns timestamptz language sql stable as 'select coalesce((select at from kit.clock), pg_catalog.now())'",
 ]
 const extrasAfter = [
+  // The queue has a clock of its own, which has to follow at() too.
+  `create or replace function pgboss.job_now() returns timestamptz language sql stable as 'select public.now()'`,
   // Deleting from a table with nothing in it costs next to nothing, and TRUNCATE costs a file for each table.
   `create function kit.clean() returns void language plpgsql as $$
     declare t record;

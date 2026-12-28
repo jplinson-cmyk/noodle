@@ -1,6 +1,7 @@
 import { Dialog } from 'radix-ui'
 import { type ReactElement, type ReactNode, useState } from 'react'
 import { cx } from './cx.ts'
+import { useFocusBack } from './focus.ts'
 import { Icon } from './icon.tsx'
 
 const sizes = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-5xl' }
@@ -33,6 +34,7 @@ export function Modal({
 }) {
   const [own, setOwn] = useState(false)
   const open = given ?? own
+  const focusBack = useFocusBack(open)
   const change = (next: boolean) => {
     setOwn(next)
     onOpenChange?.(next)
@@ -45,6 +47,7 @@ export function Modal({
         <div data-holds-page className="fixed inset-0 z-50 bg-black/50" />
         <Dialog.Content
           {...(description ? {} : { 'aria-describedby': undefined })}
+          onCloseAutoFocus={trigger ? undefined : focusBack}
           className={cx(
             'fixed z-50 overflow-y-auto border-line bg-surface text-ink',
             side

@@ -66,7 +66,9 @@ export default function Requests() {
                   <th scope="col" className="max-sm:hidden">
                     Date
                   </th>
-                  <th scope="col">Status</th>
+                  <th scope="col" className="max-sm:hidden">
+                    Status
+                  </th>
                   <th scope="col">
                     <span className="sr-only">Actions</span>
                   </th>
@@ -97,6 +99,13 @@ function Row({ request: { id, type, status, note, created_at, user_id, name, ask
   const about = `${requestTypes[type]}, ${name}`
   const pending = status === 'pending'
   const question = type === 'erase' ? `Erase ${name} for good? This cannot be undone.` : `Make a copy of the data of ${name}?`
+  const state = (
+    <>
+      <Badge tone={tones[status]}>{requestStates[status]}</Badge>
+      {handler && <span className="block text-sm text-muted">{handler}</span>}
+      {status === 'processing' && answerable && <span className="block text-sm text-muted sm:min-w-40">Taking too long. Is the queue worker running?</span>}
+    </>
+  )
   return (
     <tr>
       <th scope="row" className="sm:min-w-36">
@@ -105,17 +114,14 @@ function Row({ request: { id, type, status, note, created_at, user_id, name, ask
           {requestTypes[type]}, <Time value={created_at} only="day" />
         </span>
         {note && <span className="block text-sm font-normal wrap-anywhere text-muted">{note}</span>}
+        <span className="mt-1 block font-normal sm:hidden">{state}</span>
       </th>
       <td className="min-w-32 max-sm:hidden">{requestTypes[type]}</td>
       <td className="max-sm:hidden">{asker}</td>
       <td className="whitespace-nowrap max-sm:hidden">
         <Time value={created_at} />
       </td>
-      <td>
-        <Badge tone={tones[status]}>{requestStates[status]}</Badge>
-        {handler && <span className="block text-sm text-muted">{handler}</span>}
-        {status === 'processing' && answerable && <span className="block text-sm text-muted sm:min-w-40">Taking too long. Is the queue worker running?</span>}
-      </td>
+      <td className="max-sm:hidden">{state}</td>
       <td className="w-px whitespace-nowrap">
         {answerable && (
           <span className="flex gap-2 max-sm:flex-col">

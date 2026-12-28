@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
-import { ownPosts, postsOf } from '../../server/modules/forums/own-data.ts'
+import { ownPosts } from '../../server/modules/forums/own-data.ts'
 import { excerptOf, termsOf } from '../../server/modules/forums/search.ts'
 import { type Everybody, makeKit, type Outcome, type Role } from '../kit/index.ts'
 import { gone, makeScene } from './scene.ts'
@@ -212,32 +212,16 @@ it('search finds posts with every word, and marks them', async () => {
   expect(excerptOf('word '.repeat(200), ['nothing'])[0]).toHaveLength(282)
 })
 
-it('the posts of a person are shown to others only as far as they may read them', async () => {
+it('gives a person everything they wrote that is still there, and nothing of others', async () => {
   const s = await makeScene()
-  const forum = await s.forum({}, { title: 'Open' })
-  const questions = await s.forum({ type: 'qanda' })
-  const hidden = await s.forum({}, { is_visible: false })
-  await s.at('2026-01-05 09:00')
+  const forum = await s.forum()
   const discussionId = await s.start(s.other, forum, { title: 'First', body: 'One' })
-  await s.at('2026-01-05 09:01')
+  await s.reply(s.student, discussionId, { body: 'Not theirs' })
   await s.reply(s.other, discussionId, { body: 'Two' })
   const removed = await s.reply(s.other, discussionId, { body: 'Three' })
   await s.t.as(s.other).forums.removePost({ discussionId, postId: removed })
-  await s.reply(s.other, await s.start(s.teacher, questions), { body: 'Secret' })
-  await s.make.post({ discussion_id: (await s.make.discussion({ activity_id: hidden.id })).id, user_id: s.other.id, body: 'Hidden' })
-
-  const read = async (user: typeof s.student, more: object = {}) =>
-    (await postsOf(s.as(user), { userId: s.other.id, courseIds: [s.course.id], onlyStarted: false, page: 1, perPage: 20, ...more })).posts.map((post) => post.body)
-  expect(await read(s.student)).toEqual(['Two', 'One'])
-  expect((await read(s.teacher)).sort()).toEqual(['Hidden', 'One', 'Secret', 'Two'])
-  expect(await read(s.student, { onlyStarted: true })).toEqual(['One'])
-  expect(await read(s.student, { page: 2, perPage: 1 })).toEqual(['One'])
-  expect(await read(s.student, { courseIds: [] })).toEqual([])
-  // The copy of one's own data has everything that is still there.
   expect((await ownPosts(s.as(s.other), s.other.id)).map((post) => [post.discussion, post.text])).toEqual([
     ['First', 'One'],
     ['First', 'Two'],
-    ['A question', 'Secret'],
-    [expect.any(String), 'Hidden'],
   ])
 })

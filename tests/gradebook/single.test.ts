@@ -136,12 +136,29 @@ test('fills empty grades, and clearing an override brings the mark of the quiz b
 test('the page asks as many questions for a big class and for many items', async () => {
   const byItem = () => queries(() => lines({ item: exam }))
   await byItem()
-  const few = await byItem()
+  const start = await byItem()
   for (let number = 0; number < 10; number++) await c.t.make.student(c.course)
-  expect(await byItem()).toBe(few)
+  expect(await byItem()).toBe(start)
   const byStudent = () => queries(() => lines({ student: c.amina }))
   await byStudent()
   const before = await byStudent()
   for (let number = 0; number < 10; number++) await c.item()
   expect(await byStudent()).toBe(before)
+
+  // An assistant with a group of their own reaches the same student in one activity and not in another.
+  const { assistant, student, otherGroup } = await c.t.everybody(c.course)
+  const seen = () => lines({ student }, assistant)
+  const quizzes = async (count: number) => {
+    for (let number = 0; number < count; number++) await c.graded('quiz', { group_mode: 'separate' })
+  }
+  await quizzes(2)
+  await seen()
+  const [few, items] = [await queries(seen), (await seen())?.length ?? 0]
+  await quizzes(10)
+  expect([await queries(seen), (await seen())?.length]).toEqual([few, items + 10])
+  const grouping = await c.t.make.grouping({ course_id: c.courseId })
+  await c.t.db.insertInto('grouping_groups').values({ grouping_id: grouping.id, group_id: otherGroup.id }).execute()
+  await c.graded('quiz', { group_mode: 'separate', grouping_id: grouping.id, title: 'Of the others' })
+  expect((await seen())?.map((line) => line.name)).not.toContain('Of the others')
+  expect((await lines({ student }))?.map((line) => line.name)).toContain('Of the others')
 })

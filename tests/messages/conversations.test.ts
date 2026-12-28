@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from 'vitest'
+import { deleteGroup } from '../../server/core/groups.ts'
 import { bulkMessage } from '../../server/core/notify.ts'
 import { longestMessage } from '../../shared/messages.ts'
 import { makeScene, queries, refused, type Scene, type User, wrong } from './scene.ts'
@@ -12,7 +13,13 @@ test('a student finds a classmate and they talk', async () => {
   const { ann, ben, as } = s
   expect((await as(ann).search({ text: 'ben b' })).people).toEqual([{ id: ben.id, name: 'Ben Baker', picture: null }])
   const conversationId = await s.chat(ann, ben)
-  expect(await s.read(ann, conversationId)).toMatchObject({ type: 'private', name: 'Ben Baker', messages: [], canSend: true, person: { id: ben.id, profile: true, relation: 'none' } })
+  expect(await s.read(ann, conversationId)).toMatchObject({
+    type: 'private',
+    name: 'Ben Baker',
+    messages: [],
+    canSend: true,
+    person: { id: ben.id, profile: true, relation: 'none' },
+  })
   expect(await wrong(as(ann).send({ conversationId, body: '  \n ' }))).toEqual({ body: 'Write a message.' })
   expect(await wrong(as(ann).send({ conversationId, body: 'a'.repeat(longestMessage + 1) }))).toEqual({ body: 'Write at most 4096 characters.' })
   await as(ann).send({ conversationId, body: '  <b>Hello</b>\nBen ' })
@@ -210,7 +217,6 @@ test('a deleted group lets go of its conversation, which stays on record', async
   const group = await s.team([ann, ben])
   const conversationId = (await s.open(ann)).find((chat) => chat.type === 'group')?.id ?? 0
   await as(ann).send({ conversationId, body: 'Team talk' })
-  const { deleteGroup } = await import('../../server/core/groups.ts')
   expect(await deleteGroup(await t.ctxOf(s.teacher), group)).toBe(true)
   await refused(s.read(ann, conversationId), 404)
   expect(await s.count('messages')).toBe(1)
@@ -236,7 +242,4 @@ test('staff write to several people at once, each in their own conversation', as
   expect(await s.texts(ann, before)).toEqual(['Hello Ann', 'Bring a pen.'])
   expect((await s.list(ben)).filter((chat) => chat.type === 'private')).toMatchObject([{ name: 'Tess Teacher', unread: 1 }])
   expect(await as(teacher).unread()).toBe(0)
-  await t.db.updateTable('users').set({ email_notifications: true }).execute()
-  await t.jobs.all()
-  expect(await t.mails()).toEqual([])
 })

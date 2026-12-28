@@ -174,3 +174,74 @@ test('the page of an activity leads to the one before and after it, when the sit
   await show(false)
   expect(await around()).toEqual([undefined, undefined])
 })
+
+test('nobody ticks what is not theirs to tick', async () => {
+  const { id } = await s.add('page', settings, { completion_rule: 'viewed' })
+  const tick = () => s.t.as(s.student).content.tick({ activityId: id, done: true })
+  // Done by opening it, not by saying so.
+  await expect(tick()).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  await change('activities', id, { completion_rule: 'manual', opens_at: new Date(Date.now() + 3_600_000) })
+  await expect(tick()).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  await change('activities', id, { opens_at: null, is_visible: false })
+  await expect(tick()).rejects.toMatchObject({ code: 'NOT_FOUND' })
+  await change('activities', id, { is_visible: true })
+  await s.t.db.updateTable('enrolments').set({ status: 'suspended' }).where('user_id', '=', s.student.id).execute()
+  await expect(tick()).rejects.toMatchObject({ code: expect.stringMatching(/FORBIDDEN|NOT_FOUND/) })
+  expect(await s.t.db.selectFrom('activity_completions').selectAll().execute()).toEqual([])
+})
+
+test('a released mark below the pass mark shows as failed, and a hidden one says nothing', async () => {
+  const task = await s.t.make.assignment({ course_id: s.course.id, section_id: s.section.id, completion_rule: 'passed' })
+  const item = await s.t.db
+    .updateTable('grade_items')
+    .set({ max_points: 10, pass_points: 5, is_visible: true })
+    .where('activity_id', '=', task.id)
+    .returning('id')
+    .executeTakeFirstOrThrow()
+  await s.t.make.grade({ grade_item_id: item.id, user_id: s.student.id, points: 3 })
+  const seen = async (person = s.student) => {
+    const [section] = (await s.t.as(person).content.course({ courseId: s.course.id })).sections
+    return [section?.activities[0]?.completion, (await s.t.as(person).content.activity({ activityId: task.id })).completion]
+  }
+  expect(await seen()).toMatchObject([
+    { done: false, failed: true },
+    { done: false, failed: true },
+  ])
+  expect(await seen(s.otherStudent)).toMatchObject([{ failed: false }, { failed: false }])
+  await s.t.db.updateTable('grade_items').set({ is_visible: false }).where('id', '=', item.id).execute()
+  expect(await seen()).toMatchObject([{ failed: false }, { failed: false }])
+})
+
+test('the shared settings come back in the form as they were saved', async () => {
+  await change('courses', s.course.id, { group_mode_forced: false })
+  const grouping = await s.t.make.grouping({ course_id: s.course.id, name: 'Teams' })
+  const shared = {
+    group_mode: 'visible',
+    grouping_id: grouping.id,
+    show_description: true,
+    is_visible: false,
+    intro: 'About it',
+    expected_completion_at: '2026-05-01T12:00',
+  } as const
+  const { id } = await s.add('forum', {}, shared)
+  const form = await teacher().editForm({ activityId: id })
+  expect(form).toMatchObject({ title: 'Tides', needsName: true, groupModes: expect.anything(), groupings: [{ value: grouping.id, label: 'Teams' }], values: shared })
+  // A course that decides the group mode leaves nothing to choose.
+  await change('courses', s.course.id, { group_mode_forced: true })
+  expect((await teacher().editForm({ activityId: id })).groupModes).toBeNull()
+  const away = await s.t.make.grouping()
+  await expect(teacher().change({ activityId: id, ...s.form({}, shared), grouping_id: away.id })).rejects.toMatchObject(wrong({ grouping_id: 'Choose a grouping.' }))
+})
+
+test('the page shows the dates of the reader, and a subsection leads to its place in the course', async () => {
+  const day = (number: number) => new Date(Date.UTC(2030, 0, number))
+  const task = await s.t.make.assignment({ course_id: s.course.id, section_id: s.section.id, due_at: day(1), closes_at: day(2) })
+  await s.t.make.submission({ activity_id: task.id, user_id: s.student.id, extended_until: day(9) })
+  const dates = async (person: typeof s.student) => (await s.t.as(person).content.activity({ activityId: task.id })).dates
+  expect(await dates(s.student)).toMatchObject({ due_at: day(1), extended_until: day(9) })
+  expect(await dates(s.otherStudent)).toMatchObject({ due_at: day(1), extended_until: null })
+
+  await teacher().addSubsection({ sectionId: s.section.id })
+  const { id } = await s.t.db.selectFrom('activities').select('id').where('type', '=', 'subsection').executeTakeFirstOrThrow()
+  expect(await teacher().activity({ activityId: id })).toMatchObject({ leadsTo: `/courses/${s.course.id}#activity-${id}` })
+})

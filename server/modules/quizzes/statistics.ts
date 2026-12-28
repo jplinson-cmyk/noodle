@@ -1,4 +1,5 @@
 import type { FastifyReply } from 'fastify'
+import { round } from '../../../shared/grades.ts'
 import type { StatisticsSet } from '../../../shared/quizzes.ts'
 import type { Activity } from '../../core/activities.ts'
 import type { Context, PersonContext } from '../../core/context.ts'
@@ -194,7 +195,7 @@ export async function download(ctx: PersonContext, reply: FastifyReply, activity
   await startDownload(ctx, 'quiz_statistics.downloaded', { subject: ['activity', activity.id], courseId: activity.course_id })
   const { rows } = await statistics(ctx, activity, group, from)
   const keys = Object.keys(columns) as (keyof typeof columns)[]
-  const cell = (value: Cell): Cell => (typeof value === 'number' ? Number(value.toFixed(2)) : value)
+  const cell = (value: Cell): Cell => (typeof value === 'number' ? round(value, 2) : value)
   return sendTable(
     reply,
     format,

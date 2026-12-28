@@ -1,7 +1,6 @@
-import { groupModeLabels } from '../../../shared/course.ts'
 import type { Strategy } from '../../../shared/workshop.ts'
 import type { Answer } from '../../app/api.ts'
-import { Badge, FileList, Markdown, Select, Time } from '../../ui/index.ts'
+import { Badge, FileList, Markdown, Time } from '../../ui/index.ts'
 
 export const LateBadge = () => <Badge tone="warning">Late</Badge>
 
@@ -79,21 +78,5 @@ function Given({ strategy, criterion, points, level }: { strategy: Strategy; cri
     <p>
       Grade: {points} of {criterion.max_points} {criterion.weight > 1 && <span className="text-muted">(weight {criterion.weight})</span>}
     </p>
-  )
-}
-
-/** Which group a list shows. Nothing when the workshop has no groups. */
-export function GroupPicker({ groups: { mode, options, chosen, everyone }, onChange }: { groups: Answer['workshop']['report']['groups']; onChange: (group: number) => void }) {
-  if (mode === 'none') return null
-  if (options.length === 0) return mode === 'separate' && !everyone && <p className="text-muted">You are not in a group.</p>
-  return (
-    <Select
-      className="max-w-xs"
-      label={groupModeLabels[mode]}
-      empty={everyone ? 'All participants' : 'All my groups'}
-      options={options.map(({ id, name }) => ({ value: id, label: name }))}
-      value={chosen}
-      onChange={(group: number | null) => onChange(group ?? 0)}
-    />
   )
 }

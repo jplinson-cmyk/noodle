@@ -17,7 +17,8 @@ const rows = (points: string) => [
   [g.student.email, points],
   [classmate.email, points],
 ]
-const bring = (item: { id: number }, cells: string[][]) => importGrades(asTeacher(), g.course, { head: ['email', 'x'], rows: cells }, ['email', `item-${item.id}`], true)
+const bring = (item: { id: number }, cells: string[][]) =>
+  importGrades(asTeacher(), g.course, { head: ['email', 'x'], rows: cells, numbers: [2, 3] }, ['email', `item-${item.id}`], true)
 
 /** Often enough that they meet in the middle. A deadlock ends one of them with an error. */
 async function together(...work: (() => Promise<unknown>)[]) {

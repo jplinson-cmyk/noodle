@@ -1,9 +1,8 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { groupModeLabels } from '../../../shared/course.ts'
 import { countEntries, entriesPerPage, isFile, keyOf, moreEntries, type RecordField } from '../../../shared/records.ts'
 import { type Answer, trpc } from '../../app/api.ts'
-import { Alert, Button, Card, Checkbox, EmptyState, Input, Load, Pagination, SearchField, Select, useList } from '../../ui/index.ts'
+import { Alert, Button, Card, Checkbox, EmptyState, GroupMenu, Input, Load, Pagination, SearchField, Select, useList } from '../../ui/index.ts'
 import { EntryCard } from './entry.tsx'
 import { act, Sorting, Toolbar } from './parts.tsx'
 
@@ -79,7 +78,7 @@ function Entries({ activityId, data, search, waiting, filters, setList }: Shown)
       {refusal && <Alert>{refusal}</Alert>}
       {data.missingToComplete > 0 && <Alert>{moreEntries(data.missingToComplete, 'complete this activity')}</Alert>}
       {data.missingToView > 0 && <Alert>{moreEntries(data.missingToView, 'see the entries of others')}</Alert>}
-      <GroupMenu data={data} onChange={(group) => setList({ group })} />
+      <GroupMenu menu={data.menu} value={data.group} onChange={(group) => setList({ group })} />
 
       <Card className="space-y-4">
         <div className="flex flex-wrap items-end gap-4">
@@ -133,22 +132,6 @@ function Entries({ activityId, data, search, waiting, filters, setList }: Shown)
       <Pagination page={data.page} perPage={entriesPerPage} total={total} />
       <Chosen activityId={activityId} ids={chosen} needsApproval={data.needsApproval} onClear={() => setTicked([])} />
     </section>
-  )
-}
-
-function GroupMenu({ data: { menu, group, staff }, onChange }: { data: Data; onChange: (group: number) => void }) {
-  if (!menu) return null
-  // Without a group the page says already that nothing can be added.
-  if (menu.groups.length === 0) return menu.mode === 'separate' && !staff ? <p className="text-muted">You are not in a group.</p> : null
-  return (
-    <Select
-      className="max-w-xs"
-      label={groupModeLabels[menu.mode]}
-      empty={menu.everyone ? 'All participants' : 'All my groups'}
-      options={menu.groups.map(({ id, name }) => ({ value: id, label: name }))}
-      value={group}
-      onChange={(group: number | null) => onChange(group ?? 0)}
-    />
   )
 }
 

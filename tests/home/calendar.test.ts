@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { fetchOutside } from '../../server/core/fetch-outside.ts'
+import { deleteGroup } from '../../server/core/groups.ts'
 import { type EventForm, type EventKind, exportQuery, type ImportForm } from '../../shared/home.ts'
 import { type Kit, makeKit, type Row } from '../kit/index.ts'
 
@@ -104,6 +105,42 @@ test('who may change an event', async () => {
   await remove(mine.id)(t.as(all.student))
   await remove(shared.id)(t.as(all.teacher))
   expect((await stored()).map((row) => row.id)).toEqual([imported.id])
+})
+
+test('a group event is for its members and for staff who see the group', async () => {
+  const mate = await t.make.student(course)
+  const assistant = await t.make.assistant(course)
+  const red = await t.make.groupOf(course, [student, assistant], { name: 'Red' })
+  const blue = await t.make.groupOf(course, [mate], { name: 'Blue' })
+  for (const [group, title] of [
+    [red, 'Red meets'],
+    [blue, 'Blue meets'],
+  ] as const)
+    await save(teacher, { title, type: 'group', group_id: group.id })
+  const titles = async (user: Row<'users'>, hidden: EventKind[] | null = null) =>
+    Object.values((await page(user, { hidden })).days)
+      .flat()
+      .map((entry) => entry.title)
+      .sort()
+  expect(await Promise.all([student, mate, teacher, assistant].map((user) => titles(user)))).toEqual([
+    ['Red meets'],
+    ['Blue meets'],
+    ['Blue meets', 'Red meets'],
+    ['Blue meets', 'Red meets'],
+  ])
+  expect(await titles(await t.make.user())).toEqual([])
+  expect(await titles(student, ['group'])).toEqual([])
+  const file = async (events: string) => (await t.http(student).get(`/calendar/export/download?events=${events}&period=custom&back=0&ahead=9`)).body
+  expect(await file('groups')).toContain('Red: Red meets')
+  expect(await file('courses')).not.toContain('Red meets')
+
+  await t.db.updateTable('courses').set({ group_mode: 'separate' }).execute()
+  expect([await titles(assistant), await titles(teacher)]).toEqual([['Red meets'], ['Blue meets', 'Red meets']])
+  // Its events go with the group, and nobody sees one after leaving the course.
+  await deleteGroup(t.ctx, blue)
+  expect((await stored()).map((row) => row.title)).toEqual(['Red meets'])
+  await t.db.updateTable('enrolments').set({ status: 'suspended' }).where('user_id', '=', student.id).execute()
+  expect(await titles(student)).toEqual([])
 })
 
 test('one or all of a repeated event', async () => {

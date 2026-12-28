@@ -41,7 +41,9 @@ test('a contact request is asked, accepted and ended', async () => {
   await s.prefer(ben, { privacy: 'contacts' })
   await as(ann).addContact({ userId: ben.id })
   await as(ann).addContact({ userId: ben.id })
-  expect(await t.notices(ben)).toEqual([expect.objectContaining({ type: 'message.contact_request', title: 'Ann Archer wants to add you as a contact', url: '/messages?view=requests' })])
+  expect(await t.notices(ben)).toEqual([
+    expect.objectContaining({ type: 'message.contact_request', title: 'Ann Archer wants to add you as a contact', url: '/messages?view=requests' }),
+  ])
   expect(await s.read(ann, await s.chat(ann, ben))).toMatchObject({ canSend: false, person: { relation: 'sent' } })
   expect(await as(ben).list()).toMatchObject({ requests: 1 })
   expect(await s.read(ben, await s.chat(ben, ann))).toMatchObject({ person: { relation: 'received' } })
@@ -155,7 +157,13 @@ test('search leaves out oneself and accounts that are shut, and finds a contact 
   const friend = await t.make.user({ name: 'Aida Archer' })
   await t.make.user({ name: 'Axel Archer' })
   await t.make.contact({ user_id: friend.id, contact_id: ann.id })
-  expect(await s.names(as(ann).search({ text: 'archer' }).then(({ people }) => people))).toEqual(['Aida Archer', 'Alec Archer'])
+  expect(
+    await s.names(
+      as(ann)
+        .search({ text: 'archer' })
+        .then(({ people }) => people),
+    ),
+  ).toEqual(['Aida Archer', 'Alec Archer'])
   // A picture that the browser would not get is not named.
   await t.db
     .updateTable('users')

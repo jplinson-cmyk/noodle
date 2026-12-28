@@ -4,9 +4,9 @@ import type { Context, PersonContext } from '../../core/context.ts'
 import { found } from '../../core/errors.ts'
 import { files, limitMb } from '../../core/files.ts'
 import { itemFor } from '../../core/gradebook.ts'
-import { choices, groupMode, limit, visibleGroups } from '../../core/groups.ts'
+import { menu as groupMenu, limit, visibleGroups } from '../../core/groups.ts'
 import { oneOf } from '../../core/standing.ts'
-import { activity as activityRights, allow, canMark, canTeach, course as courseRights, isYes, workshopSubmission as rights } from '../../rights/index.ts'
+import { activity as activityRights, allow, canMark, course as courseRights, isYes, workshopSubmission as rights } from '../../rights/index.ts'
 import { assessingPercents, finalPercent, finalQuality, formInUse, formReady, pointsOf, referenceOf, shownGrade } from './grading.ts'
 import { ownOf, submissionsOf } from './submissions.ts'
 import { forStaff, forStudent } from './tasks.ts'
@@ -180,10 +180,9 @@ type Listing = { group: number | null; page: number }
 
 /** One page of the students the reader may see here, or of one of their groups. */
 async function studentsOn(ctx: Context, { activity, course }: Place, { group, page }: Listing) {
-  const options = await choices(ctx, activity)
+  const menu = await groupMenu(ctx, activity)
   // A group that was deleted or that this person has left is no choice any more.
-  const chosen = options.some((one) => one.id === group) ? group : null
-  const mode = groupMode(activity, course)
+  const chosen = menu?.groups.some((one) => one.id === group) ? group : null
   const all = studentsOf(ctx, course.id).where(await limit(ctx, activity, 'users.id', chosen))
   const { total } = await all.select((eb) => eb.fn.countAll<number>().as('total')).executeTakeFirstOrThrow()
   const students = await all
@@ -193,12 +192,7 @@ async function studentsOn(ctx: Context, { activity, course }: Place, { group, pa
     .limit(perPage)
     .offset((page - 1) * perPage)
     .execute()
-  return {
-    students,
-    total,
-    perPage,
-    groups: { mode, chosen, options: options.map(({ id, name }) => ({ id, name })), everyone: mode === 'visible' || (await canTeach(ctx, course)) },
-  }
+  return { students, total, perPage, menu, group: chosen }
 }
 
 /** Every assessment that these people got or made, with both names. */

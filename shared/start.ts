@@ -84,5 +84,5 @@ export type ActivityStart = {
   isStaff: boolean
   canEdit: boolean
   /** The activity, its settings and the pages of its type. Empty for students. */
-  tabs: { label: string; url: string }[]
+  tabs: { label: string; url: string; also?: string[] }[]
 }

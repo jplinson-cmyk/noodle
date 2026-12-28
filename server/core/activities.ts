@@ -17,7 +17,8 @@ export type Course = Selectable<DB['courses']>
 export type Section = Selectable<DB['sections']>
 export type Activity = Selectable<DB['activities']>
 
-export type PageLink = { label: string; url: string }
+/** also: other pages that belong to it, such as the one of a single attempt under "Reports". */
+export type PageLink = { label: string; url: string; also?: string[] }
 export type ActivityCategory = 'assessment' | 'collaboration' | 'communication' | 'interactive' | 'resource' | 'other'
 
 /** What a kind of activity supplies. The rest of the platform never checks for a type by name. */

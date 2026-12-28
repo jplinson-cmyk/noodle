@@ -22,7 +22,7 @@ export const FORM_OPTIONS = {
 export type FormOptions = typeof FORM_OPTIONS
 
 const id = z.number().int().positive().nullish()
-const score = (most: number) => z.number().multipleOf(0.01, 'Use at most 2 decimals.').min(0).max(most)
+const score = (most: number) => z.number('Enter a number.').multipleOf(0.01, 'Use at most 2 decimals.').min(0).max(most)
 const text = (most: number) => z.string().trim().max(most)
 
 const level = z.object({

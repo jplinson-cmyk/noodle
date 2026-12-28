@@ -14,6 +14,7 @@ import {
   EmptyState,
   ErrorText,
   Form,
+  GroupMenu,
   Input,
   Pagination,
   RadioGroup,
@@ -25,7 +26,6 @@ import {
   useForm,
   useList,
 } from '../../ui/index.ts'
-import { GroupPicker } from './parts.tsx'
 
 type Page = Answer['workshop']['allocations']
 type Plan = NonNullable<Page['plan']>
@@ -58,7 +58,7 @@ export default function AllocationsPage() {
                     <ByHand activityId={activityId} page={page} />
                   )}
                 </Card>
-                <GroupPicker groups={page.groups} onChange={(group) => setList({ group })} />
+                <GroupMenu menu={page.menu} value={page.group} onChange={(group) => setList({ group })} />
                 {page.total === 0 ? (
                   <EmptyState icon="users" title="No students here yet" />
                 ) : (
