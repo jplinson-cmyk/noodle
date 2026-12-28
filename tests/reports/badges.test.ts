@@ -132,7 +132,7 @@ test('a badge needs a picture and a way to earn it, and only activities of its o
   expect((await api().newBadge({ courseId })).choices).toEqual([{ value: page.id, label: 'Read me' }])
   expect(await wrong(make({ image: null }))).toEqual({ image: 'Choose an image.' })
   expect(await wrong(make({ image: await c.t.http(c.teacher).upload('badge.pdf', '%PDF-1.4 nothing') }))).toHaveProperty('image')
-  expect(await wrong(make({ name: ' ', description: 'x'.repeat(2001) }))).toMatchObject({ name: 'Enter a name.', description: expect.any(String) })
+  expect(await wrong(make({ name: ' ', description: 'x'.repeat(2001) }))).toEqual({ 'form.name': 'Enter a name.', 'form.description': 'Use at most 2000 characters.' })
   for (const { id } of [free, foreign]) expect(await wrong(make({ activities: [id] }))).toHaveProperty('activities')
   expect(await t.db.selectFrom('badges').select('id').execute()).toEqual([])
 

@@ -305,6 +305,21 @@ test('a calendar is imported, updated and removed by its owner only', async () =
   expect(await seen(student)).toEqual(['2026-03-12 From file'])
 })
 
+test('an imported calendar is updated and removed by its owner only', async () => {
+  const all = await t.everybody(course)
+  const { id } = await t.make.calendarSubscription({ user_id: all.student.id, url: 'https://example.com/a.ics' })
+  answers.mockResolvedValue(ics('Lecture'))
+  const nobody = { guest: 'login', stranger: 404, otherStudent: 404, assistant: 404, teacher: 404, manager: 404, administrator: 404 } as const
+  for (const call of [(api: ReturnType<Kit['as']>) => api.home.updateCalendar({ id }), (api: ReturnType<Kit['as']>) => api.home.removeCalendar({ id })])
+    await all.expectRights(call, { ...nobody, student: 'ok' })
+})
+
+test('a new event late at night starts on the day of its hour', async () => {
+  await t.at('2026-03-10 23:30:00')
+  const starts = async (day: string | null) => (await t.as(await t.make.user({ timezone: 'UTC' })).home.eventForm({ id: null, day })).values.starts_at
+  expect([await starts(null), await starts('2026-03-20')]).toEqual(['2026-03-11T00:00', '2026-03-20T00:00'])
+})
+
 test('who may import a calendar for a course and for the site', async () => {
   answers.mockResolvedValue(ics('Lecture'))
   const all = await t.everybody(course)

@@ -141,7 +141,8 @@ export async function readEventForm(ctx: PersonContext, eventId: number | null, 
   const groups = await staffGroups(ctx, courses)
   // The next full hour.
   const soon = local(new Date(Date.now() + 3600 * 1000))
-  const starts_at = `${(day && readDay(day)?.toString()) || local(new Date()).slice(0, 10)}T${soon.slice(11, 13)}:00`
+  // Late at night the next hour is tomorrow's.
+  const starts_at = `${(day && readDay(day)?.toString()) || soon.slice(0, 10)}T${soon.slice(11, 13)}:00`
   const values: EventForm = {
     title: '',
     starts_at,

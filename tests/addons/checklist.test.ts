@@ -8,7 +8,6 @@ import type { Activity } from '../../server/core/activities.ts'
 import { addMembers, removeMembers } from '../../server/core/groups.ts'
 import { duplicateActivity } from '../../server/core/outline.ts'
 import { eraseAccount } from '../../server/modules/accounts/erase.ts'
-import { ownData } from '../../server/modules/accounts/export.ts'
 import type { ActivityInput } from '../../shared/course.ts'
 import { pack, unpack } from '../backups/kit.ts'
 import type { Row } from '../kit/index.ts'
@@ -369,20 +368,17 @@ test('the overview and its file follow the groups', async () => {
   expect(await names(s.assistant)).toEqual([mine.name])
   expect(await names(s.assistant, s.otherGroup.id)).toEqual([mine.name])
   expect((await file(s.assistant, 'format=csv')).body).not.toContain(theirs.email)
-  expect((await file(s.assistant, `format=csv&group=${s.otherGroup.id}`)).body).not.toContain(theirs.email)
+  expect((await file(s.assistant, `format=csv&group=${s.otherGroup.id}`)).statusCode).toBe(404)
 
   const { body, statusCode } = await file(s.teacher, `format=csv&group=${s.otherGroup.id}`)
   expect(statusCode).toBe(200)
-  expect(body).toContain(
-    'Name,Email,Done,Out of,1. Bring a form,2. Read the rules,3. Say hello'.replace(/([^,]* [^,]*)/g, (cell) => (body.includes(`"${cell}"`) ? `"${cell}"` : cell)),
-  )
+  expect(body).toContain('Name,Email,Done,"Out of","1. Bring a form","2. Read the rules","3. Say hello"')
   expect(body).toContain(`${theirs.email},1,2,`)
   expect(body).not.toContain(mine.email)
   expect((await file(s.teacher, 'format=xlsx')).headers['content-type']).toContain('spreadsheetml')
   expect((await file(s.teacher, 'format=json')).statusCode).toBe(404)
   const events = await s.t.db.selectFrom('audit_events').select(['name', 'user_id']).where('name', '=', 'checklist.students.downloaded').execute()
-  expect(events.map((event) => event.user_id)).toEqual([s.assistant.id, s.assistant.id, s.teacher.id, s.teacher.id].slice(0, events.length))
-  expect(events.length).toBeGreaterThanOrEqual(3)
+  expect(events.map((event) => event.user_id)).toEqual([s.assistant.id, s.teacher.id, s.teacher.id])
 
   // Every request asks again, so an assistant who left the group ticks nothing any more.
   await change(list, (was) => ({ ...was, who_ticks: 'teacher' }))
@@ -406,7 +402,7 @@ test('a class and a long list cost no more questions than one student and one it
     await tick(list, 'Bring a form', student)
   }
   expect(await look()).toBeLessThanOrEqual(one)
-  expect(await done()).toBe(oneDone)
+  expect(await done()).toBeLessThanOrEqual(oneDone)
   expect(await checklistType.submitters?.(s.t.ctx, list)).toHaveLength(12)
   expect(await queriesOf(() => show(long, s.student))).toBe(short)
 })
@@ -416,7 +412,7 @@ test('the copy of own data and erasing', async () => {
   await tick(list, 'Bring a form', s.student)
   await tick(list, 'Read the rules', s.otherStudent)
   await tickFor(list, 'Bring a form', s.student, s.teacher)
-  const own = async ({ id }: User) => (await ownData(s.t.ctx, id)).checklists
+  const own = async ({ id }: User) => (await checklist.ownData?.(s.t.ctx, id))?.checklists
   expect(await own(s.student)).toEqual([{ checklist: 'Before you start', items: [{ item: 'Bring a form', ticked_by_you: expect.any(Date), ticked_by_teacher: expect.any(Date) }] }])
   expect(await own(s.teacher)).toEqual([])
 

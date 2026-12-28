@@ -11,7 +11,7 @@ import type { Db } from '../../db/client.ts'
 import type { Answer } from '../../rights/index.ts'
 import { isTaken, loaded, wrongNames } from './names.ts'
 import { BadAddon, isOlder, readManifest } from './package.ts'
-import { followChanges, isInside, say, supervise } from './restart.ts'
+import { followChanges, isInside, say, supervise, watchPlugins } from './restart.ts'
 import { addScreens } from './screens.ts'
 import { folderOf, readState, switchOff } from './state.ts'
 
@@ -20,6 +20,7 @@ export const { version: programVersion } = JSON.parse(readFileSync(path.join(roo
 /** The plugins that are on, for main.ts and worker.ts, which ask once before they start. */
 export async function loadPlugins(db: Db): Promise<Module[]> {
   if (!isInside) return supervise(db)
+  watchPlugins()
   const plugins = await loadAll()
   followChanges()
   return plugins

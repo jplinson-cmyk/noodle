@@ -75,11 +75,11 @@ const file = async (ctx: PersonContext, id: number): Promise<FileRow> =>
 
 /** One that is refused does not stop the others. */
 export async function addFiles(ctx: PersonContext, folderId: number | null, uploads: string[]): Promise<{ added: number; refused: string[] }> {
-  if (folderId !== null) await folder(ctx, folderId)
   const refused: string[] = []
   await inTransaction(ctx, async (ctx) => {
-    // Two uploads at once would each find room for themselves.
+    // Two uploads at once would each find room for themselves, and the folder could be deleted meanwhile.
     await lockPerson(ctx)
+    if (folderId !== null) await folder(ctx, folderId)
     let used = sizeOf(await filesOf(ctx, ctx.user.id))
     for (const upload of uploads) {
       try {
@@ -103,8 +103,12 @@ async function put(ctx: Context, fileId: number, folderId: number | null): Promi
 }
 
 export async function createFolder(ctx: PersonContext, parentId: number | null, name: string): Promise<void> {
-  if (parentId !== null) await folder(ctx, parentId)
-  await ctx.db.insertInto('private_folders').values({ user_id: ctx.user.id, parent_id: parentId, name }).execute()
+  await inTransaction(ctx, async (ctx) => {
+    // The folder around it could be deleted meanwhile.
+    await lockPerson(ctx)
+    if (parentId !== null) await folder(ctx, parentId)
+    await ctx.db.insertInto('private_folders').values({ user_id: ctx.user.id, parent_id: parentId, name }).execute()
+  })
 }
 
 /** The ending of a file stays, so it still opens in the right program. */

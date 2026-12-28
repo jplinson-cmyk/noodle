@@ -45,7 +45,8 @@ export async function supervise(db: Db): Promise<never> {
     })
     program.on('exit', (code) => {
       clearTimeout(late)
-      if (loading && !stopping) switchOff(loading, 'It stopped the program while it was loading.')
+      // When another one was switched off since the start, that one can be to blame: it is tried once more without it.
+      if (loading && !stopping && stateText() === before) switchOff(loading, 'It stopped the program while it was loading.')
       if (!stopping && stateText() !== before) run()
       else process.exit(code ?? 1)
     })
@@ -84,8 +85,10 @@ export function followChanges(): void {
   }
   process.once('disconnect', stop)
   setInterval(() => stateText() !== known && stop(), 1000).unref()
+}
 
-  // A mistake outside of any request ends the whole program. If it came from a plugin, the program starts again without it.
+/** A mistake outside of any request ends the whole program. If it came from a plugin, the program starts again without it. Before the first is loaded. */
+export function watchPlugins(): void {
   const folder = `${pathToFileURL(config.addonsFolder).href}/`
   process.on('uncaughtExceptionMonitor', (error) => {
     const id = error?.stack?.split(folder)[1]?.split('/')[0]

@@ -241,7 +241,8 @@ test.each(both)('a teacher makes a survey: %s', long, async (name, window) => {
   await question.fill('What would you change?')
   await press(visit, 'Save')
   await says(visit, 'What would you change?')
-  expect(await focused(visit)).toMatch(/^edit-\d+$/)
+  // The text shows in the field before it is saved, so the form may still be open here.
+  await expect.poll(() => focused(visit)).toMatch(/^edit-\d+$/)
   await press(visit, 'Delete item 4')
   await agree(visit)
   await says(visit, 'Deleted.')

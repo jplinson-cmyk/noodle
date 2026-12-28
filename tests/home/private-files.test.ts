@@ -30,6 +30,39 @@ const places = async () => Object.fromEntries((await home().privateFiles()).file
 const fileId = async (name: string) => (await home().privateFiles()).files.find((file) => file.name === name)?.id ?? 0
 const notFound = { code: 'NOT_FOUND' }
 
+test('deleting a folder while another window puts something in it breaks nothing', async () => {
+  const broke: string[] = []
+  for (let round = 0; round < 8; round++) {
+    const parentId = await folder(`Round ${round}`)
+    const upload = await t.http(me).upload('a.pdf', pdf)
+    const done = await Promise.allSettled([
+      home().deleteItem({ kind: 'folder', id: parentId }),
+      home().createFolder({ parentId, name: 'Inside' }),
+      home().addFiles({ folderId: parentId, uploads: [upload] }),
+    ])
+    for (const one of done) if (one.status === 'rejected' && one.reason.code !== 'NOT_FOUND') broke.push(one.reason.message)
+  }
+  expect(broke).toEqual([])
+})
+
+test('nobody else reaches a file or a folder by its number', async () => {
+  const all = await t.everybody(await t.make.course())
+  me = all.student
+  const [box, other] = [await folder('Box'), await folder('Other')]
+  await add(null, 'a.pdf')
+  const id = await fileId('a.pdf')
+  const nobody = { guest: 'login', stranger: 404, otherStudent: 404, assistant: 404, teacher: 404, manager: 404, administrator: 404 } as const
+  for (const call of [
+    (api: ReturnType<Kit['as']>) => api.home.createFolder({ parentId: box, name: 'x' }),
+    (api: ReturnType<Kit['as']>) => api.home.addFiles({ folderId: box, uploads: ['none'] }),
+    (api: ReturnType<Kit['as']>) => api.home.renameItem({ kind: 'file', id, name: 'b' }),
+    (api: ReturnType<Kit['as']>) => api.home.moveItem({ kind: 'folder', id: other, into: box }),
+    (api: ReturnType<Kit['as']>) => api.home.moveItem({ kind: 'file', id, into: box }),
+    (api: ReturnType<Kit['as']>) => api.home.deleteItem({ kind: 'file', id }),
+  ])
+    await all.expectRights(call, { ...nobody, student: 'ok' })
+})
+
 test('files and folders are added, moved, renamed and deleted', async () => {
   const term = await folder('Term 1')
   expect(await add(term, 'notes.pdf')).toEqual({ added: 1, refused: [] })

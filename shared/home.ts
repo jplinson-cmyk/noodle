@@ -48,7 +48,6 @@ export type TimelineChoices = z.infer<typeof timelineChoices>
 /* The calendar */
 
 export const calendarViews = { month: 'Month', day: 'Day', upcoming: 'Upcoming events' } as const
-export type CalendarView = keyof typeof calendarViews
 
 export const eventKinds = { user: 'User', group: 'Group', course: 'Course', site: 'Site' } as const
 export type EventKind = keyof typeof eventKinds

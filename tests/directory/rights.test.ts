@@ -72,6 +72,10 @@ test('managers and administrators', { timeout: 180_000 }, async () => {
     async (api) => api.directory.courses.restore({ courseId: (await t.make.course({ deleted_at: new Date() })).id }),
   ]
   for (const call of calls) await expectRights(call, { ...nobody, manager: 'ok', administrator: 'ok' })
+  // With a file and a ticket that the server never gave out, those who may upload are stopped one step later.
+  await expectRights((api) => api.directory.upload.next({ ticket: 'made-up' }), { ...nobody, manager: 403, administrator: 403 })
+  const check = (api: Api) => api.directory.upload.check({ file: 'made-up', separator: ',', mode: 'add', role: 'member', cohort_id: null, invite: true })
+  await expectRights(check, { ...nobody, manager: 400, administrator: 400 })
 })
 
 test('administrators only', { timeout: 180_000 }, async () => {

@@ -3,7 +3,7 @@ import { type FormEvent, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { type Answer, trpc } from '../../app/api.ts'
 import { useCurrentPerson, useSite } from '../../app/start.ts'
-import { Button, Card, EmptyState, Heading, Input, Load, Markdown, PageHeader, Pagination, TextLink, useList } from '../../ui/index.ts'
+import { Button, Card, EmptyState, Input, Load, Markdown, PageHeader, Pagination, TextLink, useList } from '../../ui/index.ts'
 
 type Front = NonNullable<Answer['home']['front']>
 
@@ -94,7 +94,7 @@ function Categories({ categories }: { categories: Front['categories'] }) {
   if (!categories.length) return null
   return (
     <section aria-label="Course categories">
-      <Heading className="mb-4 text-2xl/7">Course categories</Heading>
+      <h2 className="mb-4 text-2xl/7 font-bold">Course categories</h2>
       <ul className="divide-y divide-line rounded-md border border-line bg-surface">
         {categories.map(({ id, name, depth, courses }) => (
           <li key={id}>
@@ -117,7 +117,7 @@ function Courses({ courses }: { courses: Front['courses'] }) {
   if (!courses) return null
   return (
     <section aria-label="Available courses">
-      <Heading className="mb-4 text-2xl/7">Available courses</Heading>
+      <h2 className="mb-4 text-2xl/7 font-bold">Available courses</h2>
       {courses.total === 0 ? (
         <EmptyState icon="book-open" title="No courses are open yet." />
       ) : (

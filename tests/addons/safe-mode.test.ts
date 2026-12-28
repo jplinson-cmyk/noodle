@@ -56,25 +56,22 @@ test('a plugin that is on is loaded, and the program starts again by itself afte
 })
 
 const core = '../../../../server/core'
+const late = (ms: number) => ({ 'server/kind.ts': `import '${core}/errors.ts'\nsetTimeout(() => { throw new Error('Too late') }, ${ms})\nexport const kind = { key: 'sample' }` })
 test.each<[string, Record<string, string | null>, string]>([
   ['throws', { 'server/module.ts': "throw new Error('Out of paper')" }, 'Out of paper'],
   ['is no TypeScript', { 'server/kind.ts': 'export const kind = {' }, ''],
   ['is for an older Noodle', { 'server/module.ts': null, 'register.php': '<?php' }, 'It was made for an older Noodle. Install its newest version.'],
   ['ends the program', { 'server/module.ts': 'process.exit(3)' }, 'It stopped the program while it was loading.'],
-  [
-    'ends the program a moment later',
-    { 'server/kind.ts': `import '${core}/errors.ts'\nsetTimeout(() => { throw new Error('Too late') }, 300)\nexport const kind = { key: 'sample' }` },
-    'It stopped the program: Too late',
-  ],
+  ['ends the program while another one is loading', late(0), 'It stopped the program: Too late'],
+  ['ends the program a moment later', late(500), 'It stopped the program: Too late'],
   ['uses a name of the program', { 'server/module.ts': "export default { name: 'quizzes' }" }, 'Wrong or missing: name quizzes'],
 ])('a plugin that %s is switched off, and the others work', async (_, files, reason) => {
   place('sample', plugin('sample', files), true)
   other()
-  const { ready, last } = start()
+  const { last } = start()
   await expect.poll(() => readState()?.sample?.on, { timeout: 60_000 }).toBe(false)
   expect(readState()?.sample?.failed).toContain(reason)
   await expect.poll(last, { timeout: 60_000 }).toBe('other')
-  await ready(files['server/kind.ts']?.includes('Too late') ? 2 : 1)
   expect(readState()?.other).toEqual(healthy)
 })
 

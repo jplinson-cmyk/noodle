@@ -4,6 +4,7 @@ import path from 'node:path'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { config } from '../../server/config.ts'
 import { runWaiting } from '../../server/core/jobs.ts'
+import '../../server/modules/index.ts'
 import { runFolder } from '../kit/env.ts'
 import { type Look, type Program, startProgram, type Visit } from './kit.ts'
 
@@ -63,7 +64,7 @@ test.each(both)('a course is backed up, saved, restored and deleted: %s', long, 
   // The page finds out by itself.
   const save = page.getByRole('link', { name: 'Download', exact: true }).first()
   await save.waitFor()
-  await look(admin, `course-backups-done-${window}`, ['400: /api/backups.start'])
+  await look(admin, `course-backups-done-${window}`)
   const [download] = await Promise.all([page.waitForEvent('download'), save.click()])
   const file = path.join(folder, download.suggestedFilename())
   expect(download.suggestedFilename()).toMatch(/^[a-z0-9-]+-\d{4}-\d\d-\d\d-\d{4}\.zip$/)

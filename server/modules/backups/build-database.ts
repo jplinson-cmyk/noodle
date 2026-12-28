@@ -46,7 +46,7 @@ export async function buildDatabase(): Promise<void> {
 
   console.log(isNew ? 'Making the database. This takes about a minute.' : 'Building the database again from the backup. This takes about a minute.')
   try {
-    await build(isNew, isNew ? newSettings() : restoredSettings(), from)
+    await build(isNew, isNew ? newSettings(readFileSync('.env.example', 'utf8')) : restoredSettings(readFileSync('.env', 'utf8')), from)
   } catch (error) {
     stopWork()
     const why = error instanceof Error ? error.message : String(error)
@@ -127,7 +127,7 @@ function set(settings: string, name: string, value: string): string {
 const ownPort = (settings: string) => (['', '5432'].includes(parseEnv(settings).DB_PORT ?? '') ? set(settings, 'DB_PORT', '5433') : settings)
 
 /** The settings of a new site: the example file with its own key and password. */
-function newSettings(): string {
+export function newSettings(example: string): string {
   const own = {
     APP_ENV: 'production',
     APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
@@ -135,12 +135,11 @@ function newSettings(): string {
     DB_PASSWORD: randomBytes(24).toString('hex'),
     LOG_LEVEL: 'warn',
   }
-  return ownPort(Object.entries(own).reduce((settings, [name, value]) => set(settings, name, value), readFileSync('.env.example', 'utf8')))
+  return ownPort(Object.entries(own).reduce((settings, [name, value]) => set(settings, name, value), example))
 }
 
 /** The files are in this folder now, wherever they were. A copy must never change those of the real site. */
-function restoredSettings(): string {
-  const old = readFileSync('.env', 'utf8')
+export function restoredSettings(old: string): string {
   const { DB_USERNAME, DB_PASSWORD } = parseEnv(old)
   const own = {
     DB_HOST: '127.0.0.1',

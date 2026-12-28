@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
-import { CourseNav, useCourse } from '../../app/course.tsx'
+import { useCourse } from '../../app/course.tsx'
 import { told } from '../../app/failure.ts'
 import { useFrame } from '../../app/frame.tsx'
 import { Badge, Button, Card, EmptyState, Heading, Load, PageHeader, toast } from '../../ui/index.ts'
@@ -53,7 +53,6 @@ export default function ToolsPage() {
               )
             }
           />
-          {courseId !== null && <CourseNav courseId={courseId} />}
           <p className="mb-6 text-muted">{courseId === null ? 'Tools you add here can be used in every course.' : 'Tools you add here can only be used in this course.'}</p>
           {edited && <ToolForm key={edited.id} courseId={courseId} toolId={edited.id} close={close} />}
           {tools.length === 0 && !edited && <EmptyState icon="puzzle-piece" title="No tools yet" />}

@@ -59,6 +59,8 @@ test.each(both)('a teacher adds a tool and an activity, and a student opens it: 
   await teacher.go(`/courses/${course}/lti-tools`)
   await title(teacher, 'External tools')
   if (window === 'phone') await text(teacher, 'No tools yet')
+  // As in Noodle 1, this page has no row of course tabs.
+  expect(await teacher.page.getByRole('navigation', { name: 'Course', exact: true }).count()).toBe(0)
   await look(teacher, `tools-${window}`)
 
   await press(teacher, 'Add tool')

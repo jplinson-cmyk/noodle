@@ -286,6 +286,28 @@ test.each(both)('the bell, all notices and what somebody wants to hear: %s', lon
   expect(await visit.problems()).toEqual([])
 })
 
+test('the next conversation starts fresh: at its end, nothing ticked, its newest 50', long, async () => {
+  const [ida, jon] = [await classmate('Ida Iversen'), await classmate('Jon Jansen')]
+  const lines = (name: string) => Array.from({ length: 120 }, (_, n): [boolean, string, number] => [false, `${name} ${n + 1}`, 200 - n])
+  await talk(ids.student5, ida.id, lines('Ida'))
+  await talk(ids.student5, jon.id, lines('Jon'))
+  const visit = await program.open('student5', {})
+  const { page } = visit
+  await visit.go('/messages')
+  await page.getByRole('link', { name: /Ida Iversen/ }).click()
+  const log = page.getByRole('log')
+  await log.getByText('Ida 120', { exact: true }).waitFor()
+  await press(visit, 'Show older messages')
+  await log.getByText('Ida 21', { exact: true }).waitFor({ state: 'attached' })
+  await log.evaluate((one) => (one.scrollTop = 0))
+  await choose(visit, 'Select messages')
+  await page.getByRole('link', { name: /Jon Jansen/ }).click()
+  await log.getByText('Jon 120', { exact: true }).waitFor()
+  await expect.poll(() => log.evaluate((one) => Math.round(one.scrollHeight - one.clientHeight - one.scrollTop))).toBeLessThan(3)
+  expect([await log.getByText(/^Jon \d+$/).count(), await page.getByRole('button', { name: 'Delete selected messages' }).count()]).toEqual([50, 0])
+  expect(await visit.problems()).toEqual([])
+})
+
 test('a conversation of others and messages that are turned off are not there', long, async () => {
   const mine = await talk(ids.student3, ids.student4, [[true, 'Between us', 1]])
   const visit = await program.open('admin', {})
