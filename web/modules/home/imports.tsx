@@ -63,12 +63,18 @@ function Calendars({ calendars }: Pick<Imported, 'calendars'>) {
           <td>
             <div className="flex gap-2">
               {hasAddress && (
-                <Button size="sm" busy={update.isPending && update.variables.id === id} onClick={() => update.mutate({ id })}>
-                  Update now<span className="sr-only">: {name}</span>
+                <Button size="sm" aria-label={`Update now: ${name}`} busy={update.isPending && update.variables.id === id} onClick={() => update.mutate({ id })}>
+                  Update now
                 </Button>
               )}
-              <Button size="sm" busy={remove.isPending && remove.variables.id === id} confirm="Remove this calendar and all its events?" onClick={() => remove.mutate({ id })}>
-                Remove<span className="sr-only">: {name}</span>
+              <Button
+                size="sm"
+                aria-label={`Remove: ${name}`}
+                busy={remove.isPending && remove.variables.id === id}
+                confirm="Remove this calendar and all its events?"
+                onClick={() => remove.mutate({ id })}
+              >
+                Remove
               </Button>
             </div>
           </td>

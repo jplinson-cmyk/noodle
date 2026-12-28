@@ -24,6 +24,7 @@ import {
   TextLink,
   useForm,
 } from '../../ui/index.ts'
+import { Prose } from '../content/parts.tsx'
 import { count } from './parts.tsx'
 
 type View = NonNullable<Answer['lesson']['current']>
@@ -118,7 +119,8 @@ function Playing({ activityId, courseId, view, again }: { activityId: number; co
           ) : page ? (
             <Card className="space-y-6">
               <Top steps={steps}>{page.title}</Top>
-              <Markdown text={page.body} />
+              {/* Not under a question, where a link could give the answer away. */}
+              {page.type === 'content' ? <Prose courseId={courseId} text={page.body} /> : <Markdown text={page.body} />}
               {page.type === 'content' ? (
                 <div className="flex flex-wrap gap-2">
                   {page.choices.map(({ id, text }, i) => (

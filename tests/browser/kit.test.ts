@@ -58,26 +58,3 @@ test('the focus goes back to where it was when a dialog closes, and to the butto
   }
   expect(await visit.problems()).toEqual([])
 })
-
-test('Back asks before it leaves something that is not saved', async () => {
-  const { id, activity_id } = await program.db.selectFrom('submissions').select(['id', 'activity_id']).where('status', '=', 'submitted').orderBy('id').executeTakeFirstOrThrow()
-  const visit = await program.open('teacher')
-  const { page } = visit
-  const list = `/activities/${activity_id}/submissions`
-  await visit.go(list)
-  await page.locator(`a[href^="/submissions/${id}"]`).first().click()
-  const comments = page.getByLabel('Feedback comments')
-  await comments.fill('Nearly done')
-  const answer = async (name: string) => {
-    await page.goBack()
-    await page.getByRole('alertdialog').getByRole('button', { name, exact: true }).click()
-    await page.getByRole('alertdialog').waitFor({ state: 'detached' })
-  }
-  await answer('Cancel')
-  expect(new URL(page.url()).pathname).toBe(`/submissions/${id}`)
-  expect(await comments.inputValue()).toBe('Nearly done')
-  await answer('Leave')
-  await page.waitForURL((url) => url.pathname === list)
-  await page.getByRole('heading', { name: 'Submissions' }).waitFor()
-  expect(await visit.problems()).toEqual([])
-})

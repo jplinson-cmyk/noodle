@@ -111,7 +111,7 @@ test.each(both)('a student starts a discussion, answers and changes it: %s', lon
   await says(visit, 'photo.txt: Each file can be up to 10 KB here.')
   await look(visit, `create-${name}`)
   await page.getByLabel('Subject').fill('Do corals sleep?')
-  await page.getByLabel('Message').fill('I saw them **closed** at noon.')
+  await page.getByRole('textbox', { name: 'Message' }).fill('I saw them **closed** at noon.')
   await file.setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Closed at noon.') })
   await says(visit, 'notes.txt')
   await press(visit, 'Post to forum')
@@ -132,7 +132,7 @@ test.each(both)('a student starts a discussion, answers and changes it: %s', lon
   await expect.poll(() => answer.evaluate((one) => one === document.activeElement)).toBe(true)
 
   await answer.getByRole('button', { name: 'Edit' }).click()
-  await answer.getByLabel('Message').fill('They were wide open at night.')
+  await answer.getByRole('textbox', { name: 'Message' }).fill('They were wide open at night.')
   await look(visit, `edit-${name}`)
   await answer.getByRole('button', { name: 'Save changes' }).click()
   await says(visit, 'Message saved.')

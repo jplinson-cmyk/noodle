@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { type StatisticsSet, statisticsSets } from '../../../shared/quizzes.ts'
+import { points, type StatisticsSet, statisticsSets } from '../../../shared/quizzes.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Badge, EmptyState, Heading, Help, Load, Select, Table, useList } from '../../ui/index.ts'
 import { Bars, Download, type Frame, ReportPage } from './report-parts.tsx'
@@ -11,8 +11,8 @@ export default function StatisticsPage() {
 type Statistics = Answer['quizzes']['statistics']
 
 const none = '\u2013'
-const percent = (value: number | null) => (value === null ? none : `${value.toFixed(2)}%`)
-const plain = (value: number | null) => (value === null ? none : value.toFixed(4))
+const percent = (value: number | null) => (value === null ? none : `${points(value, 2)}%`)
+const plain = (value: number | null) => (value === null ? none : points(value, 4))
 
 function Statistics({ activityId, frame, group }: { activityId: number; frame: Frame; group: number | null }) {
   const [list, setList] = useList({ from: 'highest' })

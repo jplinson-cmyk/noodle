@@ -93,10 +93,11 @@ sendMail(ctx, to, { subject, greeting, lines, button, ... })      limit(key, max
 time.toUtc(ctx, local, field)      time.forInput(ctx, moment)      time.show(ctx, moment)      time.zoneOf(ctx)      time.clockOf(ctx)
 clean(text)      contains(column, search)      escapeHtml      slug
 
-// files.ts, body-images.ts, download.ts
+// files.ts, body-images.ts, download.ts, csv.ts
 files.store(ctx, { to: ['activity', id], collection, upload, only, maxKb, course, field })      files.write      files.copy      files.of(ctx, 'activity', ids, collection)      files.remove(ctx, ...rows)      files.url(file)      files.view(file)
 bodyImages.append(ctx, to, body, { upload, alt, field })      bodyImages.prune(ctx, owner, body)      bodyImages.copy(ctx, from, to, body)
 startDownload(ctx, 'grades.downloaded', { courseId })      sendTable(reply, format, name, head, rows, separator?)      sendZip(reply, name, entries)      sendFile(...)
+readCsv(text): { rows, numbers, separator }      // numbers: the number of each row as a spreadsheet shows it, for messages such as "Row 7: ..."
 
 // completion.ts
 viewed(ctx, activity)      record(ctx, activity, who, 'submitted')      forget(ctx, activity, who)      recheck(ctx, activity)      progress(ctx, courseIds, userId)      tracked(ctx, courseId)
