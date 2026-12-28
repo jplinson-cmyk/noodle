@@ -286,25 +286,22 @@ test.each(both)('the bell, all notices and what somebody wants to hear: %s', lon
   expect(await visit.problems()).toEqual([])
 })
 
-test('the next conversation starts fresh: at its end, nothing ticked, its newest 50', long, async () => {
-  const [ida, jon] = [await classmate('Ida Iversen'), await classmate('Jon Jansen')]
-  const lines = (name: string) => Array.from({ length: 120 }, (_, n): [boolean, string, number] => [false, `${name} ${n + 1}`, 200 - n])
-  await talk(ids.student5, ida.id, lines('Ida'))
-  await talk(ids.student5, jon.id, lines('Jon'))
+test('a message that comes in does not move what is being read further up', long, async () => {
+  const ida = await classmate('Ida Iversen')
+  const conversation = await talk(ids.student5, ida.id, Array.from({ length: 60 }, (_, n): [boolean, string, number] => [false, `Ida ${n + 1}`, 100 - n]))
   const visit = await program.open('student5', {})
   const { page } = visit
-  await visit.go('/messages')
-  await page.getByRole('link', { name: /Ida Iversen/ }).click()
+  await page.clock.install()
+  await visit.go(`/messages/${conversation}`)
   const log = page.getByRole('log')
-  await log.getByText('Ida 120', { exact: true }).waitFor()
-  await press(visit, 'Show older messages')
-  await log.getByText('Ida 21', { exact: true }).waitFor({ state: 'attached' })
-  await log.evaluate((one) => (one.scrollTop = 0))
-  await choose(visit, 'Select messages')
-  await page.getByRole('link', { name: /Jon Jansen/ }).click()
-  await log.getByText('Jon 120', { exact: true }).waitFor()
-  await expect.poll(() => log.evaluate((one) => Math.round(one.scrollHeight - one.clientHeight - one.scrollTop))).toBeLessThan(3)
-  expect([await log.getByText(/^Jon \d+$/).count(), await page.getByRole('button', { name: 'Delete selected messages' }).count()]).toEqual([50, 0])
+  await log.getByText('Ida 60', { exact: true }).waitFor()
+  await log.evaluate((one) => (one.scrollTop = 300))
+  const read = log.getByText('Ida 20', { exact: true })
+  const before = (await read.boundingBox())?.y
+  await make.message({ conversation_id: conversation, sender_id: ida.id, body: 'And one more' })
+  await page.clock.fastForward(11_000)
+  await log.getByText('And one more').waitFor({ state: 'attached' })
+  expect((await read.boundingBox())?.y).toBe(before)
   expect(await visit.problems()).toEqual([])
 })
 

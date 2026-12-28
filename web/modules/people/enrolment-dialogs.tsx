@@ -12,12 +12,13 @@ type OfMany = { courseId: number; ids: number[]; close: () => void }
 
 /* One person */
 
-export function EditEnrolment({ courseId, id, title, close }: OfOne & { title: string }) {
+export function EditEnrolment({ courseId, id, title, close, removed }: OfOne & { title: string; removed: () => void }) {
   const end = useMutation(
     trpc.people.end.mutationOptions({
       ...told,
       onSuccess: ({ name }) => {
         toast(`${name} was removed. Their work and marks are kept.`)
+        removed()
         close()
       },
     }),

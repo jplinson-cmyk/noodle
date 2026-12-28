@@ -355,7 +355,10 @@ export async function readEnrolment(ctx: Context, course: Course, id: number) {
 
 export async function saveEnrolment(ctx: Context, course: Course, id: number, form: z.output<typeof enrolmentForm>): Promise<void> {
   const enrolment = await openToChange(ctx, course, id)
-  await changeEnrolment(ctx, enrolment, { status: form.status, ...(await dates(ctx, form)) })
+  const given = await dates(ctx, form)
+  // The field shows whole minutes. A date that nobody touched stays as it is, or its seconds would go and it would count as changed.
+  const kept = async (name: 'starts_at' | 'ends_at') => ((form[name] ?? '') === (await time.forInput(ctx, enrolment[name])) ? enrolment[name] : given[name])
+  await changeEnrolment(ctx, enrolment, { status: form.status, starts_at: await kept('starts_at'), ends_at: await kept('ends_at') })
 }
 
 export async function giveRole(ctx: Context, course: Course, id: number, role: CourseRoleName): Promise<void> {

@@ -261,7 +261,7 @@ test.each(both)('a teacher makes a survey: %s', long, async (name, window) => {
   await agree(visit, 'Replace')
   await at(visit, `/activities/${id}/feedback/questions`)
   await says(visit, `Questions added from "After an evening, ${name}".`)
-  expect(await page.getByRole('button', { name: /^Delete item/ }).count()).toBe(3)
+  await expect.poll(() => page.getByRole('button', { name: /^Delete item/ }).count()).toBe(3)
 
   await follow(visit, 'Preview questions')
   await page.getByRole('heading', { name: 'Preview' }).waitFor()

@@ -116,7 +116,7 @@ const candidates = (ctx: Context, courseId: number) =>
     .where('course_id', '=', courseId)
     .where('type', '!=', 'subsection')
     .where('deleted_at', 'is', null)
-    .orderBy('position')
+    .orderBy('title')
     .orderBy('id')
 
 /** The columns that the form fills, checked against the site and against this course, or null for a new one. */

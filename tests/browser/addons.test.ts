@@ -1,17 +1,18 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { afterAll, beforeAll, expect, test } from 'vitest'
+import { hash } from 'bcryptjs'
+import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest'
 import { assemble, zipOf } from '../../dev/addons.ts'
 import { root } from '../../server/config.ts'
 import { openPackage } from '../../server/modules/addons/package.ts'
-import { testPassword } from '../kit/make.ts'
 import { type Look, type Program, startProgram, type Visit } from './kit.ts'
 
 /** A site with its own folder for add-ons, and the packages of extras/ as dev/addons.ts makes them. The tests follow one another. */
 
 const temp = mkdtempSync(path.join(tmpdir(), 'noodle-addons-'))
 const addons = path.join(temp, 'addons')
+const password = 'Correct-horse-9'
 const zips = { checklist: path.join(temp, 'plugin-checklist.zip'), lantern: path.join(temp, 'theme-lantern.zip') }
 
 let program: Program
@@ -22,6 +23,11 @@ beforeAll(async () => {
   for (const id of ['checklist', 'lantern'] as const) writeFileSync(zips[id], zipOf(await openPackage(path.join(temp, 'work', id))))
   Object.assign(process.env, { ADDONS: 'true', ADDONS_FOLDER: addons })
   program = await startProgram()
+  await program.db
+    .updateTable('users')
+    .set({ password: await hash(password, 4) })
+    .where('email', '=', 'admin@noodle.test')
+    .execute()
   admin = await program.open('admin')
 }, 300_000)
 afterAll(async () => {
@@ -51,7 +57,7 @@ const title = ({ page }: Visit, name: string) => page.getByRole('heading', { lev
 async function install(file: string) {
   await admin.go('/admin/addons')
   await admin.page.getByLabel('Zip file').setInputFiles(file)
-  await admin.page.getByLabel('Your password').fill(testPassword)
+  await admin.page.getByLabel('Your password').fill(password)
   await button(admin, 'Install').click()
 }
 /** While the program is away its questions fail, and that is all right. */
@@ -62,7 +68,11 @@ async function again(message: string) {
   await admin.page.waitForLoadState('networkidle')
   await admin.problems()
 }
-const typePassword = () => admin.page.getByLabel('Your password').fill(testPassword)
+if (shots)
+  beforeEach(({ onTestFailed }) => {
+    onTestFailed(async () => admin.shot(`${shots}/failed.png`))
+  })
+const typePassword = () => admin.page.getByLabel('Your password').fill(password)
 
 let list = ''
 
@@ -102,7 +112,8 @@ test('a teacher makes a checklist and a student ticks it', long, async () => {
   expect(await page.getByRole('group', { name: /^Item \d+$/ }).count()).toBe(7)
   await page.getByLabel('Who ticks the items').selectOption({ label: 'Both, each their own tick, and the one of the teacher counts' })
   await look(teacher, 'form')
-  await page.locator('form button[type=submit]').first().click()
+  await page.getByRole('radio', { name: 'Tick everything you must do' }).check()
+  await button(teacher, 'Save and display').click()
   await page.waitForURL(/\/activities\/\d+$/)
   await title(teacher, 'Before the field trip')
   await page.getByText('Pack your boots').waitFor()

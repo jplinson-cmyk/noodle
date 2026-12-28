@@ -1,4 +1,4 @@
-import type { Selectable } from 'kysely'
+import { type Selectable, sql } from 'kysely'
 import { audit } from '../../core/audit.ts'
 import { type Context, inTransaction } from '../../core/context.ts'
 import { fieldErrors } from '../../core/errors.ts'
@@ -47,11 +47,17 @@ export async function within(ctx: Context, id: number): Promise<number[]> {
   return all.slice(from, next < 0 ? undefined : next).map((branch) => branch.category.id)
 }
 
+/**
+ * One change of the tree at a time, as in Noodle 1. Locked rows are not enough: two new categories with one ID number
+ * would not see each other, and two moves into each other would make a loop.
+ */
+const lockTree = (ctx: Context) => sql`lock table categories in share row exclusive mode`.execute(ctx.db)
+
 /** Adds a category (null), or changes one. A new or moved one goes to the end. */
 export async function save(ctx: Context, category: Category | null, values: CategoryValues): Promise<Category> {
   return inTransaction(ctx, async (ctx) => {
-    // Two people who move two categories into each other at the same moment would make a loop.
-    const rows = await ctx.db.selectFrom('categories').select(['id', 'parent_id', 'position', 'idnumber']).orderBy('id').forUpdate().execute()
+    await lockTree(ctx)
+    const rows = await ctx.db.selectFrom('categories').select(['id', 'parent_id', 'position', 'idnumber']).execute()
     const parents = new Map(rows.map((row) => [row.id, row.parent_id]))
     for (let id = values.parent_id; category && id !== null; id = parents.get(id) ?? null) {
       if (id === category.id) fieldErrors({ parent_id: 'A category cannot sit inside itself.' })
@@ -75,6 +81,7 @@ export async function save(ctx: Context, category: Category | null, values: Cate
 /** step is -1 (up) or 1 (down). At either end nothing happens. */
 export async function move(ctx: Context, category: Category, step: -1 | 1): Promise<void> {
   await inTransaction(ctx, async (ctx) => {
+    await lockTree(ctx)
     const ids = (await siblings(ctx, category.parent_id)).map((one) => one.id)
     const from = ids.indexOf(category.id)
     const other = ids[from + step]
@@ -86,6 +93,7 @@ export async function move(ctx: Context, category: Category, step: -1 | 1): Prom
 export async function sort(ctx: Context, parentId: number | null, by: 'name' | 'idnumber', descending: boolean): Promise<void> {
   const compare = new Intl.Collator('en', { numeric: true, sensitivity: 'base' }).compare
   await inTransaction(ctx, async (ctx) => {
+    await lockTree(ctx)
     const all = await siblings(ctx, parentId)
     const filled = all.filter((one) => one[by]).sort((one, other) => compare(one[by] as string, other[by] as string) * (descending ? -1 : 1))
     await number(
@@ -101,6 +109,7 @@ export async function sort(ctx: Context, parentId: number | null, by: 'name' | '
  */
 export async function setVisible(ctx: Context, category: Category, visible: boolean): Promise<void> {
   await inTransaction(ctx, async (ctx) => {
+    await lockTree(ctx)
     if (visible && category.parent_id !== null && (await isHidden(ctx, category.parent_id))) {
       fieldErrors({ category: `Show the category around ${category.name} first.` })
     }
@@ -113,6 +122,7 @@ export async function setVisible(ctx: Context, category: Category, visible: bool
 /** Whatever is inside moves to `into` first. Without it the category has to be empty; deleted courses count too. */
 export async function remove(ctx: Context, category: Category, into: Category | null = null): Promise<void> {
   await inTransaction(ctx, async (ctx) => {
+    await lockTree(ctx)
     const courses = await ctx.db.selectFrom('courses').select('id').where('category_id', '=', category.id).orderBy('id').execute()
     const children = await siblings(ctx, category.id)
     if (!into && courses.length + children.length > 0) {
@@ -149,7 +159,6 @@ async function updateCourses(ctx: Context, categoryId: number): Promise<void> {
 const siblings = (ctx: Context, parentId: number | null) =>
   inOrder(ctx)
     .where('parent_id', parentId === null ? 'is' : '=', parentId)
-    .forUpdate()
     .execute()
 
 async function number(ctx: Context, ids: number[]): Promise<void> {

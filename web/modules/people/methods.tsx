@@ -89,7 +89,7 @@ function MethodRow({
       <th scope="row" className="wrap-break-word max-md:w-full max-md:pb-0">
         {name} {!enabled && <Badge>Off</Badge>}
         {type === 'guest' && enabled && !guestsAllowed && <p className="text-sm">Guest access is switched off for the whole site, so guests cannot get in yet.</p>}
-        {type !== 'manual' && !mayChange && <p className="text-sm text-muted">Teachers are in this course this way, so only a site manager can switch it on or off.</p>}
+        {!mayChange && <p className="text-sm text-muted">Teachers are in this course this way, so only a site manager can switch it on or off.</p>}
       </th>
       <td className="tabular-nums max-md:me-auto">
         <span className="md:hidden">Users: </span>

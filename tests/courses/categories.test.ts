@@ -69,6 +69,12 @@ test('a category cannot sit inside itself, also when two people move two at the 
   await expect(add('Again', null, 'X').then(() => add('Twice', null, 'X'))).rejects.toMatchObject(wrong({ idnumber: 'Another category uses this ID number.' }))
 })
 
+test('two people who add categories with one ID number at the same moment: one of them reads why not', async () => {
+  const answers = await Promise.allSettled([add('Art', null, 'X'), add('Music', null, 'X')])
+  expect(answers.map((answer) => answer.status).sort()).toEqual(['fulfilled', 'rejected'])
+  expect(answers.find((answer) => answer.status === 'rejected')).toMatchObject({ reason: { cause: { fields: { idnumber: 'Another category uses this ID number.' } } } })
+})
+
 test('hiding a category turns its courses into drafts, and showing it brings back those that were published', async () => {
   const { t, student } = s
   const biology = await add('Biology', top)

@@ -92,7 +92,11 @@ test.each(both)('a course is backed up, saved, restored and deleted: %s', long, 
   const name = `Restored ${window}`
   await other.page.getByLabel('Course full name').fill(name)
   await other.page.getByLabel('Include people and their work').check()
+  // A file does not say where it belongs.
+  await other.page.getByRole('button', { name: 'Restore', exact: true }).click()
+  await says(other, 'Choose a category.')
   await look(other, `restore-file-${window}`)
+  await other.page.getByLabel('Course category').selectOption({ index: 1 })
   await other.page.getByRole('button', { name: 'Restore', exact: true }).click()
   await says(other, `Restoring ${name}. You can leave this page; it goes on without you.`)
   await look(other, `restore-waiting-${window}`)

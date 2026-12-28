@@ -165,6 +165,12 @@ test('things of another course are refused', async () => {
   await t.as(teacher).courses.save(await settingsOf(s, teacher, { format: 'single' }))
 })
 
+test('the activities that a single activity course can open are listed by title', async () => {
+  const { t, teacher, courseId } = s
+  for (const title of ['Waves', 'Coral', 'Tides']) await t.make.page({ course_id: courseId, title })
+  expect((await t.as(teacher).courses.form({ courseId })).activities.map((activity) => activity.label)).toEqual(['Coral', 'Tides', 'Waves'])
+})
+
 test('a limit for uploads that is above the lowered one of the site does not stand in the way', async () => {
   await s.change({ max_upload_mb: 50 })
   await s.setting({ max_upload_mb: 10 })

@@ -113,7 +113,7 @@ export default function Participants() {
                 </>
               )}
             </div>
-            <Dialogs dialog={dialog} close={close} data={data} ids={ids} clear={() => tick([])} />
+            <Dialogs dialog={dialog} close={close} data={data} ids={ids} tick={tick} />
           </>
         )
       }}
@@ -374,12 +374,9 @@ async function download(courseId: number, code: string, format: string, ids: num
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
 }
 
-function Dialogs({ dialog, close, data, ids, clear }: { dialog: Dialog | null; close: () => void; data: Page; ids: number[]; clear: () => void }) {
+function Dialogs({ dialog, close, data, ids, tick }: { dialog: Dialog | null; close: () => void; data: Page; ids: number[]; tick: (ids: number[]) => void }) {
   if (!dialog) return null
-  const [title, size, inside] = insideOf(dialog, data, ids, close, () => {
-    clear()
-    close()
-  })
+  const [title, size, inside] = insideOf(dialog, data, ids, close, tick)
   return (
     <Modal title={title} size={size} open onOpenChange={close}>
       {inside}
@@ -387,8 +384,13 @@ function Dialogs({ dialog, close, data, ids, clear }: { dialog: Dialog | null; c
   )
 }
 
-function insideOf(dialog: Dialog, { course, roles }: Page, ids: number[], close: () => void, done: () => void): [title: string, size: 'sm' | 'md' | 'lg', ReactNode] {
+function insideOf(dialog: Dialog, { course, roles }: Page, ids: number[], close: () => void, tick: (ids: number[]) => void): [title: string, size: 'sm' | 'md' | 'lg', ReactNode] {
   const courseId = course.id
+  // For what was done with the ticked people: it unticks them.
+  const done = () => {
+    tick([])
+    close()
+  }
   switch (dialog.what) {
     case 'enrol':
       return ['Enrol users', 'lg', <EnrolDialog key="enrol" courseId={courseId} roles={roles} hasStart={course.hasStart} close={close} />]
@@ -396,8 +398,11 @@ function insideOf(dialog: Dialog, { course, roles }: Page, ids: number[], close:
       return [`Send a message to ${people(ids.length)}`, 'md', <SendMessage key="message" courseId={courseId} ids={ids} close={done} />]
     case 'edit':
       return [ids.length === 1 ? 'Edit 1 enrolment' : `Edit ${ids.length} enrolments`, 'md', <EditEnrolments key="edit" courseId={courseId} ids={ids} close={done} />]
-    case 'enrolment':
-      return [`Enrolment of ${dialog.of.name}`, 'md', <EditEnrolment key="one" courseId={courseId} id={dialog.of.id} title={course.title} close={close} />]
+    case 'enrolment': {
+      const { id, name } = dialog.of
+      const untick = () => tick(ids.filter((one) => one !== id))
+      return [`Enrolment of ${name}`, 'md', <EditEnrolment key="one" courseId={courseId} id={id} title={course.title} close={close} removed={untick} />]
+    }
     case 'groups':
       return [`Groups of ${dialog.of.name}`, 'sm', <PersonGroups key="groups" courseId={courseId} id={dialog.of.id} close={close} />]
   }

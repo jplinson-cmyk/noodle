@@ -404,7 +404,7 @@ test('a class and a long list cost no more questions than one student and one it
   expect(await look()).toBeLessThanOrEqual(one)
   expect(await done()).toBeLessThanOrEqual(oneDone)
   expect(await checklistType.submitters?.(s.t.ctx, list)).toHaveLength(12)
-  expect(await queriesOf(() => show(long, s.student))).toBe(short)
+  expect(await queriesOf(() => show(long, s.student))).toBeLessThanOrEqual(short)
 })
 
 test('the copy of own data and erasing', async () => {

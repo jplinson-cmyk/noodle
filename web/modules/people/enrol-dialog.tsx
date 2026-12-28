@@ -14,7 +14,13 @@ export function EnrolDialog(props: Props) {
   return (
     <div className="flex flex-col gap-6">
       <Segments label="How to choose people" options={{ search: 'Select users', email: 'By email' }} value={way} onChange={setWay} />
-      {way === 'search' ? <Chosen {...props} /> : <Addresses {...props} />}
+      {/* Both stay, so that a look at the other one loses nothing that was chosen or typed. */}
+      <div className="flex flex-col gap-6" hidden={way !== 'search'}>
+        <Chosen {...props} />
+      </div>
+      <div hidden={way !== 'email'}>
+        <Addresses {...props} />
+      </div>
     </div>
   )
 }

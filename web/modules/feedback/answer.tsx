@@ -99,6 +99,7 @@ function Answering({ activityId, courseId, start }: { activityId: number; course
                 onClick={() =>
                   turn(() => {
                     // Keeps what was written and drops the messages of the page that is left.
+                    form.reset(form.values)
                     setPage(page - 1)
                   })
                 }

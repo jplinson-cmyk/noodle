@@ -20,6 +20,8 @@ export default function Restore() {
   const leave = () => {
     setFile(null)
     setParams({}, { replace: true })
+    // What happens now stands above.
+    scrollTo(0, 0)
   }
 
   return (

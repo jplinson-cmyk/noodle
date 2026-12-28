@@ -93,27 +93,31 @@ export function Conversation({ data, showOlder, back, onDeleted }: Props) {
   )
 }
 
-/** Starts at the end and stays there while messages come in, unless the reader has gone up. Older ones do not move what is being read. */
+/** Starts at the end and stays there while messages come in, unless the reader has gone up. Then what is being read stays put. */
 function useScroll(messages: Message[]) {
   const log = useRef<HTMLDivElement>(null)
-  /** How far the reader is from the end. */
-  const left = useRef(0)
+  /** For a reader who is further up: the last message, and where it stood. It is still there when others come or go above it or under it. */
+  const held = useRef<{ message: HTMLElement; from: number } | null>(null)
   const measure = () => {
-    if (log.current) left.current = log.current.scrollHeight - log.current.clientHeight - log.current.scrollTop
+    const box = log.current
+    if (!box) return
+    const message = [...box.querySelectorAll<HTMLElement>('[data-message]')].at(-1)
+    const up = box.scrollHeight - box.clientHeight - box.scrollTop >= 40
+    held.current = up && message ? { message, from: message.offsetTop - box.scrollTop } : null
   }
   const oldest = messages[0]?.id
   const newest = messages.at(-1)?.id
 
   useLayoutEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight - log.current.clientHeight - left.current
-  }, [oldest])
-  useLayoutEffect(() => {
-    if (log.current && left.current < 40) log.current.scrollTop = log.current.scrollHeight
+    const box = log.current
+    if (!box) return
+    if (!held.current) box.scrollTop = box.scrollHeight
+    else if (held.current.message.isConnected) box.scrollTop = held.current.message.offsetTop - held.current.from
     measure()
-  }, [newest])
+  }, [oldest, newest])
 
   const toEnd = () => {
-    left.current = 0
+    held.current = null
   }
   return { log, toEnd, onScroll: measure }
 }
@@ -142,7 +146,7 @@ function Bubble({ message, named, picked, onPick }: { message: Message /** In a 
   const { id, mine, sender, body, created_at } = message
   const short = body.length > 60 ? `${body.slice(0, 60)}...` : body
   return (
-    <div className={cx('flex items-end gap-2', mine && 'justify-end')}>
+    <div data-message className={cx('flex items-end gap-2', mine && 'justify-end')}>
       {picked && (
         <Checkbox
           label={`Select the message: ${short}`}
