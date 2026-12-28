@@ -1,8 +1,9 @@
 import { useMutation } from '@tanstack/react-query'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { isSeveral, keyOf, markPlaces, openPlaces, placeIn, type RecordField, severalIn } from '../../../shared/records.ts'
+import { dayIn, isSeveral, keyOf, markPlaces, openPlaces, placeIn, type RecordField, severalIn } from '../../../shared/records.ts'
 import { isWebAddress } from '../../../shared/resources.ts'
+import { showDay } from '../../../shared/time.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Avatar, Badge, Button, Card, Markdown, Menu, MenuItem, TextLink, Time } from '../../ui/index.ts'
 import { act } from './parts.tsx'
@@ -111,7 +112,9 @@ function AnswerView({ field, fields, entry }: { field: RecordField; fields: Reco
   }
   if (value === undefined) return <span className="text-muted">&ndash;</span>
   if (field.type === 'textarea') return <Markdown text={value} />
-  if (field.type === 'date') return <Time value={value} only="day" />
+  // A day has no zone. <Time> would take it as midnight in Greenwich and show the day before west of it.
+  const day = field.type === 'date' ? dayIn(value) : null
+  if (day) return <time dateTime={day}>{showDay(day, 'UTC')}</time>
   if (field.type === 'url' && isWebAddress(value)) {
     return (
       <a href={value} target="_blank" rel="noopener noreferrer nofollow" className={`text-accent-content ${link}`}>

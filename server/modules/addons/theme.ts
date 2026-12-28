@@ -59,7 +59,13 @@ export function checkTheme(given: Record<string, unknown>): Theme {
 function mix(colour: string, other: string, share: number): string {
   const parts = (text: string) => [1, 3, 5].map((at) => Number.parseInt(text.slice(at, at + 2), 16))
   const [from, to] = [parts(colour), parts(other)]
-  return `#${from.map((part, i) => Math.round(part + ((to[i] ?? 0) - part) * share).toString(16).padStart(2, '0')).join('')}`
+  return `#${from
+    .map((part, i) =>
+      Math.round(part + ((to[i] ?? 0) - part) * share)
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('')}`
 }
 
 /** Every colour that web/styles/app.css names, worked out from the eight. */

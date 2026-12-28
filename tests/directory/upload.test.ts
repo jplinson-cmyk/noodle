@@ -140,6 +140,19 @@ test('every value is checked, and says what is wrong', async () => {
   expect(rows[6]?.name).toBe('=G')
 })
 
+test('an answer the field does not take is refused, and takes nothing away', async () => {
+  const t = await makeKit()
+  const admin = await t.make.administrator()
+  const person = await t.make.user({ email: 'here@example.com' })
+  const agreed = await t.make.profileField({ shortname: 'agreed', name: 'Agreed', type: 'checkbox' })
+  await t.make.profileField({ shortname: 'about', name: 'About', type: 'textarea' })
+  await t.db.insertInto('profile_values').values({ profile_field_id: agreed.id, user_id: person.id, value: '1' }).execute()
+
+  const file = `email,profile_field_agreed,profile_field_about\nhere@example.com,yes,${'x'.repeat(5001)}\n`
+  const { rows } = await check(t, admin, file, { mode: 'update' })
+  expect(rows[0]?.problems).toEqual(['Agreed: Use 0 or 1.', 'About: Use at most 5000 characters.'])
+})
+
 test('a manager adds members, but hands out no roles and changes no accounts', async () => {
   const t = await makeKit()
   const manager = await t.make.manager()

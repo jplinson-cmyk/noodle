@@ -289,6 +289,8 @@ export const usersRouter = router({
     const update = await may(rights.update)
     const fields = update ? await editableFields(ctx) : []
     const verified = one.email_verified_at !== null
+    // How somebody logs in is only for whoever may help them with it.
+    const signIn = await may(rights.resetSignIn)
     return {
       erased: false as const,
       id,
@@ -297,16 +299,16 @@ export const usersRouter = router({
       site_role: site_role as SiteRole,
       suspended_at,
       verified,
-      must_change_password,
-      twoStep: one.two_factor_confirmed_at !== null,
+      must_change_password: signIn && must_change_password,
+      twoStep: signIn && one.two_factor_confirmed_at !== null,
       /** They choose a new password through a link in their email, so knowing the old one is not enough. */
-      byLink: mailWorks && one.email_verified_at !== null && one.created_at !== null && one.email_verified_at > one.created_at,
+      byLink: signIn && mailWorks && one.email_verified_at !== null && one.created_at !== null && one.email_verified_at > one.created_at,
       cohorts: ((await cohortsOf(ctx, [id])).get(id) ?? []).map((cohort) => ({ id: cohort.id, name: cohort.name })),
       fields: fields.map(viewField),
       custom: await answersForForm(ctx, id, fields),
       may: {
         update,
-        resetSignIn: await may(rights.resetSignIn),
+        resetSignIn: signIn,
         changeRole: await may(rights.changeRole),
         suspend: await may(rights.suspend),
         erase: await may(rights.erase),

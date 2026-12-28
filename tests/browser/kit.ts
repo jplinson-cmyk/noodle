@@ -151,7 +151,8 @@ export async function start(command: string, args: string[], url: string, option
     kill()
     await ended
   }
-  for (const until = Date.now() + 30_000; ; ) {
+  // Generous, because several runs share a PC.
+  for (const until = Date.now() + 90_000; ; ) {
     if (child.exitCode !== null) throw new Error(`The server stopped at once.\n${output}`)
     if (
       await fetch(url).then(

@@ -169,7 +169,7 @@ export async function tries(ctx: Context, attemptId: number): Promise<{ page: Pi
   return [...Map.groupBy(rows, (row) => row.lesson_page_id)].map(([id, rows]) => ({ page: found(pages.find((page) => page.id === id)) as Page, rows }))
 }
 
-/** The essays of finished attempts that the reader may mark. */
+/** The essays of finished attempts that the reader may mark. Those of a deleted page too, or their attempt could stay without a score. */
 export async function essays(ctx: Context, activity: Activity) {
   return ctx.db
     .selectFrom('lesson_answers')
@@ -179,6 +179,5 @@ export async function essays(ctx: Context, activity: Activity) {
     .where('lesson_answers.max_points', 'is not', null)
     .where('lesson_attempts.finished_at', 'is not', null)
     .where('lesson_pages.type', '=', 'essay')
-    .where('lesson_pages.deleted_at', 'is', null)
     .where(await readable(ctx, activity))
 }

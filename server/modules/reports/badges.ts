@@ -269,12 +269,14 @@ async function waysOf(ctx: PersonContext, courseId: number | null, form: BadgeFo
   return JSON.stringify(criteria)
 }
 
+const noPicture = 'Choose an image.'
 const keepPicture = (ctx: PersonContext, id: number, upload: string) =>
   files.store(ctx, { to: ['badge', id], collection: 'badge', upload, only: badgePictures, maxKb: badgePictureMb * 1024, field: 'image' })
 
 /** Ask rights.create first. */
-export const createBadge = (ctx: PersonContext, course: Place, form: BadgeForm & { image: string }): Promise<{ id: number }> =>
+export const createBadge = (ctx: PersonContext, course: Place, form: BadgeForm): Promise<{ id: number }> =>
   inTransaction(ctx, async (ctx) => {
+    if (!form.image) fieldErrors({ image: noPicture })
     const badge = await ctx.db
       .insertInto('badges')
       .values({ ...textsOf(form), course_id: course?.id ?? null, created_by: ctx.user.id, status: 'draft', criteria: await waysOf(ctx, course?.id ?? null, form) })
@@ -288,7 +290,7 @@ export const saveBadge = (ctx: PersonContext, id: number, form: BadgeForm): Prom
   inTransaction(ctx, async (ctx) => {
     const badge = await open(ctx, id, true)
     const before = await files.of(ctx, 'badge', id, 'badge')
-    if (!form.image && before.length === 0) fieldErrors({ image: 'Choose an image.' })
+    if (!form.image && before.length === 0) fieldErrors({ image: noPicture })
     await ctx.db
       .updateTable('badges')
       .set({ ...textsOf(form), ...(!(await isLocked(ctx, badge)) && { criteria: await waysOf(ctx, badge.course_id, form) }) })

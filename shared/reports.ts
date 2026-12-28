@@ -69,6 +69,7 @@ export const badgeForm = z.object({
   description: z.string().trim().min(1, 'Enter a description.').max(2000, 'Use at most 2000 characters.'),
   /** With commas between them. */
   tags: optional(500),
+  /** A badge is a picture, so it needs one. The server asks for it when the badge has none yet. */
   image: upload.nullish(),
   /** Somebody gives it by hand. */
   manual: z.boolean(),
@@ -78,6 +79,4 @@ export const badgeForm = z.object({
   message_subject: optional(200),
   message_body: optional(5000),
 })
-/** A badge is a picture, so a new one needs it. */
-export const newBadgeForm = badgeForm.extend({ image: z.string('Choose an image.').max(4000) })
 export type BadgeForm = z.infer<typeof badgeForm>

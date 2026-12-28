@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { badgeForm, completionFilters, logFilters, newBadgeForm, participationFilters } from '../../../shared/reports.ts'
+import { badgeForm, completionFilters, logFilters, participationFilters } from '../../../shared/reports.ts'
 import type { PersonContext } from '../../core/context.ts'
 import { person, router } from '../../core/trpc.ts'
 import { allow, badge as badgeRights, course as rights } from '../../rights/index.ts'
@@ -56,7 +56,7 @@ export const reportsRouter = router({
     .input(inPlace)
     .query(async ({ ctx, input }) => badges.readList(ctx, input.courseId === null ? await placeOf(ctx, null) : await openCourse(ctx, input.courseId, rights.view))),
   newBadge: person.input(inPlace).query(async ({ ctx, input }) => badges.readNew(ctx, await placeOf(ctx, input.courseId))),
-  createBadge: person.input(inPlace.extend({ form: newBadgeForm })).mutation(async ({ ctx, input }) => badges.createBadge(ctx, await placeOf(ctx, input.courseId), input.form)),
+  createBadge: person.input(inPlace.extend({ form: badgeForm })).mutation(async ({ ctx, input }) => badges.createBadge(ctx, await placeOf(ctx, input.courseId), input.form)),
   badge: person.input(onBadge).query(({ ctx, input }) => badges.readBadge(ctx, input.id)),
   saveBadge: person.input(onBadge.extend({ form: badgeForm })).mutation(({ ctx, input }) => badges.saveBadge(ctx, input.id, input.form)),
   switchBadge: person.input(onBadge.extend({ on: z.boolean() })).mutation(({ ctx, input }) => badges.switchBadge(ctx, input.id, input.on)),

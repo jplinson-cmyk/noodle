@@ -29,7 +29,11 @@ export function Begin() {
         <>
           <h1 className="text-xl font-bold">The site does not answer</h1>
           <p className="mt-2 text-muted">{failure(start.error ?? plugins.error).message}</p>
-          <button type="button" onClick={() => Promise.all([start.refetch(), plugins.refetch()])} className="mt-4 rounded-control bg-accent px-4 py-2 text-accent-foreground hover:bg-accent-hover">
+          <button
+            type="button"
+            onClick={() => Promise.all([start.refetch(), plugins.refetch()])}
+            className="mt-4 rounded-control bg-accent px-4 py-2 text-accent-foreground hover:bg-accent-hover"
+          >
             Try again
           </button>
         </>

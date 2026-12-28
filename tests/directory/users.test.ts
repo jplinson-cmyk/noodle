@@ -207,6 +207,17 @@ test('a new address has to be confirmed, and follows the rule for addresses', as
   await expect(api.save({ userId: admin.id, name: admin.name, email: 'me@school.test' })).rejects.toMatchObject(wrong('email', 'Edit profile'))
 })
 
+test('how somebody logs in is only for those who can help with it', async () => {
+  const t = await makeKit()
+  const person = await t.make.user({ two_factor_confirmed_at: new Date(), must_change_password: true })
+  const seen = async (who: Awaited<ReturnType<typeof t.make.user>>) => {
+    const answer = await t.as(who).directory.users.get({ userId: person.id })
+    return answer.erased ? null : [answer.twoStep, answer.must_change_password]
+  }
+  expect(await seen(await t.make.administrator())).toEqual([true, true])
+  expect(await seen(await t.make.manager())).toEqual([false, false])
+})
+
 test('a manager looks, but changes nobody', async () => {
   const t = await makeKit()
   const person = await t.make.user({ name: 'Target' })

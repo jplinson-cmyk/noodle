@@ -113,9 +113,8 @@ export function triesLeft({ settings }: Lesson, rows: Row[], pageId: number): nu
   return settings.max_tries === 0 ? null : Math.max(0, settings.max_tries - used)
 }
 
-/** The page this attempt is on. The teacher may have deleted it meanwhile, and then it starts again. Null when the student is through. */
-export const pageOf = ({ pages }: Lesson, attempt: Attempt): Page | null =>
-  attempt.finished_at || attempt.lesson_page_id === null ? null : (pages.find((page) => page.id === attempt.lesson_page_id) ?? navigator(pages).first())
+/** The page this attempt is on. Null when the student is through, and until settle() has moved on from a deleted page. */
+export const pageOf = ({ pages }: Lesson, attempt: Attempt): Page | null => (attempt.finished_at ? null : (pages.find((page) => page.id === attempt.lesson_page_id) ?? null))
 
 const lock = async (ctx: Context, id: number): Promise<Attempt> => found(await ctx.db.selectFrom('lesson_attempts').selectAll().where('id', '=', id).forUpdate().executeTakeFirst())
 
@@ -239,10 +238,18 @@ export async function retry(ctx: Context, lesson: Lesson, id: number, pageId: nu
 
 // ---- The end
 
-/** Finishes what cannot go on: the time is over, or the end was reached and a question was not tried again. Gives the attempt as it is now. */
+/**
+ * Finishes what cannot go on: the time is over, or the end was reached and a question was not tried again.
+ * When the teacher deleted the page meanwhile, the lesson starts again. Gives the attempt as it is now.
+ */
 export async function settle(ctx: Context, lesson: Lesson, attempt: Attempt, atEnd = false): Promise<Attempt> {
-  if (attempt.finished_at || !((atEnd && attempt.lesson_page_id === null) || (await isOver(ctx, lesson, attempt)))) return attempt
-  return finish(ctx, lesson, attempt)
+  if (attempt.finished_at) return attempt
+  if ((atEnd && attempt.lesson_page_id === null) || (await isOver(ctx, lesson, attempt))) return finish(ctx, lesson, attempt)
+  if (attempt.lesson_page_id === null || pageOf(lesson, attempt)) return attempt
+  // Kept, because the first page can be one picked at random.
+  const first = navigator(lesson.pages).first()?.id ?? null
+  await turnTo(ctx, attempt.id, first)
+  return first === null ? finish(ctx, lesson, attempt) : { ...attempt, lesson_page_id: first }
 }
 
 /** Once, however often it is asked. */

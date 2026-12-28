@@ -135,9 +135,13 @@ async function judge(ctx: PersonContext, rows: FileRow[], form: Form): Promise<J
       const plainFields = answered.map((field) => ({ ...field, unique_values: false }))
       const wrong = await answerProblems(ctx, plainFields, answers, { strict: false, userId: account?.id ?? null })
       for (const field of answered) {
+        const answer = answers[field.shortname] as string
+        // The forms can only send these; a cell can say anything, and "yes" would take a tick away.
+        if (field.type === 'checkbox' && !/^[01]$/.test(answer)) problems.push(`${field.name}: Use 0 or 1.`)
+        if (field.type === 'textarea' && answer.length > 5000) problems.push(`${field.name}: Use at most 5000 characters.`)
         const problem = wrong[`custom.${field.shortname}`]
         if (problem) problems.push(`${field.name}: ${problem}`)
-        const owner = field.unique_values ? taken.get(`${field.id} ${answers[field.shortname]}`) : undefined
+        const owner = field.unique_values ? taken.get(`${field.id} ${answer}`) : undefined
         if (owner !== undefined && owner !== account?.id) problems.push(`${field.name}: Somebody else already has this answer.`)
       }
 

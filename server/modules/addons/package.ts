@@ -12,8 +12,7 @@ const mostFiles = 300
 const mostBytes = 20 * 1024 ** 2
 
 const tooMuch = () => new BadAddon('This file is too large to be a plugin or theme for Noodle. Choose a zip whose name starts with plugin- or theme-.')
-const notOurs = () =>
-  new BadAddon('This is not a plugin or theme for Noodle: its file noodle.json is missing or not right. Choose a zip whose name starts with plugin- or theme-.')
+const notOurs = () => new BadAddon('This is not a plugin or theme for Noodle: its file noodle.json is missing or not right. Choose a zip whose name starts with plugin- or theme-.')
 const damaged = () => new BadAddon('This file is damaged: some of it cannot be read. Download it again.')
 
 export const isId = (name: string): boolean => /^[a-z]{3,20}$/.test(name)

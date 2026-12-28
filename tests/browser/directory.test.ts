@@ -293,6 +293,23 @@ test.each(both)('categories and courses are ordered: %s', long, async (window, s
   await look(admin, `courses-start-${window}`)
 })
 
+test('a course that left the list after it was ticked is not moved along', long, async () => {
+  const admin = await program.open('admin', {})
+  const found = () => program.db.selectFrom('courses').select(['id', 'title', 'category_id']).where('deleted_at', 'is', null).where('is_published', '=', true).orderBy('title')
+  const [hidden, moved] = await found().limit(2).execute()
+  if (!hidden || !moved) throw new Error('Two courses are needed.')
+  const to = await program.db.insertInto('categories').values({ name: 'Elsewhere', position: 99 }).returning('id').executeTakeFirstOrThrow()
+  await admin.go('/admin/courses?view=courses&status=shown')
+  for (const course of [hidden, moved]) await admin.page.getByLabel(`Select ${course.title}`, { exact: true }).check()
+  await press(admin, `Hide ${hidden.title}`)
+  await admin.page.getByLabel(`Select ${hidden.title}`, { exact: true }).waitFor({ state: 'detached' })
+  await pick(admin, 'Move selected courses to', 'Elsewhere')
+  await press(admin, 'Move')
+  await says(admin, 'Courses moved.')
+  const where = await program.db.selectFrom('courses').select(['id', 'category_id']).where('id', 'in', [hidden.id, moved.id]).execute()
+  expect(Object.fromEntries(where.map((one) => [one.id, one.category_id]))).toEqual({ [hidden.id]: hidden.category_id, [moved.id]: to.id })
+})
+
 test('a manager gets the pages without what only an administrator does, and a teacher gets none', long, async () => {
   await program.db.updateTable('users').set({ site_role: 'manager' }).where('email', '=', 'assistant@noodle.test').execute()
   const manager = await program.open('assistant')
