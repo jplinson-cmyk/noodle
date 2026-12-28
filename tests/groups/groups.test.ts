@@ -31,11 +31,12 @@ test('a group is created, edited and deleted on the page', async () => {
   // No list sends it.
   expect(JSON.stringify([await api.list({ courseId }), await api.overview({ courseId }), await api.groupings({ courseId })])).not.toMatch(/SECRET1|enrolment_key/)
 
-  expect(await wrong(save({ name: '' }))).toHaveProperty('name')
+  // What the browser finds itself has the place in the call in its name.
+  expect(await wrong(save({ name: '' }))).toEqual({ 'form.name': 'Enter a name.' })
   expect(await wrong(save({ name: 'red' }))).toHaveProperty('name')
   expect(await wrong(save({ name: 'Blue', id_number: 'R1' }))).toHaveProperty('id_number')
   expect(await wrong(save({ name: 'Blue', enrolment_key: 'Secret1' }))).toEqual({ enrolment_key: 'This key is used already in this course. Choose another.' })
-  expect(await wrong(save({ name: 'Blue', enrolment_key: 'abc' }))).toHaveProperty('enrolment_key')
+  expect(await wrong(save({ name: 'Blue', enrolment_key: 'abc' }))).toEqual({ 'form.enrolment_key': 'Use at least 4 characters.' })
 
   await t.make.groupMember({ group_id: red, user_id: student.id })
   expect(await wrong(save({ name: 'Red', visibility: 'none' }, red))).toEqual({ visibility: 'This cannot change while the group has members.' })
@@ -177,9 +178,9 @@ test('a grouping takes only groups of its course, and keeps those the person doe
 test('automatic groups are previewed, and made in a new grouping', async () => {
   const { t, api, auto, list, course, courseId } = await start()
   await t.make.student(course)
-  expect(await wrong(auto({ scheme: 'Same name', count: 2 }))).toEqual({ scheme: 'Put @ or # in the name, so every group gets its own.' })
-  expect(await wrong(auto({ count: 501 }))).toHaveProperty('count')
-  expect(await wrong(auto({ count: 2, grouping: 'new' }))).toHaveProperty('grouping_name')
+  expect(await wrong(auto({ scheme: 'Same name', count: 2 }))).toEqual({ 'form.scheme': 'Put @ or # in the name, so every group gets its own.' })
+  expect(await wrong(auto({ count: 501 }))).toEqual({ 'form.count': 'Enter a whole number from 1 to 500.' })
+  expect(await wrong(auto({ count: 2, grouping: 'new' }))).toEqual({ 'form.grouping_name': 'Enter a name for the grouping.' })
   const teams = { scheme: 'Team #', count: 2, grouping: 'new', grouping_name: 'Teams' } as const
   const preview = await auto(teams)
   expect(preview.map((group) => [group.name, group.people.length])).toEqual([

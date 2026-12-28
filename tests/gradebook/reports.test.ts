@@ -59,20 +59,18 @@ test('an unreleased mark does not show anywhere', async () => {
   expect(await c.as(c.amina).overview()).toEqual({ studying: [{ id: courseId, title: c.course.title, percent: '90.00%', markedShare: '100.00%' }], marking: [] })
 
   // One grade of one student.
-  await c
-    .as(c.teacher)
-    .saveDetails({
-      courseId,
-      itemId: exam.id,
-      studentId: c.amina.id,
-      points: '90',
-      feedback: '',
-      excluded: false,
-      is_hidden: true,
-      hidden_until: null,
-      locked: false,
-      shown: { points: '90', feedback: '' },
-    })
+  await c.as(c.teacher).saveDetails({
+    courseId,
+    itemId: exam.id,
+    studentId: c.amina.id,
+    points: '90',
+    feedback: '',
+    excluded: false,
+    is_hidden: true,
+    hidden_until: null,
+    locked: false,
+    shown: { points: '90', feedback: '' },
+  })
   expect(await lines()).toEqual([])
   expect(await lines(c.ben)).not.toEqual([])
 })

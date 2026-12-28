@@ -304,7 +304,7 @@ test.each(both)('a choice is made, changed and read by the teacher: %s', long, a
   await look(first, `choice-${window}`, ['400: /api/resources.pick'])
   await first.page.getByRole('radio', { name: 'Monday' }).check()
   await press(first, 'Save my choice')
-  await first.page.getByText('Your choice has been saved.').waitFor()
+  await first.page.getByText('Your choice has been saved.', { exact: true }).waitFor()
   await first.page.getByText('Saved: Monday. You can change it while this choice is open.').waitFor()
   await first.page.getByText('One person has answered.').waitFor()
   await look(first, `choice-results-${window}`)
@@ -374,6 +374,8 @@ test.each(both)('a website, a PDF and a sound are shown inside the page: %s', lo
   await teacher.page.getByRole('button', { name: 'Remove tides.pdf' }).waitFor()
   await press(teacher, 'Save and display')
   await teacher.page.getByTitle(`Tide table, ${window}`).waitFor()
+  // The viewer is a part of Chrome. It does not start when a header of the file forbids it.
+  await expect.poll(() => teacher.page.frames().some((frame) => frame.url().startsWith('chrome-extension:')), { timeout: 20_000 }).toBe(true)
   await look(teacher, `pdf-${window}`)
 
   await start('file', `Waves, ${window}`)
@@ -398,11 +400,11 @@ test.each(both)('several answers side by side, and names in the results: %s', lo
   const boxes = student.page.getByRole('group', { name: 'Pick one or more' }).getByRole('checkbox')
   for (const at of [0, 1]) await boxes.nth(at).check()
   await press(student, 'Save my choice')
-  await student.page.getByText('Your choice has been saved.').waitFor()
+  await student.page.getByText('Your choice has been saved.', { exact: true }).waitFor()
   await expect
     .poll(() =>
       student.page
-        .getByRole('table', { name: 'Results' })
+        .getByRole('region', { name: 'Results' })
         .getByRole('row', { name: /Amara Osei/ })
         .count(),
     )

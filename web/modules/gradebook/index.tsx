@@ -15,7 +15,7 @@ export default defineScreens({
     { path: '/courses/:course/grades/outcomes', page: () => import('./outcomes.tsx') },
     { path: '/courses/:course/grades/letters', page: () => import('./letters.tsx') },
     { path: '/courses/:course/grades/scales', page: () => import('./scales.tsx') },
-    { path: '/admin/grade-letters', page: () => import('./letters.tsx') },
-    { path: '/admin/scales', page: () => import('./scales.tsx') },
+    { path: '/admin/grade-letters', page: () => import('./letters.tsx'), frame: 'wide' },
+    { path: '/admin/scales', page: () => import('./scales.tsx'), frame: 'wide' },
   ],
 })

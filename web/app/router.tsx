@@ -5,6 +5,7 @@ import { lazily, type Route as Screen } from './module.ts'
 import { NotFound, Problem } from './problem.tsx'
 import { Bare, Everywhere, LoginFrame, Shell } from './shell.tsx'
 import { useArrivalPage, useStart } from './start.ts'
+import './unsaved.ts'
 
 const routes = modules.flatMap((module) => module.routes)
 if (import.meta.env.DEV) routes.push({ path: '/dev/kit/*', page: () => import('../ui/dev-kit.tsx'), who: 'everyone' })

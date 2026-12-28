@@ -208,7 +208,11 @@ describe('the worksheet', () => {
 
   test('has those who left when the list shows them', async () => {
     const { ada, db } = c
-    await db.updateTable('enrolments').set({ ends_at: from(-day) }).where('user_id', '=', ada.id).execute()
+    await db
+      .updateTable('enrolments')
+      .set({ ends_at: from(-day) })
+      .where('user_id', '=', ada.id)
+      .execute()
     expect((await get('worksheet')).body).not.toContain('Ada First')
     expect((await get('worksheet?left=1')).body).toContain('Ada First')
   })

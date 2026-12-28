@@ -59,17 +59,7 @@ const answer = async (page: Page, name: string) => {
 
 test('Back asks first, and goes where it was going', async () => {
   const page = await working()
-  page.on('pageerror', (error) => console.log('DEBUG error', error.message))
-  console.log('DEBUG before', await page.evaluate(() => JSON.stringify([location.pathname, history.state, history.length])))
-  await page.evaluate(() => {
-    ;(window as any).seen = []
-    addEventListener('popstate', (event) => (window as any).seen.push([location.pathname, event.state, performance.now()]), true)
-  })
   await page.evaluate(() => history.back())
-  for (const wait of [50, 500, 2000, 4000]) {
-    await page.waitForTimeout(wait)
-    console.log('DEBUG after', wait, await page.evaluate(() => JSON.stringify([location.pathname, history.state, (window as any).seen, document.body.innerHTML.slice(0, 600)])))
-  }
   await answer(page, 'Cancel')
   expect(at(page)).toBe('/work')
   expect(await page.getByLabel('Work').inputValue()).toBe('Nearly done')
