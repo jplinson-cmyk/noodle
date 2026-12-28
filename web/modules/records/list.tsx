@@ -82,7 +82,7 @@ function Entries({ activityId, data, search, waiting, filters, setList }: Shown)
 
       <Card className="space-y-4">
         <div className="flex flex-wrap items-end gap-4">
-          <SearchField className="flex-1 basis-56" value={search} onChange={(search) => setList({ search })} />
+          <Labelled className="flex-1 basis-56" label="Search" value={search} onChange={(search) => setList({ search })} />
           <Sorting
             label="Sort by"
             fields={fields}
@@ -155,19 +155,22 @@ function FieldFilters({ fields, filters, onChange }: { fields: RecordField[]; fi
             const at = bound(keyOf(field))
             if (field.choices) return <Select key={field.id} label={field.name} empty="Any" options={field.choices.map((one) => ({ value: one, label: one }))} {...at} />
             if (field.type === 'date') return <Input key={field.id} type="date" label={field.name} {...at} />
-            return (
-              <div key={field.id} className="field">
-                <span aria-hidden="true" className="field-label wrap-anywhere">
-                  {field.name}
-                </span>
-                <SearchField className="w-full" label={field.name} placeholder="" {...at} />
-              </div>
-            )
+            return <Labelled key={field.id} label={field.name} {...at} />
           })}
       </div>
     </details>
   )
 }
+
+/** A search field with its name above it, in line with the other boxes. */
+const Labelled = ({ className, label, value, onChange }: { className?: string; label: string; value: string; onChange: (value: string) => void }) => (
+  <div className={className ? `field ${className}` : 'field'}>
+    <span aria-hidden="true" className="field-label wrap-anywhere">
+      {label}
+    </span>
+    <SearchField className="w-full" label={label} placeholder="" value={value} onChange={onChange} />
+  </div>
+)
 
 /** Stays in sight above the foot of the page. */
 function Chosen({ activityId, ids, needsApproval, onClear }: { activityId: number; ids: number[]; needsApproval: boolean; onClear: () => void }) {

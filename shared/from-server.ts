@@ -2,6 +2,7 @@
 const addresses = [
   '(api|files|quiz-files|site-images|lti|calendar/feed)/.*',
   'account/data/\\d+',
+  'backups/\\d+/download',
   'activities/\\d+/(open|launch|.+/(download|worksheet|export))',
   'courses/\\d+/(grades|reports/completion)/export',
   'calendar/export/download',

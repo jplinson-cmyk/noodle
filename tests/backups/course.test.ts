@@ -90,9 +90,10 @@ test('without people there is no name in it, and passwords never leave', async (
 
   for (const people of [false, true]) {
     const file = await pack(t, original, { people })
+    const archive = await openArchive(file)
     let all = ''
-    const tables = (await tablesOf(t.ctx, true)).map((table) => table.name)
-    for (const table of [...tables, 'users', 'files']) all += JSON.stringify(await rowsIn(file, table))
+    for (const table of [...(await tablesOf(t.ctx, true)).map((table) => table.name), 'users', 'files']) for await (const rows of archive.rows(table)) all += JSON.stringify(rows)
+    await archive.close()
     for (const word of ['join-us-123', 'open-sesame', 'enrolment_key', '"password"']) expect(all).not.toContain(word)
     expect(all).toContain('Astronomy')
     for (const word of [student.email, 'Three evenings.']) expect(all.includes(word)).toBe(people)

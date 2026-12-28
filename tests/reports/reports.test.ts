@@ -108,8 +108,8 @@ test('the completion report has filters, and the file holds every page', async (
   await t.db.updateTable('users').set({ name: 'Ana Lopez' }).where('id', '=', student.id).execute()
   const ben = await c.named('Ben Stone')
   await c.named('Élodie Ørsted')
-  const week = await t.make.section({ course_id: courseId, title: 'Tides' })
   const page = await t.make.activity({ course_id: courseId, title: 'Read me', completion_rule: 'viewed' })
+  const week = await t.make.section({ course_id: courseId, title: 'Tides' })
   await t.make.activity({ section_id: week.id, title: 'Tick me', completion_rule: 'manual' })
   await t.make.activity({ course_id: courseId, title: 'Nothing to finish' })
   await record(t.ctx, page, ben.id, 'viewed')
@@ -172,6 +172,8 @@ test('no report asks more questions for more people', async () => {
     await queries(() => api().views({ courseId })),
   ]
   await work(student)
+  // The first request of somebody writes down that they are here.
+  await table()
   const before = await all()
   for (let i = 0; i < 6; i++) await work(await t.make.student(c.course))
   expect(await all()).toEqual(before)
@@ -187,6 +189,7 @@ test('participation shows who did nothing, and who to write to', async () => {
   await viewed(student, essay, 3)
   await t.make.submission({ activity_id: essay.id, user_id: student.id, status: 'submitted' })
   await t.make.submission({ activity_id: essay.id, user_id: student.id, status: 'draft' })
+  await t.at('2026-03-07 09:00')
   const on = { courseId, activityId: essay.id }
   const times = async (more: Partial<Input['participation']> = {}, person?: User) =>
     Object.fromEntries((await api(person).participation({ ...on, ...more })).people.map((one) => [one.name, one.times]))
@@ -202,7 +205,6 @@ test('participation shows who did nothing, and who to write to', async () => {
   await t.as(c.teacher).people.message({ courseId, ids, text: 'Please start' })
   expect(await t.db.selectFrom('conversation_members').select('user_id').where('user_id', '=', idle.id).execute()).toHaveLength(1)
 
-  await t.at('2026-03-07 09:00')
   expect(await times({ period: 2 })).toEqual({ 'Zoe Yang': 0, 'Ida Idle': 0 })
   expect(await times({ period: 7 })).toEqual({ 'Zoe Yang': 3, 'Ida Idle': 0 })
 
@@ -263,7 +265,8 @@ test('the activity report counts views and people', async () => {
   const red = await t.make.groupOf(c.course, [student])
   expect((await report(red.id))[0]?.seen).toMatchObject({ views: 2, people: 1 })
   await separate()
-  expect((await report(0, assistant))[0]?.seen).toBeNull()
+  // Their own.
+  expect((await report(0, assistant))[0]?.seen).toMatchObject({ views: 1, people: 1 })
 })
 
 test('logs have filters and stay inside the course', async () => {
@@ -351,7 +354,7 @@ test('the log keeps the names of anonymous work hidden', async () => {
 
   expect((await log({ activityId: essay.id })).rows).toMatchObject([hidden])
   expect((await api().liveLogs({ courseId })).rows[1]).toMatchObject(hidden)
-  expect((await file('logs/csv')).body).toContain('Name hidden,Name hidden,Essay')
+  expect((await file('logs/csv')).body).toContain('"Name hidden","Name hidden",Essay')
   // A list about one person would tell whose work it is, also after the assignment was deleted.
   for (const filters of [{ person: student.id }, { group: red.id }]) {
     expect(await log(filters)).toMatchObject({ leavesOut: true, total: 1 })

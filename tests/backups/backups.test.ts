@@ -1,10 +1,11 @@
-import { existsSync, readdirSync, utimesSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import { beforeEach, expect, test } from 'vitest'
 import { config } from '../../server/config.ts'
 import { audit } from '../../server/core/audit.ts'
 import { onDisk } from '../../server/core/files.ts'
 import { settings } from '../../server/core/settings.ts'
+import { lastRestore } from '../../server/modules/backups/restores.ts'
 import { type Kit, makeKit } from '../kit/index.ts'
 import { forge, pack, zipOf } from './kit.ts'
 
@@ -135,6 +136,7 @@ test('a backup that cannot be made says so, and one that was deleted meanwhile l
   const [course, administrator] = [await t.make.course(), await t.make.administrator()]
   await t.as(administrator).backups.start({ courseId: course.id, ...everything })
   // There is a file where the folder belongs.
+  mkdirSync(config.storage, { recursive: true })
   writeFileSync(onDisk('backups'), 'x')
   await t.jobs.all().catch(() => {})
   expect(await only()).toMatchObject({ status: 'failed', error: 'The backup could not be made. The server log has the reason.' })
@@ -196,13 +198,13 @@ test('a row of failures never takes the last good automatic backup', async () =>
   const mine = await t.make.backup({ course_id: course.id, status: 'done', created_by: (await t.make.user()).id, created_at: new Date('2026-02-01T02:00:00Z') })
   for (let day = 2; day < 6; day++) await t.make.backup({ course_id: course.id, status: 'failed', created_by: null, created_at: new Date(`2026-03-0${day}T02:00:00Z`) })
   await audit(t.ctx, 'course.updated', { subject: ['course', course.id], courseId: course.id })
+  mkdirSync(config.storage, { recursive: true })
   writeFileSync(onDisk('backups'), 'x')
   await t.jobs.run('course-backups')
   await t.jobs.all().catch(() => {})
   expect((await backups()).map((backup) => backup.id)).toContain(good.id)
 
   // The next one works: it takes the place of the good one, and what failed before it goes, too. What a person made stays.
-  const { rmSync } = await import('node:fs')
   rmSync(onDisk('backups'))
   await t.jobs.run('course-backups')
   await t.jobs.all()
@@ -217,7 +219,6 @@ test('what a worker that was cut off left behind is tidied up', async () => {
   const course = await t.make.course()
   const known = await t.make.backup({ course_id: course.id, status: 'done', path: 'backups/known.zip' })
   const stuck = await t.make.backup({ course_id: course.id, status: 'running', created_at: new Date(Date.now() - 25 * 3600 * 1000) })
-  const { mkdirSync } = await import('node:fs')
   mkdirSync(onDisk('backups/uploads'), { recursive: true })
   const old = new Date(Date.now() - 25 * 3600 * 1000)
   for (const name of ['known.zip', 'left.zip', 'uploads/left.zip', 'new.zip', 'uploads/new.zip']) {
@@ -270,7 +271,7 @@ test('an uploaded backup becomes a new course', async () => {
   ])
   // It stands there for a week.
   await t.at(new Date(Date.now() + 8 * 24 * 3600 * 1000))
-  expect((await mine.restoring()).last).toBeNull()
+  expect(await lastRestore({ ...t.ctx, user: manager } as never)).toBeNull()
 })
 
 test('a backup on this site goes back into its own category', async () => {

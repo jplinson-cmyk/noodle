@@ -8,7 +8,7 @@
  */
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { appendFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { zipSync } from 'fflate'
 import { build, type Plugin } from 'vite'
@@ -56,20 +56,14 @@ export async function buildScreens(folder: string, to: string): Promise<void> {
       outDir: path.join(to, 'web'),
       emptyOutDir: false,
       minify: true,
+      lib: { entry: input, name: 'plugin', formats: ['iife'], fileName: () => 'screens.js' },
       rolldownOptions: {
-        input,
-        output: {
-          format: 'iife',
-          name: 'plugin',
-          exports: 'default',
-          entryFileNames: 'screens.js',
-          codeSplitting: false,
-          globals: (name) => `noodle[${JSON.stringify(name)}]`,
-          footer: 'export default plugin;',
-        },
+        output: { exports: 'default', codeSplitting: false, globals: (name) => `noodle[${JSON.stringify(name)}]` },
       },
     },
   })
+  // The browser loads it with import().
+  await appendFile(path.join(to, 'web/screens.js'), 'export default plugin\n')
 }
 
 /** The files as a site gets them: the server as it is, and the screens built. */

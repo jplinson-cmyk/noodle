@@ -29,7 +29,7 @@ export default function Restore() {
           <PageHeader title="Restore a course" breadcrumbs={[...adminCrumbs('Courses', '').slice(0, 2), { label: 'Backups', to: '/admin/backups' }, { label: 'Restore a course' }]}>
             A restore always makes a new, hidden course. Nothing on this site changes. To bring parts of it into a course you have, use Import in that course afterwards.
           </PageHeader>
-          {last && <LastRestore state={last} />}
+          {last && !file && !backupId && <LastRestore state={last} />}
           {file ? (
             <NewCourse
               source={{ upload: file.upload }}

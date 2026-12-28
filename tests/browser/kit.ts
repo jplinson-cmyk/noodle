@@ -46,6 +46,9 @@ export async function startProgram(): Promise<Program> {
   const server = await start(process.execPath, ['--import', pathToFileURL(path.join(import.meta.dirname, 'unfinished.ts')).href, 'server/main.ts'], url, {
     cwd: root,
     env: { ...process.env, APP_ENV: 'local', APP_URL: url, HOST: '127.0.0.1', PORT: String(port), DB_DATABASE: database, STORAGE_FOLDER: storage },
+  }).catch(async (error) => {
+    await drop()
+    throw error
   })
   const db = connect({ database, max: 2 })
   const chrome = await openChrome()
@@ -60,10 +63,12 @@ export async function startProgram(): Promise<Program> {
       return visit(chrome, url, cookies, look)
     },
     async stop() {
-      await chrome.close()
-      await db.destroy()
-      await server.stop()
-      await drop()
+      // Now and then one of them hangs. The others are cleaned up all the same, and this says which one it was.
+      const steps = { 'The browser': () => chrome.close(), 'The database connection': () => db.destroy(), 'The program': server.stop, 'The database': drop }
+      for (const [name, step] of Object.entries(steps)) {
+        const late = new Promise((resolve) => setTimeout(resolve, 30_000, 'late').unref())
+        if ((await Promise.race([step(), late])) === 'late') console.warn(`${name} did not stop within 30 seconds.`)
+      }
     },
   }
 }

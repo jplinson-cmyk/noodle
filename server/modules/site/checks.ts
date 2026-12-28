@@ -95,7 +95,7 @@ function publicFiles(): Found {
   const inside = (folder: string) => !path.relative(screens, folder).startsWith('..') && !path.isAbsolute(path.relative(screens, folder))
   const fine = 'Nothing private is in the public folder.'
   if (existsSync(path.join(screens, '.env'))) return ['A .env file is in the public folder. Remove it and change every password in it.', fine, 'critical']
-  const open = [config.storage, config.addonsFolder, ...(config.backupFolder ? [path.resolve(config.backupFolder)] : [])].some(inside)
+  const open = [config.storage, config.addonsFolder, ...(config.backupFolder ? [path.resolve(root, config.backupFolder)] : [])].some(inside)
   return [open ? 'Files of people, backups or plugins are in the public folder. Choose another folder for them in the .env file on the server.' : null, fine, 'critical']
 }
 
@@ -147,7 +147,8 @@ async function registration(ctx: PersonContext): Promise<Found> {
 const day = 24 * 3600 * 1000
 
 async function siteBackup(ctx: PersonContext): Promise<Found> {
-  const { backupFolder } = config
+  // A relative folder starts at the program, as where the backups are made.
+  const backupFolder = config.backupFolder && path.resolve(root, config.backupFolder)
   if (!backupFolder) return ['No backup is made. Set BACKUP_FOLDER in the .env file on the server to a folder on another disk.', '']
   const [here, there] = await Promise.all([stat(root), stat(backupFolder).catch(() => null)])
   if (!there?.isDirectory()) return [`The folder ${backupFolder} cannot be reached. Is the disk connected?`, '']

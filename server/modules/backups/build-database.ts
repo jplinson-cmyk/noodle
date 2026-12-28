@@ -128,7 +128,13 @@ const ownPort = (settings: string) => (['', '5432'].includes(parseEnv(settings).
 
 /** The settings of a new site: the example file with its own key and password. */
 function newSettings(): string {
-  const own = { APP_ENV: 'production', APP_KEY: `base64:${randomBytes(32).toString('base64')}`, DB_HOST: '127.0.0.1', DB_PASSWORD: randomBytes(24).toString('hex') }
+  const own = {
+    APP_ENV: 'production',
+    APP_KEY: `base64:${randomBytes(32).toString('base64')}`,
+    DB_HOST: '127.0.0.1',
+    DB_PASSWORD: randomBytes(24).toString('hex'),
+    LOG_LEVEL: 'warn',
+  }
   return ownPort(Object.entries(own).reduce((settings, [name, value]) => set(settings, name, value), readFileSync('.env.example', 'utf8')))
 }
 
