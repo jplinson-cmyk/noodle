@@ -7,7 +7,11 @@ import { all } from '../../core/module.ts'
 /** What the server does by the clock, how the last run went, and doing one now. */
 
 /** Where the name of a job says little, the words of Noodle 1 stand. */
-const labels: Record<string, string> = { 'accounts.expire-exports': 'Delete old copies of personal data', 'accounts.old-sessions': 'Old sessions', 'old-page-views': 'Delete old log entries' }
+const labels: Record<string, string> = {
+  'accounts.expire-exports': 'Delete old copies of personal data',
+  'accounts.old-sessions': 'Old sessions',
+  'old-page-views': 'Delete old log entries',
+}
 
 const label = (name: string): string => {
   if (labels[name]) return labels[name]

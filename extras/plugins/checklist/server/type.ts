@@ -1,10 +1,10 @@
 import { sql } from 'kysely'
-import { completionLabel } from '../../../../shared/course.ts'
 import { type Activity, defineActivityType } from '../../../../server/core/activities.ts'
 import type { Context } from '../../../../server/core/context.ts'
 import { fieldErrors } from '../../../../server/core/errors.ts'
 import { oneOf } from '../../../../server/core/standing.ts'
 import { time } from '../../../../server/core/time.ts'
+import { completionLabel } from '../../../../shared/course.ts'
 import { type ChecklistSettings, checklistSettings, emptyItem, mostItems } from '../shared/checklist.ts'
 import { deleteTicks, doneBy, settle, tickedItems, whoTicksIn } from './checklists.ts'
 import { type ItemRow, tables } from './tables.ts'
@@ -70,7 +70,11 @@ const type = defineActivityType<ChecklistSettings>({
       }
       // The id of an item elsewhere, as in a copied list, only adds an item here.
       if (old.some((item) => item.id === id)) await db.updateTable('checklist_items').set(row).where('id', '=', id).execute()
-      else await db.insertInto('checklist_items').values({ ...row, activity_id }).execute()
+      else
+        await db
+          .insertInto('checklist_items')
+          .values({ ...row, activity_id })
+          .execute()
     }
     await settle(ctx, activity)
   },
@@ -119,7 +123,16 @@ export const linkable = (ctx: Context, courseId: number, listId: number | null):
     .where((eb) =>
       eb.or([
         eb('completion_rule', '!=', 'none'),
-        eb('id', 'in', tables(ctx).selectFrom('checklist_items').select('linked_activity_id').where('activity_id', '=', listId ?? 0).where('linked_activity_id', 'is not', null).$castTo<{ linked_activity_id: number }>()),
+        eb(
+          'id',
+          'in',
+          tables(ctx)
+            .selectFrom('checklist_items')
+            .select('linked_activity_id')
+            .where('activity_id', '=', listId ?? 0)
+            .where('linked_activity_id', 'is not', null)
+            .$castTo<{ linked_activity_id: number }>(),
+        ),
       ]),
     )
     .orderBy('title')

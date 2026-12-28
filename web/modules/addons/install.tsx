@@ -5,7 +5,7 @@ import { type BoundForm, Button, FileField, Form, Input, Submit, TextLink, useFo
 export type Changed = Answer['addons']['change']
 
 export const DownloadsLink = () => (
-  <TextLink href={downloads} target="_blank">
+  <TextLink href={downloads} newTab>
     Open the downloads of Noodle (new tab)
   </TextLink>
 )

@@ -1,1 +1,0 @@
-{ "extends": "./tsconfig.json", "include": ["server", "shared", "web", "extras", "dev", "tests/addons", "tests/kit", "*.config.ts"] }

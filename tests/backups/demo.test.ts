@@ -60,7 +60,9 @@ async function counts(courseId: number): Promise<Record<string, number>> {
     if (!parent) continue
     const own = columns.has('id') ? 'id' : parent[1]
     const { rows } = await sql<{ id: number }>`select ${sql.ref(own)} as id from ${sql.table(name)} where ${sql.ref(parent[1])} = any(${ids.get(parent[0]) ?? []})
-      ${['sections', 'activities', 'grade_items'].includes(name) ? sql`and deleted_at is null` : sql``} ${name === 'calendar_events' ? sql`and type = 'course'` : sql``}`.execute(t.db)
+      ${['sections', 'activities', 'grade_items'].includes(name) ? sql`and deleted_at is null` : sql``} ${name === 'calendar_events' ? sql`and type = 'course'` : sql``}`.execute(
+      t.db,
+    )
     const found = rows.map((row) => row.id)
     ids.set(name, found)
     result[name] = found.length

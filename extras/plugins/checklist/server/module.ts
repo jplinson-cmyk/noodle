@@ -5,10 +5,6 @@ import { checklistRouter } from './router.ts'
 import { tables } from './tables.ts'
 import { checklistType } from './type.ts'
 
-/** The type of the API, for apiOf<Api>() in web/. */
-const site = { checklist: checklistRouter }
-export type Site = typeof site
-
 const checklist = defineModule({
   name: 'checklist',
   router: checklistRouter,

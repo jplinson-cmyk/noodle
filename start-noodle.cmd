@@ -4,7 +4,7 @@ title Noodle
 cd /d "%~dp0"
 node -e "const [a, b] = process.versions.node.split('.'); process.exit(+a > 26 || (+a === 26 && +b >= 8) ? 0 : 1)" 2>nul || (
   echo Noodle needs Node.js 26, version 26.8 or newer. Install it with this command, then start Noodle again:
-  echo   winget install --id OpenJS.NodeJS.LTS
+  echo   winget install --id OpenJS.NodeJS
   if /i not "%~1"=="web" pause
   exit /b 1
 )

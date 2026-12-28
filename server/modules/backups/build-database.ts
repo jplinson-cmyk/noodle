@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { createReadStream, existsSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
-import { tmpdir } from 'node:os'
+import { tmpdir, uptime } from 'node:os'
 import path from 'node:path'
 import { createInterface } from 'node:readline'
 import { pipeline } from 'node:stream/promises'
@@ -48,7 +48,7 @@ export async function buildDatabase(): Promise<void> {
   try {
     await build(isNew, isNew ? newSettings() : restoredSettings(), from)
   } catch (error) {
-    if (existsSync(`${work}/postmaster.pid`)) spawnSync(postgres('pg_ctl'), ['stop', '-w', '-m', 'immediate', '-D', work], { stdio: 'ignore', windowsHide: true })
+    stopWork()
     const why = error instanceof Error ? error.message : String(error)
     throw new Stop(
       isNew
@@ -62,6 +62,8 @@ export async function buildDatabase(): Promise<void> {
 async function build(isNew: boolean, settings: string, from: string): Promise<void> {
   const { DB_PORT: port = '', DB_DATABASE: database = '', DB_USERNAME: user = '', DB_PASSWORD: password = '' } = parseEnv(settings)
   for (const [name, value] of Object.entries({ DB_DATABASE: database, DB_USERNAME: user })) if (!/^\w+$/.test(value)) throw new Error(`${name} is missing in the file .env.`)
+  // The window was closed at the question for the administrator.
+  stopWork()
   if (await answers(Number(port))) throw new Error('Another copy of Noodle is still running. Restart the PC, then open only this one.')
 
   rmSync(work, { recursive: true, force: true, maxRetries: 5 })
@@ -109,6 +111,10 @@ async function build(isNew: boolean, settings: string, from: string): Promise<vo
   renameSync('.env.new', '.env')
 }
 
+const stopWork = () => {
+  if (runs(work)) spawnSync(postgres('pg_ctl'), ['stop', '-w', '-m', 'immediate', '-D', work], { stdio: 'ignore', windowsHide: true })
+}
+
 // ---- Settings
 
 /** One line of the settings with another value. */
@@ -128,8 +134,17 @@ function newSettings(): string {
 
 /** The files are in this folder now, wherever they were. A copy must never change those of the real site. */
 function restoredSettings(): string {
-  const own = { DB_HOST: '127.0.0.1', STORAGE_FOLDER: 'storage/app/private', ADDONS_FOLDER: 'addons' }
-  const settings = Object.entries(own).reduce((settings, [name, value]) => set(settings, name, value), readFileSync('.env', 'utf8'))
+  const old = readFileSync('.env', 'utf8')
+  const { DB_USERNAME, DB_PASSWORD } = parseEnv(old)
+  const own = {
+    DB_HOST: '127.0.0.1',
+    STORAGE_FOLDER: 'storage/app/private',
+    ADDONS_FOLDER: 'addons',
+    // The server of the site may have done without. This one has its own administrator with that name.
+    ...((!DB_USERNAME || DB_USERNAME === 'postgres') && { DB_USERNAME: 'noodle' }),
+    ...(!DB_PASSWORD && { DB_PASSWORD: randomBytes(24).toString('hex') }),
+  }
+  const settings = Object.entries(own).reduce((settings, [name, value]) => set(settings, name, value), old)
   // Its backups go to a folder of their own. Otherwise a copy opened to look something up would count as today's backup of the real site.
   const now = new Date().toISOString().slice(0, 19).replace('T', '-').replaceAll(':', '')
   return ownPort(settings.replace(/^(BACKUP_FOLDER=["'`]?[^"'`\r\n]+?)([/\\]restored-[\d-]+)?(["'`]?[ \t]*\r?)$/m, (_, start, __, end) => `${start}/restored-${now}${end}`))
@@ -181,6 +196,17 @@ export function startServer(folder: string): void {
   if (status === 0) return
   const last = existsSync(databaseLog) ? readFileSync(databaseLog, 'utf8').trim().split(/\r?\n/).slice(-3).join('\n') : ''
   throw new Stop(`The database could not be started. The file ${databaseLog} has more about it:\n${last}`)
+}
+
+/** Whether the server that has its data in this folder runs. Its note stays there after a power cut, and another program can have its number by now. */
+export function runs(folder: string): boolean {
+  if (!existsSync(`${folder}/postmaster.pid`)) return false
+  const [pid = '', , started = ''] = readFileSync(`${folder}/postmaster.pid`, 'utf8').split(/\r?\n/)
+  if (!/^\d+$/.test(pid)) return false
+  // From before the PC was switched on. A minute of doubt, because clocks are put right.
+  if (Number(started) < Date.now() / 1000 - uptime() - 60) return false
+  const [program, args] = process.platform === 'win32' ? ['tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH']] : ['ps', ['-p', pid, '-o', 'comm=']]
+  return /postgres/i.test(spawnSync(program as string, args as string[], { encoding: 'utf8', windowsHide: true }).stdout ?? '')
 }
 
 /** Whether something listens at this port. */

@@ -124,11 +124,20 @@ export async function tick(ctx: Context, activity: Activity, { itemId, userId, o
     if ((await itemsOf(ctx, activity)).find((item) => item.id === itemId)?.linked) refuse()
     await oneByOne(ctx, activity, [userId])
 
-    const old = await db.selectFrom('checklist_ticks').select(['id', 'by_student', 'by_teacher']).where('checklist_item_id', '=', itemId).where('user_id', '=', userId).executeTakeFirst()
+    const old = await db
+      .selectFrom('checklist_ticks')
+      .select(['id', 'by_student', 'by_teacher'])
+      .where('checklist_item_id', '=', itemId)
+      .where('user_id', '=', userId)
+      .executeTakeFirst()
     if (Boolean(old?.[by]) !== on) {
       const change = { [by]: on ? new Date() : null, ...(by === 'by_teacher' && { teacher_id: on ? (ctx.user?.id ?? null) : null }) }
       const other = old?.[by === 'by_student' ? 'by_teacher' : 'by_student']
-      if (!old) await db.insertInto('checklist_ticks').values({ checklist_item_id: itemId, user_id: userId, ...change }).execute()
+      if (!old)
+        await db
+          .insertInto('checklist_ticks')
+          .values({ checklist_item_id: itemId, user_id: userId, ...change })
+          .execute()
       else if (on || other) await db.updateTable('checklist_ticks').set(change).where('id', '=', old.id).execute()
       else await db.deleteFrom('checklist_ticks').where('id', '=', old.id).execute()
     }

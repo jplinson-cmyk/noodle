@@ -22,7 +22,9 @@ import { tryOut } from '../server/modules/addons/try-out.ts'
 const inProgram = (file: string) => path.relative(root, file).replaceAll('\\', '/')
 
 /** The names that web/app/for-plugins.ts shares. That file is for browsers, so it is read and not run. */
-const shared = [...(readFileSync(path.join(root, 'web/app/for-plugins.ts'), 'utf8').split('export const shared')[1] ?? '').matchAll(/^ {2}'?([\w@/.-]+)'?(?::.*)?,$/gm)].map((found) => found[1])
+const shared = [...(readFileSync(path.join(root, 'web/app/for-plugins.ts'), 'utf8').split('export const shared')[1] ?? '').matchAll(/^ {2}'?([\w@/.-]+)'?(?::.*)?,$/gm)].map(
+  (found) => found[1],
+)
 
 /** What belongs to the program is not packed, but taken from it: one React, one kit. */
 const fromProgram = (own: string): Plugin => ({
@@ -149,7 +151,14 @@ async function main(isCheck: boolean): Promise<void> {
     return
   }
   if (!isCheck) await writeFile(official.file, list)
-  const lines = await Promise.all(zips.map(async (file) => `${createHash('sha256').update(await readFile(path.join(release, file))).digest('hex')}  ${file}\n`))
+  const lines = await Promise.all(
+    zips.map(
+      async (file) =>
+        `${createHash('sha256')
+          .update(await readFile(path.join(release, file)))
+          .digest('hex')}  ${file}\n`,
+    ),
+  )
   await writeFile(path.join(release, 'SHA256SUMS.txt'), lines.join(''))
   console.log(`${zips.length} plugins and themes are right. Their zips are in release/.`)
 }

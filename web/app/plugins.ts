@@ -5,10 +5,13 @@ import { modules } from '../modules/index.ts'
 import { api, trpc } from './api.ts'
 import type { Screens } from './module.ts'
 
-/** The API of a plugin, which the program itself does not know: const { trpc, api } = apiOf<Api>(), with type Api from its server/router.ts. */
-export const apiOf = <Site extends AnyTRPCRouter>() => ({ trpc, api }) as unknown as { trpc: TRPCOptionsProxy<Site>; api: TRPCClient<Site> }
-/** What the procedures of a plugin answer: AnswerOf<Api>['checklist']['show'] */
-export type AnswerOf<Site extends AnyTRPCRouter> = inferRouterOutputs<Site>
+/**
+ * The API of a plugin, which the program itself does not know: const { trpc } = apiOf<Api>('checklist'), with type Api = typeof checklistRouter
+ * from its server/router.ts. Then trpc.show.queryOptions({ activityId }).
+ */
+export const apiOf = <Api extends AnyTRPCRouter>(id: string) => ({ trpc: (trpc as never)[id], api: (api as never)[id] }) as { trpc: TRPCOptionsProxy<Api>; api: TRPCClient<Api> }
+/** What the procedures of a plugin answer: AnswerOf<Api>['show'] */
+export type AnswerOf<Api extends AnyTRPCRouter> = inferRouterOutputs<Api>
 
 let added: Promise<true> | undefined
 

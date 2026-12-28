@@ -30,7 +30,18 @@ const [course, section] = [
 /** Tables that lead to a course and stay out of its backup on purpose. */
 const leftOut = [
   ...['audit_events', 'backups', 'badge_awards', 'badges', 'calendar_subscriptions', 'conversation_members', 'conversations', 'course_copies'],
-  ...['course_meta_links', 'course_user_flags', 'discussion_stars', 'enrolment_methods', 'feedback_templates', 'messages', 'post_reads', 'question_favourites', 'recent_items'],
+  ...[
+    'course_meta_links',
+    'course_user_flags',
+    'discussion_stars',
+    'enrolment_methods',
+    'feedback_templates',
+    'messages',
+    'post_reads',
+    'question_favourites',
+    'quiz_questions',
+    'recent_items',
+  ],
 ]
 
 test('every table of a course is in a backup or left out on purpose', async () => {
@@ -105,7 +116,7 @@ test('without grades the work comes back unmarked', async () => {
   const [student, administrator] = [await t.make.student(original), await t.make.administrator()]
   const essay = await t.make.assignment({ course_id: original.id })
   await t.make.submission({ activity_id: essay.id, user_id: student.id, status: 'marked', held_points: 5, held_feedback: 'Secret remark', workflow_state: 'released' })
-  const item = await t.make.gradeItem({ course_id: original.id, activity_id: essay.id })
+  const item = await t.db.selectFrom('grade_items').select('id').where('activity_id', '=', essay.id).executeTakeFirstOrThrow()
   await t.make.grade({ grade_item_id: item.id, user_id: student.id, points: 7 })
 
   const file = await pack(t, original, { grades: false })

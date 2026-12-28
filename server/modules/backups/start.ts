@@ -15,7 +15,7 @@ import { parseEnv } from 'node:util'
 
 process.chdir(path.resolve(import.meta.dirname, '../../..'))
 mkdirSync('storage/logs', { recursive: true })
-const { answers, buildDatabase, data, firstLink, Stop, startServer } = await import('./build-database.ts')
+const { answers, buildDatabase, data, firstLink, runs, Stop, startServer } = await import('./build-database.ts')
 const { postgres } = await import('./postgres.ts')
 const opens = process.argv[2] !== 'web'
 
@@ -104,23 +104,12 @@ async function startPostgres(): Promise<void> {
     if (isThere) return
     throw new Stop(`The database of this site is not here. There is no folder ${data}, and nothing answers at ${host}:${port}.`)
   }
-  const isOurs = runsOurs()
+  const isOurs = runs(data)
   if (isThere && isOurs) return
   if (isThere) throw new Stop('Another copy of Noodle is still running. Restart the PC, then open only this one.')
   // After a power cut this file is still there. PostgreSQL would not start when another program has its old number by now.
   if (!isOurs) rmSync(`${data}/postmaster.pid`, { force: true })
   startServer(data)
-}
-
-/** Whether the server that wrote this file still runs. */
-function runsOurs(): boolean {
-  if (!existsSync(`${data}/postmaster.pid`)) return false
-  const [pid = '', , started = ''] = readFileSync(`${data}/postmaster.pid`, 'utf8').split(/\r?\n/)
-  if (!/^\d+$/.test(pid)) return false
-  // From before the PC was switched on. A minute of doubt, because clocks are put right.
-  if (Number(started) < Date.now() / 1000 - os.uptime() - 60) return false
-  const [program, args] = process.platform === 'win32' ? ['tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH']] : ['ps', ['-p', pid, '-o', 'comm=']]
-  return /postgres/i.test(spawnSync(program as string, args as string[], { encoding: 'utf8', windowsHide: true }).stdout ?? '')
 }
 
 // ---- The web program and the worker

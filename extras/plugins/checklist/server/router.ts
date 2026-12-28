@@ -71,3 +71,5 @@ export const checklistRouter = router({
     return { linkable: await linkable(ctx, activity.course_id, activity.id), ticked: await tickedItems(ctx, activity.id) }
   }),
 })
+/** For apiOf<Api>() in web/. */
+export type Api = typeof checklistRouter
