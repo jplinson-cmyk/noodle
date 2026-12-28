@@ -33,8 +33,18 @@ const look = async (visit: Visit, name: string) => {
   }
   expect(await visit.problems()).toEqual([])
 }
-/** The preview has the people in the order they were taken, the overview by name. */
-const cells = async (table: Locator) => (await table.locator('td').allInnerTexts()).map((text) => text.trim().split(', ').sort().join(', '))
+/** Without the name of the column that a phone shows. The preview has the people in the order they were taken, the overview by name. */
+const cells = async (table: Locator) => {
+  const texts = await table.locator('td').allInnerTexts()
+  return texts.map((text) =>
+    text
+      .replace(/^[^:]*: /, '')
+      .trim()
+      .split(', ')
+      .sort()
+      .join(', '),
+  )
+}
 const both: [string, Look][] = [
   ['phone', { width: 390, height: 800, dark: true }],
   ['wide', {}],

@@ -89,6 +89,8 @@ test.each(both)('a teacher sets a database up: %s', long, async (window, size) =
 
 test.each(both)('a student adds an entry, and a teacher approves it: %s', long, async (window, size) => {
   const what = `A shooting star, ${window}`
+  // A day is the same day west of Greenwich, too.
+  await program.db.updateTable('users').set({ timezone: 'America/New_York' }).where('email', '=', 'student2@noodle.test').execute()
   const student = await program.open('student2', size)
   await student.go(`/activities/${sightings}`)
   await heading(student, 'Our sightings', 1)

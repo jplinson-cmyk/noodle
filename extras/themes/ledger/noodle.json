@@ -1,0 +1,15 @@
+{
+    "id": "ledger",
+    "name": "Ledger",
+    "kind": "theme",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "A navy top bar on cool grey, with square corners, thin lines and a wide page for tables and reports.",
+    "author": "Noodle",
+    "licence": "MIT",
+    "theme": {
+        "light": { "accent": "#1b3a63", "link": "#1b4f91", "paper": "#e9eef4", "surface": "#ffffff", "sunk": "#f0f4f8", "ink": "#16202e", "muted": "#4f5a68", "line": "#c2ccd8" },
+        "dark": { "accent": "#244d84", "link": "#9dc0ec", "paper": "#10161f", "surface": "#1b2430", "sunk": "#151d27", "ink": "#e2e8f0", "muted": "#b0bbc9", "line": "#374354" },
+        "choices": { "topbar": "accent", "corners": "square", "width": "wide", "cards": "line", "heading": "plain", "font": "standard", "login": "split" }
+    }
+}

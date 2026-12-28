@@ -1,6 +1,6 @@
 import { createWriteStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
-import { createZipArchive, ZipEntry, ZipFile } from 'node:zlib'
+import { createZipArchive, type ZipEntry, ZipFile } from 'node:zlib'
 import { z } from 'zod'
 
 /** The zip of a course: manifest.json, data/{table}.jsonl with one row on each line, and files/{old number of the file}. The same as in Noodle 1. */
@@ -119,4 +119,3 @@ function* rowsIn(content: Buffer): Generator<FileRow[]> {
 
 /** Writes a zip of any size and waits until it is on the disk. When it fails, what is there is not whole: delete it. */
 export const writeZip = (path: string, parts: AsyncIterable<ZipEntry>): Promise<void> => pipeline(createZipArchive(parts), createWriteStream(path, { flags: 'wx', flush: true }))
-

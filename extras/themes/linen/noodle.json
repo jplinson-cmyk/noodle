@@ -1,0 +1,15 @@
+{
+    "id": "linen",
+    "name": "Linen",
+    "kind": "theme",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Warm sand and white with clay as the only strong colour. Round corners, soft shadows and plenty of rest.",
+    "author": "Noodle",
+    "licence": "MIT",
+    "theme": {
+        "light": { "accent": "#9a4a2a", "link": "#86401f", "paper": "#f5ecdf", "surface": "#fffdfa", "sunk": "#f8f1e7", "ink": "#2b2420", "muted": "#62574f", "line": "#e2d6c5" },
+        "dark": { "accent": "#94503a", "link": "#eab39c", "paper": "#1b1816", "surface": "#2a2522", "sunk": "#211d1a", "ink": "#ece6e0", "muted": "#c2b8af", "line": "#4a423c" },
+        "choices": { "topbar": "plain", "corners": "round", "width": "column", "cards": "shadow", "heading": "plain", "font": "standard", "login": "split" }
+    }
+}

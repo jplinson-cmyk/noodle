@@ -347,6 +347,8 @@ test.each(both)('the settings of a forum: %s', long, async (name, window) => {
   const visit = await program.open('teacher', window)
   const { page } = visit
   await visit.go(`${home(id)}/edit`)
+  // The part of the forum itself comes a moment after the rest.
+  await page.getByLabel('Grade type').waitFor({ state: 'attached' })
   await press(visit, /^Expand all/)
   await page.getByLabel('Grade type').selectOption('Points')
   await page.getByLabel('Who can rate posts').selectOption('Everyone in the course')

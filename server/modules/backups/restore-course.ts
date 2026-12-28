@@ -7,11 +7,12 @@ import { hasChoices, type RecordField, readAnswer, severalIn } from '../../../sh
 import { activityTypes, type Course, completionChoices } from '../../core/activities.ts'
 import type { Kind } from '../../core/audit.ts'
 import { cleanRestrictions, remapRestrictions, restrictionsForForm } from '../../core/availability.ts'
-import { inTransaction, type PersonContext } from '../../core/context.ts'
-import { fieldErrors, found } from '../../core/errors.ts'
+import { type Context, inTransaction } from '../../core/context.ts'
+import { found } from '../../core/errors.ts'
 import { typeOf } from '../../core/file-type.ts'
 import { files, limitMb } from '../../core/files.ts'
 import { beginOutline } from '../../core/outline.ts'
+import type { User } from '../../core/session.ts'
 import { oneOf } from '../../core/standing.ts'
 import { type CourseRole, enrolment, isYes, managesSite } from '../../rights/index.ts'
 import { relinked } from '../courses/copy-rows.ts'
@@ -27,9 +28,11 @@ import { checkValue, eachText, isJson, kindOf, mustLead, type Table, tablesOf } 
  */
 
 type Values = Record<string, unknown>
-type NewCourse = { title: string; code: string; category_id: number }
+/** The worker does it in the name of a person, who has no session there. */
+export type AsPerson = Context & { user: User }
+export type NewCourse = { title: string; code: string; category_id: number }
 type Restore = {
-  ctx: PersonContext
+  ctx: AsPerson
   archive: Archive
   tables: Map<string, Table>
   /** table => [id in the file => new id] */
@@ -45,7 +48,7 @@ type Restore = {
 }
 
 /** Ask for the right first: course.create. Everything or nothing. */
-export async function restoreCourse(ctx: PersonContext, archive: Archive, as: NewCourse, people: boolean): Promise<{ course: Course; notes: RestoreNotes }> {
+export async function restoreCourse(ctx: AsPerson, archive: Archive, as: NewCourse, people: boolean): Promise<{ course: Course; notes: RestoreNotes }> {
   const withPeople = people && archive.manifest.people && managesSite(ctx.user)
   try {
     return await freeCode(() =>
@@ -111,9 +114,9 @@ async function matchPeople({ ctx, archive, maps, notes }: Restore): Promise<void
     const here = await ctx.db
       .selectFrom('users')
       .select(['id', 'email'])
-      .where('email', '=', oneOf(asked.map((one) => one.email)))
+      .where(sql<boolean>`email = any(${asked.map((one) => one.email)}::text[])`)
       .where('erased_at', 'is', null)
-      .where(sureOfAddress())
+      .where((is) => is.or([is('email_verified_at', 'is not', null), is('first_login_at', 'is', null)]))
       .execute()
     const known = new Map(here.map((user) => [user.email.toLowerCase(), user.id]))
     for (const { id, email } of asked) if (known.has(email)) maps.get('users')?.set(id, known.get(email) as number)
@@ -203,7 +206,7 @@ async function readRow(restore: Restore, table: Table, row: FileRow, id: number 
   if (name === 'wiki_pages') values.space = values.user_id ? `u${values.user_id}` : values.group_id ? `g${values.group_id}` : 'all'
 
   const whole = { ...values, ...fixed }
-  for (const { column, to, old } of late) push(restore.late, `${name}.${column}`, { id: (id ?? whole.activity_id) as number, to, old })
+  for (const { column, to, old } of late) push(restore.late, `${name}.${column}`, { id: (id ?? (whole as Values).activity_id) as number, to, old })
   return whole
 }
 
@@ -256,8 +259,7 @@ async function linkLate({ ctx, late, maps, tables }: Restore): Promise<void> {
   for (const [place, links] of late) {
     const [table, column] = place.split('.') as [string, string]
     const key = tables.get(table)?.columns.has('id') ? 'id' : 'activity_id'
-    const known = links.flatMap(({ id, to, old }) => maps.get(to)?.get(old) ?? []).length ? links.map(({ id, to, old }) => ({ id, value: maps.get(to)?.get(old) })) : []
-    const ready = known.filter((link) => link.value !== undefined)
+    const ready = links.map(({ id, to, old }) => ({ id, value: maps.get(to)?.get(old) })).filter((link) => link.value !== undefined)
     if (ready.length > 0)
       await sql`update ${sql.table(table)} t set ${sql.ref(column)} = link.value
         from unnest(${ready.map((link) => link.id)}::bigint[], ${ready.map((link) => link.value)}::bigint[]) as link(id, value) where t.${sql.ref(key)} = link.id`.execute(ctx.db)
@@ -362,7 +364,7 @@ async function checkRestrictions({ ctx, maps, notes }: Restore, courseId: number
 }
 
 /** The rules with their new ids, or undefined when they are no good. */
-async function readRules(ctx: PersonContext, courseId: number, stored: unknown, ids: Parameters<typeof remapRestrictions>[1], selfId?: number) {
+async function readRules(ctx: Context, courseId: number, stored: unknown, ids: Parameters<typeof remapRestrictions>[1], selfId?: number) {
   let form: unknown
   try {
     form = await restrictionsForForm(ctx, remapRestrictions(stored as never, ids))
@@ -379,11 +381,15 @@ const isRefusal = (error: { code?: string }) => error.code === 'BAD_REQUEST'
 
 /** What the course itself says about its content. */
 async function finishCourse({ ctx, maps }: Restore, courseId: number): Promise<void> {
-  const { format_options, completion_criteria } = await ctx.db.selectFrom('courses').select(['format_options', 'completion_criteria']).where('id', '=', courseId).executeTakeFirstOrThrow()
+  const { format_options, completion_criteria } = await ctx.db
+    .selectFrom('courses')
+    .select(['format_options', 'completion_criteria'])
+    .where('id', '=', courseId)
+    .executeTakeFirstOrThrow()
   const activities = maps.get('activities') ?? new Map<number, number>()
   const { layout, activity_id } = (format_options ?? {}) as { layout?: unknown; activity_id?: unknown }
   const options = { ...(layout === 'one' && { layout }), ...(isId(activity_id) && activities.has(activity_id) && { activity_id: activities.get(activity_id) }) }
-  const criteria = completion_criteria && readCriteria(completion_criteria as Values, activities)
+  const criteria = completion_criteria ? readCriteria(completion_criteria as Values, activities) : null
   await ctx.db
     .updateTable('courses')
     .set({ format_options: Object.keys(options).length > 0 ? JSON.stringify(options) : null, completion_criteria: criteria && JSON.stringify(criteria) })
@@ -394,13 +400,15 @@ async function finishCourse({ ctx, maps }: Restore, courseId: number): Promise<v
 function readCriteria({ match, activities: chosen, date, grade, self }: Values, activities: Map<number, number>): CompletionCriteria {
   const which = (value: unknown) => (value === 'any' ? 'any' : 'all')
   const list = chosen && typeof chosen === 'object' ? (chosen as { match?: unknown; ids?: unknown }) : null
+  // Noodle 1 also wrote it without a zone. It is always UTC.
   const day = typeof date === 'string' ? new Date(/Z$|[+-]\d\d:?\d\d$/.test(date) ? date : `${date.replace(' ', 'T')}Z`) : null
+  const percent = grade === null || grade === undefined || grade === '' ? Number.NaN : Number(grade)
   return {
     match: which(match),
-    activities: list && { match: which(list.match), ids: Array.isArray(list.ids) ? list.ids.flatMap((id) => activities.get(id) ?? []) : null },
-    date: day && !Number.isNaN(day.getTime()) ? day.toISOString().slice(0, 19).replace('T', ' ') : null,
-    grade: grade !== null && grade !== undefined && grade !== '' && Number.isFinite(Number(grade)) ? Math.min(100, Math.max(0, Number(grade))) : null,
-    self: Boolean(self),
+    ...(list && { activities: { match: which(list.match), ids: Array.isArray(list.ids) ? list.ids.flatMap((id) => activities.get(id) ?? []) : null } }),
+    ...(day && !Number.isNaN(day.getTime()) && { date: day.toISOString().replace(/\.\d+Z$/, 'Z') }),
+    ...(Number.isFinite(percent) && { grade: Math.min(100, Math.max(0, percent)) }),
+    ...(Boolean(self) && { self: true }),
   }
 }
 
@@ -424,4 +432,3 @@ async function checkActivities({ ctx, notes }: Restore, courseId: number): Promi
     else if (!completionChoices(type).includes(activity.completion_rule as never)) await change({ is_visible: false, completion_rule: 'none' })
   }
 }
-void fieldErrors

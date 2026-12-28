@@ -6,8 +6,8 @@ import { courseRoles } from '../../../shared/people.ts'
 import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { useFrame } from '../../app/frame.tsx'
-import { Button, Checkbox, Form, FormSection, Heading, Input, Load, Select, Table, toast, useForm } from '../../ui/index.ts'
-import { GroupsHeader, listed } from './parts.tsx'
+import { Button, Checkbox, Form, FormSection, Heading, Input, Load, Select, toast, useForm } from '../../ui/index.ts'
+import { GroupsHeader, GroupTable } from './parts.tsx'
 
 export default function AutoCreate() {
   const courseId = useNumber('course')
@@ -75,24 +75,7 @@ function NewGroups({ courseId, groupings }: { courseId: number; groupings: Answe
       {plan && (
         <section aria-label="Preview" className="mb-6 space-y-3">
           <Heading>Preview</Heading>
-          <Table
-            label="Preview"
-            head={
-              <>
-                <th scope="col">Groups ({plan.length})</th>
-                <th scope="col">Group members</th>
-                <th scope="col">User count</th>
-              </>
-            }
-          >
-            {plan.map((group) => (
-              <tr key={group.name}>
-                <th scope="row">{group.name}</th>
-                <td>{listed(group.people, '-')}</td>
-                <td>{group.people.length}</td>
-              </tr>
-            ))}
-          </Table>
+          <GroupTable label="Preview" count={plan.length} rows={plan.map((group) => ({ id: group.name, ...group }))} />
         </section>
       )}
       <div className="flex flex-wrap gap-2">

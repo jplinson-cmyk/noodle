@@ -1,0 +1,15 @@
+{
+    "id": "switchboard",
+    "name": "Switchboard",
+    "kind": "theme",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "The whole top bar in blue-violet and a wide page that uses all of a large screen.",
+    "author": "Noodle",
+    "licence": "MIT",
+    "theme": {
+        "light": { "accent": "#4338a8", "link": "#4338a8", "paper": "#efeefa", "surface": "#ffffff", "sunk": "#f4f3fc", "ink": "#1e1c33", "muted": "#5d5b76", "line": "#d3d1ea" },
+        "dark": { "accent": "#4d41bd", "link": "#b4adf5", "paper": "#14131f", "surface": "#211f31", "sunk": "#1a1928", "ink": "#e6e5f2", "muted": "#b9b7cf", "line": "#3e3b57" },
+        "choices": { "topbar": "accent", "corners": "small", "width": "wide", "cards": "line", "heading": "plain", "font": "standard", "login": "split" }
+    }
+}

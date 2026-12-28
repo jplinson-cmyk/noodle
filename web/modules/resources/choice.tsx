@@ -96,7 +96,7 @@ function Results({ results: { people, rows, waiting } }: { results: NonNullable<
       >
         {rows.map(({ id, text, count, percent, names }) => (
           <tr key={id}>
-            <th scope="row" className="min-w-24 wrap-anywhere">
+            <th scope="row" className="min-w-29 wrap-anywhere">
               {text}
             </th>
             <td className="tabular-nums">{count}</td>

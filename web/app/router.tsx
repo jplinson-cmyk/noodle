@@ -7,10 +7,11 @@ import { Bare, Everywhere, LoginFrame, Shell } from './shell.tsx'
 import { useArrivalPage, useStart } from './start.ts'
 import './unsaved.ts'
 
-const routes = modules.flatMap((module) => module.routes)
-if (import.meta.env.DEV) routes.push({ path: '/dev/kit/*', page: () => import('../ui/dev-kit.tsx'), who: 'everyone' })
+const kit: Screen[] = import.meta.env.DEV ? [{ path: '/dev/kit/*', page: () => import('../ui/dev-kit.tsx'), who: 'everyone' }] : []
+/** Asked while the page is drawn, because the plugins come later than this file. */
+const routes = () => [...modules.flatMap((module) => module.routes), ...kit]
 
-const inFrame = (frame: Screen['frame'], who: 'open' | 'closed') => routes.filter((route) => (route.frame ?? 'page') === frame && (who === 'open') === (route.who === 'everyone'))
+const inFrame = (frame: Screen['frame'], who: 'open' | 'closed') => routes().filter((route) => (route.frame ?? 'page') === frame && (who === 'open') === (route.who === 'everyone'))
 
 /** What stays open while something is left to do first: that page, and unless they still have to prove who they are, what belongs to their account. */
 const openMeanwhile = (path: string, { next, mustProve }: { next: string | null; mustProve: boolean }) =>

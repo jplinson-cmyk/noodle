@@ -42,8 +42,10 @@ export default function Groupings() {
             >
               {groupings.map(({ id, name, groups }) => (
                 <tr key={id}>
-                  <th scope="row">{name}</th>
-                  <td>{listed(groups, 'No groups')}</td>
+                  <th scope="row" className="wrap-anywhere">
+                    {name}
+                  </th>
+                  <td className="wrap-anywhere">{listed(groups, 'No groups')}</td>
                   {course.mayManage && (
                     <td className="whitespace-nowrap">
                       <Button size="sm" variant="ghost" icon="cog-6-tooth" aria-label={`Edit ${name}`} onClick={() => setOpen({ what: 'form', id })} />

@@ -61,11 +61,11 @@ function Answers({ activityId, options, waiting, canChange }: { activityId: numb
       >
         {options.map(({ id: optionId, text, most, answers: own }) => (
           <tr key={optionId}>
-            <th scope="row" className="min-w-24 wrap-anywhere">
+            <th scope="row" className="min-w-29 wrap-anywhere">
               {text}
             </th>
             <td className="whitespace-nowrap tabular-nums">{most === null ? own.length : `${own.length} of ${most}`}</td>
-            <td className="min-w-32 wrap-anywhere">
+            <td className="min-w-30 wrap-anywhere">
               <ul className="space-y-1">
                 {own.map(({ id, name }) => (
                   <li key={id}>

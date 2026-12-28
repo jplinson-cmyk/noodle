@@ -1,0 +1,15 @@
+{
+    "id": "quadrangle",
+    "name": "Quadrangle",
+    "kind": "theme",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "A burgundy top bar on ivory. Headings in a book letter and a tinted band behind every page title.",
+    "author": "Noodle",
+    "licence": "MIT",
+    "theme": {
+        "light": { "accent": "#7a1f33", "link": "#7a1f33", "paper": "#f7f1e4", "surface": "#fffefb", "sunk": "#f8f3e9", "ink": "#2a1d1f", "muted": "#6a5c5e", "line": "#dfd2bf" },
+        "dark": { "accent": "#8f2a40", "link": "#f0a9b5", "paper": "#1b1416", "surface": "#2a2023", "sunk": "#221a1c", "ink": "#eee4e5", "muted": "#c6b6b9", "line": "#4b3c40" },
+        "choices": { "topbar": "accent", "corners": "small", "width": "column", "cards": "line", "heading": "band", "font": "serif", "login": "split" }
+    }
+}

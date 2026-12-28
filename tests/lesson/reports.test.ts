@@ -122,3 +122,18 @@ test('people who left the course are in no list', async () => {
     { finished: 0, waiting: 0 },
   ])
 })
+
+test('an essay can still be marked after its page was deleted', async () => {
+  const activity = await s.lesson()
+  const essay = await s.page(activity, 'essay', 'Why?')
+  await (await s.play(activity)).answer('Because')
+  const teacher = s.t.as(s.teacher).lesson
+  const at = { activityId: activity.id }
+  await s.page(activity, 'content', 'Stays')
+  await teacher.deletePage({ ...at, pageId: essay })
+
+  const { essays } = await teacher.essays(at)
+  expect(essays).toMatchObject([{ title: 'Why?', text: 'Because' }])
+  await teacher.markEssay({ ...at, answerId: essays[0]!.id, points: 1, feedback: null })
+  expect((await s.attempts(activity))[0]?.percent).not.toBeNull()
+})

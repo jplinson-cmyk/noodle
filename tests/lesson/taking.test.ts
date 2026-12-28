@@ -426,3 +426,28 @@ test('marking two attempts of one lesson at once counts both', async () => {
   await Promise.all([mark(one, 1), mark(two, 0)])
   expect(await s.grade(activity)).toBe(50)
 })
+
+test('a new place after a deleted page is kept, also when it was picked at random', async () => {
+  const activity = await s.lesson()
+  await s.page(activity, 'cluster', 'Cluster')
+  const inside = [await s.choice(activity, 'one'), await s.choice(activity, 'two'), await s.choice(activity, 'three'), await s.choice(activity, 'four')]
+  await s.page(activity, 'end_of_cluster', 'End of cluster')
+  const after = await s.page(activity, 'content', 'After', [{ id: 'go', text: 'Go' }])
+  const p = await s.play(activity)
+  await s.db.updateTable('lesson_attempts').set({ lesson_page_id: after }).execute()
+  await s.t.as(s.teacher).lesson.deletePage({ activityId: activity.id, pageId: after })
+
+  const api = s.t.as(s.student).lesson
+  const shown = (await api.current({ activityId: activity.id }))?.page?.id as number
+  expect(inside).toContain(shown)
+  for (let i = 0; i < 8; i++) expect((await api.current({ activityId: activity.id }))?.page?.id).toBe(shown)
+  expect((await api.answer({ ...p.at, pageId: shown, given: 'r' })).result).not.toBeNull()
+})
+
+test('an attempt ends when the teacher has deleted every page', async () => {
+  const activity = await s.lesson()
+  const only = await s.choice(activity, 'one')
+  await s.play(activity)
+  await s.t.as(s.teacher).lesson.deletePage({ activityId: activity.id, pageId: only })
+  expect(await s.t.as(s.student).lesson.current({ activityId: activity.id })).toMatchObject({ finished: true, page: null })
+})

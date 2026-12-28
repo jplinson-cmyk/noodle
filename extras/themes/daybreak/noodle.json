@@ -1,0 +1,15 @@
+{
+    "id": "daybreak",
+    "name": "Daybreak",
+    "kind": "theme",
+    "version": "1.0.0",
+    "needs": "1.1.0",
+    "description": "Raspberry on a blush of peach. Very round, with soft shadows, a wide page and a band behind every page title.",
+    "author": "Noodle",
+    "licence": "MIT",
+    "theme": {
+        "light": { "accent": "#b3305a", "link": "#a82b53", "paper": "#ffebe6", "surface": "#ffffff", "sunk": "#fff4f0", "ink": "#33202b", "muted": "#6b5460", "line": "#f4d3ca" },
+        "dark": { "accent": "#b3305a", "link": "#ff9fb8", "paper": "#1f151c", "surface": "#2e212a", "sunk": "#261b23", "ink": "#f3e6ec", "muted": "#cdb8c3", "line": "#52404b" },
+        "choices": { "topbar": "plain", "corners": "round", "width": "wide", "cards": "shadow", "heading": "band", "font": "rounded", "login": "split" }
+    }
+}
