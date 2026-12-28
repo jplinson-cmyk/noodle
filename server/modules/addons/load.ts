@@ -70,11 +70,21 @@ export async function importPlugin(id: string, folder: string): Promise<Module> 
 }
 
 /** The parts of a plugin that others wait for, or that could take something of the program. */
-function careful(id: string, { http, menus, on, ...module }: Module): Module {
+export function careful(id: string, { http, menus, on, ...module }: Module): Module {
   const failed = (error: unknown) => log.error('A plugin failed.', { error, id })
+  type Ask = (...args: never[]) => Answer | Promise<Answer>
+  const asked =
+    (can: Ask): Ask =>
+    async (...args) => {
+      try {
+        return await can(...args)
+      } catch (error) {
+        failed(error)
+        return 'no'
+      }
+    }
   // A menu that breaks would take away the page where the plugin can be turned off.
-  const guarded = <Item extends { can?: (...args: never[]) => Answer | Promise<Answer> }>(items: Item[] = []): Item[] =>
-    items.map(({ can, ...item }) => ({ ...item, ...(can && { can: async (...args: never[]) => Promise.resolve(can(...args)).catch((error) => (failed(error), 'no')) }) }) as Item)
+  const guarded = <Item extends { can?: Ask }>(items: Item[] = []): Item[] => items.map((item) => (item.can ? { ...item, can: asked(item.can) } : item))
   const loggedIn = on?.['person.loggedIn']
   return {
     ...module,

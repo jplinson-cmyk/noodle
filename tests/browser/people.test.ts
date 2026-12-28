@@ -105,6 +105,15 @@ test.each(both)('what is done with the ticked people: %s', long, async (name, wi
   await page.getByLabel('Select Pupil B').check()
   await says(visit, '2 selected')
   await look(visit, `ticked-${name}`)
+  // Somebody who is removed on their own is not ticked any more.
+  await button(visit, 'Enrolment details of Pupil B').click()
+  await inDialog(visit, 'Unenrol')
+  await agree(visit, 'Unenrol')
+  await says(visit, '1 selected')
+  await program.db.updateTable('enrolments').set({ ended_at: null }).where('course_id', '=', course.id).execute()
+  await visit.go(`/courses/${course.id}/participants?search=pupil`)
+  await page.getByLabel('Select Pupil A').check()
+  await page.getByLabel('Select Pupil B').check()
 
   await choose('Send a message')
   await inDialog(visit, 'Send')
@@ -182,6 +191,10 @@ test.each(both)('enrolling people: %s', long, async (name, window) => {
   await button(visit, 'Enrol users').first().click()
   await inDialog(visit, 'By email')
   await dialog(visit).getByLabel('Email addresses').fill('student4@noodle.test student3@noodle.test nobody@noodle.test')
+  // A look at the other way of choosing loses nothing.
+  await inDialog(visit, 'Select users')
+  await inDialog(visit, 'By email')
+  expect(await dialog(visit).getByLabel('Email addresses').inputValue()).toContain('nobody@noodle.test')
   await inDialog(visit, 'Enrol users')
   await says(visit, 'Already in this course (1)')
   expect(await dialog(visit).getByLabel('Email addresses').inputValue()).toBe('nobody@noodle.test')
@@ -196,6 +209,7 @@ test.each(both)('the ways into a course: %s', long, async (name, window) => {
   const visit = await program.open('teacher', window)
   const { page } = visit
   await visit.go(`/courses/${course.id}/enrolment-methods`)
+  await says(visit, /^Teachers are in this course this way/)
   await button(visit, 'Switch Guest access on').click()
   await says(visit, 'Method switched on.')
   await button(visit, 'Move Guest access up').click()

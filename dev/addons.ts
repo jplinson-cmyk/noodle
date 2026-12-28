@@ -18,6 +18,8 @@ import { isTaken } from '../server/modules/addons/names.ts'
 import { BadAddon, isOlder, official, openPackage, type Package, sumOf } from '../server/modules/addons/package.ts'
 import { checkTheme } from '../server/modules/addons/theme.ts'
 import { tryOut } from '../server/modules/addons/try-out.ts'
+// So that isTaken() knows the names in use.
+import '../server/modules/index.ts'
 
 const inProgram = (file: string) => path.relative(root, file).replaceAll('\\', '/')
 
@@ -96,7 +98,7 @@ async function check(addon: Package, folder: string): Promise<void> {
 }
 
 /** Always the same bytes for the same files. */
-const zipOf = ({ manifest, files }: Package) =>
+export const zipOf = ({ manifest, files }: Package) =>
   zipSync(Object.fromEntries([...files].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, content]) => [`${manifest.id}/${name}`, content])), { level: 9, mtime: '1980-01-01' })
 
 async function main(isCheck: boolean): Promise<void> {

@@ -1,10 +1,13 @@
 import { type ChildProcess, spawn } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { config } from '../../server/config.ts'
 import { readState, saveState } from '../../server/modules/addons/state.ts'
 import { place, plugin } from './samples.ts'
+
+// Every start of a program takes seconds, and on a busy PC many of them.
+vi.setConfig({ testTimeout: 180_000 })
 
 /** Starts a program that loads plugins as server/main.ts does. ready(): what it says every time that it has started. */
 function start(env: Record<string, string> = {}) {

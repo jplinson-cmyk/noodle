@@ -337,6 +337,18 @@ test('suspending and dates decide who gets in', async () => {
   expect(await c.audited('enrolment.updated')).toHaveLength(3)
 })
 
+test('saving an enrolment as it was read changes nothing', async () => {
+  const { courseId, student, teacher } = c
+  const id = await idOf(student)
+  // Who joined with a key has an end with seconds, which the field does not show.
+  const ends_at = new Date('2031-03-04T10:20:45Z')
+  await c.set(student, { ends_at, expiry_warned_at: ends_at })
+  const { status, starts_at, ends_at: shown } = await c.as(teacher).enrolment({ courseId, id })
+  await c.as(teacher).saveEnrolment({ courseId, id, form: { status, starts_at, ends_at: shown } })
+  expect(await c.enrolmentOf(student)).toMatchObject({ ends_at, expiry_warned_at: ends_at })
+  expect(await c.audited('enrolment.updated')).toEqual([])
+})
+
 test('teachers change the roles of students and assistants only', async () => {
   const { t, courseId, student, teacher } = c
   const colleague = await t.make.teacher(c.course)
