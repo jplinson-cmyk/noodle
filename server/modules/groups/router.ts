@@ -45,12 +45,10 @@ export const groupsRouter = router({
     return importGroups(ctx, input.courseId, input.file as string)
   }),
   autoStart: person.input(inCourse).query(async ({ ctx, input }) => auto.readStart(ctx, await openCourse(ctx, input.courseId, rights.manageGroups))),
-  autoCreate: person
-    .input(inCourse.extend({ seed: z.number().int().min(0).max(0xffff_ffff), form: autoCreateForm }))
-    .mutation(async ({ ctx, input }) => {
-      await openCourse(ctx, input.courseId, rights.manageGroups)
-      return auto.autoCreate(ctx, input.courseId, input.seed, input.form)
-    }),
+  autoCreate: person.input(inCourse.extend({ seed: z.number().int().min(0).max(0xffff_ffff), form: autoCreateForm })).mutation(async ({ ctx, input }) => {
+    await openCourse(ctx, input.courseId, rights.manageGroups)
+    return auto.autoCreate(ctx, input.courseId, input.seed, input.form)
+  }),
 
   /* Who is in a group. People who are not in the course are skipped. */
   members: person.input(onGroup).query(async ({ ctx, input }) => members.readMembers(ctx, await openCourse(ctx, input.courseId, rights.manageGroups), input.groupId)),
@@ -64,9 +62,7 @@ export const groupsRouter = router({
   }),
 
   /* Groupings: sets of groups. groupingId null: a new one. */
-  grouping: person
-    .input(onGrouping)
-    .query(async ({ ctx, input }) => groupings.readGrouping(ctx, await openCourse(ctx, input.courseId, rights.manageGroups), input.groupingId)),
+  grouping: person.input(onGrouping).query(async ({ ctx, input }) => groupings.readGrouping(ctx, await openCourse(ctx, input.courseId, rights.manageGroups), input.groupingId)),
   saveGrouping: person.input(inCourse.extend({ groupingId: id.nullable(), form: groupingForm })).mutation(async ({ ctx, input }) => {
     await openCourse(ctx, input.courseId, rights.manageGroups)
     await groupings.saveGrouping(ctx, input.courseId, input.groupingId, input.form)

@@ -339,6 +339,78 @@ test.each(both)('a choice is made, changed and read by the teacher: %s', long, a
   await teacher.page.getByText('Nobody has answered yet.').waitFor()
 })
 
+/** A second of silence. */
+function silence() {
+  const buffer = Buffer.alloc(44 + 8000, 128)
+  buffer.write('RIFF')
+  buffer.writeUInt32LE(36 + 8000, 4)
+  buffer.write('WAVEfmt ', 8)
+  // PCM, one channel, 8000 samples of one byte in a second.
+  for (const [at, value] of [16, 0x10001, 8000, 8000, 0x80001].entries()) buffer.writeUInt32LE(value, 16 + 4 * at)
+  buffer.write('data', 36)
+  buffer.writeUInt32LE(8000, 40)
+  return { name: 'silence.wav', mimeType: 'audio/wav', buffer }
+}
+
+test.each(both)('a website, a PDF and a sound are shown inside the page: %s', long, async (window, size) => {
+  const { create } = await place()
+  const teacher = await program.open('teacher', size)
+  const start = async (kind: string, name: string) => {
+    await teacher.go(`${create}/${kind}`)
+    await type(teacher, 'Name', name)
+  }
+  // The rules of this site must let each of them in; a refusal is an error in the console, which look() finds.
+  await start('link', `Tides live, ${window}`)
+  await type(teacher, 'External URL', `${program.url}/up`)
+  await teacher.page.locator('summary', { hasText: 'Appearance' }).click()
+  await teacher.page.getByLabel('Display', { exact: true }).selectOption('Embed: inside its page on this site')
+  await press(teacher, 'Save and display')
+  await teacher.page.getByRole('link', { name: /^Open it in a new tab/ }).waitFor()
+  await expect.poll(() => teacher.page.frames().map((frame) => new URL(frame.url()).pathname)).toContain('/up')
+  await look(teacher, `link-inside-${window}`)
+
+  await start('file', `Tide table, ${window}`)
+  await choose(teacher, 'File', { name: 'tides.pdf', mimeType: 'application/pdf', buffer: await teacher.page.pdf() })
+  await teacher.page.getByRole('button', { name: 'Remove tides.pdf' }).waitFor()
+  await press(teacher, 'Save and display')
+  await teacher.page.getByTitle(`Tide table, ${window}`).waitFor()
+  await look(teacher, `pdf-${window}`)
+
+  await start('file', `Waves, ${window}`)
+  await choose(teacher, 'File', silence())
+  await teacher.page.getByRole('button', { name: 'Remove silence.wav' }).waitFor()
+  await press(teacher, 'Save and display')
+  const player = teacher.page.locator('audio')
+  await player.waitFor()
+  await expect.poll(() => player.evaluate((sound: HTMLAudioElement) => sound.duration)).toBe(1)
+  await look(teacher, `sound-${window}`)
+})
+
+test.each(both)('several answers side by side, and names in the results: %s', long, async (window, size) => {
+  const activity_id = await idOf('choice')
+  await program.db
+    .updateTable('choices')
+    .set({ layout: 'horizontal', multiple: true, allow_update: true, limit_answers: false, publish: 'always', show_names: true, show_unanswered: true })
+    .where('activity_id', '=', activity_id)
+    .execute()
+  const student = await program.open('student1', size)
+  await student.go(`/activities/${activity_id}`)
+  const boxes = student.page.getByRole('group', { name: 'Pick one or more' }).getByRole('checkbox')
+  for (const at of [0, 1]) await boxes.nth(at).check()
+  await press(student, 'Save my choice')
+  await student.page.getByText('Your choice has been saved.').waitFor()
+  await expect
+    .poll(() =>
+      student.page
+        .getByRole('table', { name: 'Results' })
+        .getByRole('row', { name: /Amara Osei/ })
+        .count(),
+    )
+    .toBe(2)
+  await student.page.getByRole('row', { name: /^Not answered yet/ }).waitFor()
+  await look(student, `choice-several-${window}`)
+})
+
 test('the other resources fit a small window', { timeout: 300_000 }, async () => {
   const teacher = await program.open('teacher', { width: 320 })
   const [folder, book, choice, file] = [await idOf('folder'), await idOf('book'), await idOf('choice'), await idOf('file')]

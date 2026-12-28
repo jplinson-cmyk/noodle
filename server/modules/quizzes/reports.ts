@@ -12,10 +12,10 @@ import { type Context, inTransaction, type PersonContext } from '../../core/cont
 import { type Cell, sendTable, startDownload } from '../../core/download.ts'
 import { files } from '../../core/files.ts'
 import * as gradebook from '../../core/gradebook.ts'
-import { choices, groupMode, limit } from '../../core/groups.ts'
+import { choices, menu as groupMenu, limit } from '../../core/groups.ts'
 import { oneOf } from '../../core/standing.ts'
 import { time } from '../../core/time.ts'
-import { canTeach, isYes, activity as rights } from '../../rights/index.ts'
+import { isYes, activity as rights } from '../../rights/index.ts'
 import { describe, type Key, rightAnswer } from '../questions/engine.ts'
 import { erase } from './attempts.ts'
 import { slotsOf } from './draw.ts'
@@ -42,20 +42,17 @@ export const typeLabel = (type: string | null): string => (type === null ? 'Rand
 
 /** What the top of every report and of the overrides needs. */
 export async function frame(ctx: Context, activity: Activity) {
-  const course = await courseOf(ctx, activity)
-  const mode = groupMode(activity, course)
-  const [quiz, item, groups, questions, canChange, teaches] = await Promise.all([
+  const [quiz, item, menu, questions, canChange] = await Promise.all([
     quizOf(ctx, activity.id),
     gradebook.findColumn(ctx, activity.id),
-    choices(ctx, activity),
+    groupMenu(ctx, activity),
     numbered(ctx, activity.id),
     rights.update(ctx, activity).then(isYes),
-    canTeach(ctx, course),
   ])
   return {
     title: activity.title,
-    /** The menu above a list of people. everyone: without a choice it is not only about their own groups. */
-    groups: mode === 'none' ? null : { mode, choices: groups.map(({ id, name }) => ({ id, name })), everyone: teaches || mode === 'visible' },
+    /** Which group a list of people shows. */
+    menu,
     maximum: item?.max_points ?? 0,
     method: quiz.grading_method,
     decimals: { grade: quiz.decimals_grade, marks: markDecimals(quiz) },

@@ -40,7 +40,8 @@ test('problems() finds what is wrong with a page', async () => {
     console.error('Broken')
     await fetch('/files/1')
     // Nobody is logged in: the first is for everybody, the second is not.
-    await fetch(`/api/core.start,core.course?batch=1&input=${encodeURIComponent('{"1":{"courseId":1}}')}`)
+    const both = await fetch(`/api/core.start,core.course?batch=1&input=${encodeURIComponent('{"1":{"courseId":1}}')}`)
+    await both.text()
   })
   expect(await visit.problems()).toEqual([
     expect.stringMatching(/^Console: Broken/),

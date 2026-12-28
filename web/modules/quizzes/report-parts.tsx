@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { groupModeLabels } from '../../../shared/course.ts'
 import { type AttemptFilter, attemptFilter, attemptStates, attemptWho, count, duration, gradingMethods, listSizes, points } from '../../../shared/quizzes.ts'
 import { ActivityPage } from '../../app/activity.tsx'
 import { useNumber } from '../../app/address.ts'
@@ -12,6 +11,7 @@ import {
   CheckboxGroup,
   EmptyState,
   FormSection,
+  GroupMenu,
   Heading,
   InitialsBar,
   Menu,
@@ -36,7 +36,7 @@ export function ReportPage({ report, children }: { report: keyof typeof reports;
     <ActivityPage activityId={activityId} query={query} heading={reports[report]}>
       {(frame) => {
         // A group that is gone is no choice any more.
-        const group = frame.groups?.choices.some((one) => one.id === list.group) ? list.group : null
+        const group = frame.menu?.groups.some((one) => one.id === list.group) ? list.group : null
         const results = `/activities/${activityId}/reports`
         const kept = group === null ? '' : `?group=${group}`
         return (
@@ -50,27 +50,12 @@ export function ReportPage({ report, children }: { report: keyof typeof reports;
                 ))}
               </Menu>
             </div>
-            <GroupMenu groups={frame.groups} value={group} onChange={(group) => setList({ group: group ?? 0 })} />
+            <GroupMenu menu={frame.menu} value={group} onChange={(group) => setList({ group })} className="mb-4" />
             {children({ activityId, frame, group })}
           </>
         )
       }}
     </ActivityPage>
-  )
-}
-
-function GroupMenu({ groups, value, onChange }: { groups: Frame['groups']; value: number | null; onChange: (group: number | null) => void }) {
-  if (!groups) return null
-  if (groups.choices.length === 0) return groups.everyone ? null : <p className="mb-4 text-muted">You are not in a group.</p>
-  return (
-    <Select
-      className="mb-4 max-w-xs"
-      label={groupModeLabels[groups.mode]}
-      empty={groups.everyone ? 'All participants' : 'All my groups'}
-      options={groups.choices.map(({ id, name }) => ({ value: id, label: name }))}
-      value={value}
-      onChange={onChange}
-    />
   )
 }
 

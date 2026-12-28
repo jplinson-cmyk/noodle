@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from 'vitest'
 import { importInput } from '../../shared/questions-pages.ts'
 import { type Bank, expectMissing, only, openBank, queriesOf, wrong } from './bank-scene.ts'
+import { forms } from './scene.ts'
 
 let bank: Bank
 let courseId: number
@@ -47,9 +48,9 @@ test('only staff who may change the course work in its bank', async () => {
     async ({ questions }) => questions.delete({ courseId, ids: [await bank.question('description')] }),
   ]
   // A try with a wrong answer and a hint, so that "Try again" is there.
-  const hinted = await bank.question('single_choice', { answer_key: { correct: ['a1'], hints: [{ text: 'No', clear: false, count: false }] } })
+  const hinted = await bank.question('single_choice', { ...forms['single choice'][1], hints: [{ text: 'No', clear: false, count: false }] })
   const started = await api().preview({ courseId, questionId: hinted, version: null, behaviour: 'interactive' })
-  const wrongly = await api().previewCheck({ courseId, held: started.held, response: { selected: ['a2'] } })
+  const wrongly = await api().previewCheck({ courseId, held: started.held, response: { selected: ['cc'] } })
   calls.push(({ questions }) => questions.previewAgain({ courseId, held: wrongly.held, response: null }))
 
   for (const call of calls) await people.expectRights(call, staffOnly)

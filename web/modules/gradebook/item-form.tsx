@@ -71,7 +71,7 @@ function ItemForm({ courseId, itemId, item, done }: { courseId: number; itemId: 
       )}
       <Textarea label="Item info" rows={2} maxLength={2000} description="A note for the people who mark. Students do not see it." {...form.field('info')} />
       {takesPoints && (
-        <div className="grid gap-6 sm:grid-cols-3">
+        <div className="grid items-start gap-6 sm:grid-cols-3">
           {type === 'value' && <Input label="Maximum grade" type="number" step="any" required {...form.field('max_points')} />}
           {type === 'value' && !item.ofActivity && <Input label="Minimum grade" type="number" step="any" {...form.field('min_points')} />}
           <Input label="Grade to pass" type="number" step="any" description="Optional." {...form.field('pass_points')} />

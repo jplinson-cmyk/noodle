@@ -58,7 +58,11 @@ export const saveGrouping = (ctx: Context, courseId: number, id: number | null, 
     const now = new Date()
     const values = { name: form.name, id_number: form.id_number || null, description: form.description.trim() ? form.description : null, updated_at: now }
     if (before) await ctx.db.updateTable('groupings').set(values).where('id', '=', before.id).execute()
-    else await ctx.db.insertInto('groupings').values({ ...values, course_id: courseId, created_at: now }).execute()
+    else
+      await ctx.db
+        .insertInto('groupings')
+        .values({ ...values, course_id: courseId, created_at: now })
+        .execute()
   })
 
 /** Those chosen are in it and the others are not. Groups that this person does not see stay as they are. */

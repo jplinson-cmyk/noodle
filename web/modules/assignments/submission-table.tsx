@@ -79,10 +79,10 @@ export function SubmissionTable({ scope, list, pictures, sort, onSort, ticked, o
               />
             </td>
             <th scope="row" className="sticky start-0 z-10">
-              {/* On a phone the column that stays put leaves room for the others. */}
-              <span className="flex max-w-32 items-center gap-3 sm:max-w-none">
-                {pictures && <Avatar name={row.name} picture={row.picture} className="max-sm:hidden" />}
-                <span className="min-w-24 wrap-anywhere">{row.name}</span>
+              <span className="flex items-center gap-3">
+                {pictures && <Avatar name={row.name} picture={row.picture} />}
+                {/* Breaks a word only when nothing else helps, so the column does not shrink to single letters. */}
+                <span className="wrap-break-word">{row.name}</span>
               </span>
             </th>
             {withGroups && <td>{row.group ?? none}</td>}

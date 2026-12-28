@@ -58,11 +58,11 @@ function CategoryForm({ courseId, categoryId, category, done }: { courseId: numb
       {!isTotal && <Input label="Category name" maxLength={200} required {...form.field('name')} />}
       <Select label="Aggregation" options={methods} description={AGGREGATIONS[aggregation].help} {...form.field('aggregation')} />
       <Checkbox label="Leave out empty grades" description="When this is off, work without a mark counts as 0." {...form.field('exclude_empty')} />
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid items-start gap-6 sm:grid-cols-2">
         <Input label="Drop the lowest" type="number" min={0} max={100} {...form.field('drop_lowest')} />
         <Input label="Keep the highest" type="number" min={0} max={100} description="0 keeps all." {...form.field('keep_highest')} />
       </div>
-      <div className="grid gap-6 sm:grid-cols-3">
+      <div className="grid items-start gap-6 sm:grid-cols-3">
         {aggregation !== 'natural' && (
           <>
             <Input label="Maximum grade of the total" type="number" step="any" required {...form.field('max_points')} />
@@ -98,7 +98,7 @@ function CategoryForm({ courseId, categoryId, category, done }: { courseId: numb
         </>
       )}
 
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid items-start gap-6 sm:grid-cols-2">
         <Select label={isTotal ? 'Show grades in this course as' : 'Show the total as'} empty={asUsual} options={DISPLAYS} {...form.field('display')} />
         <Select label="Decimal places" empty={asUsual} options={decimalOptions} {...form.field('decimals')} />
       </div>
