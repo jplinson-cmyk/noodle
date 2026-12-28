@@ -187,8 +187,22 @@ export async function visit(chrome: Browser, url: string, cookies: Record<string
   page.on('pageerror', (error) => found.push(`Error: ${error.message}`))
   // Chrome also writes a line for every answer from 400 on; those are below, with their address.
   page.on('console', (line) => line.type() === 'error' && !line.text().startsWith('Failed to load resource') && found.push(`Console: ${line.text()}`))
-  // 207: some of the questions that went out together failed.
-  page.on('response', (answer) => (answer.status() >= 400 || answer.status() === 207) && found.push(`${answer.status()}: ${new URL(answer.url()).pathname}`))
+  const reading: Promise<unknown>[] = []
+  page.on('response', (answer) => {
+    const [status, { pathname }] = [answer.status(), new URL(answer.url())]
+    if (status >= 400) found.push(`${status}: ${pathname}`)
+    // Only some of the questions that went out together failed. Which go together is a matter of luck, so each has a line of its own.
+    if (status === 207)
+      reading.push(
+        answer.json().then(
+          (parts: { error?: { data: { httpStatus: number } } }[]) => {
+            const names = pathname.replace('/api/', '').split(',')
+            for (const [i, { error }] of parts.entries()) if (error) found.push(`${error.data.httpStatus}: /api/${names[i]}`)
+          },
+          () => found.push(`207: ${pathname}`),
+        ),
+      )
+  })
   // Leaving a page breaks off what it was still loading.
   page.on('requestfailed', (request) => request.failure()?.errorText !== 'net::ERR_ABORTED' && found.push(`${request.failure()?.errorText}: ${request.url()}`))
 
@@ -202,6 +216,7 @@ export async function visit(chrome: Browser, url: string, cookies: Record<string
       await page.screenshot({ path: file, fullPage: true, animations: 'disabled' })
     },
     async problems() {
+      await Promise.all(reading.splice(0))
       const all = [...found, ...(await page.evaluate(look))]
       found = []
       return all

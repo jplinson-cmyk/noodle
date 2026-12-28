@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { type Answer, trpc } from '../../app/api.ts'
 import { told } from '../../app/failure.ts'
 import { Avatar, Button, cx, Icon, Load, Menu, MenuItem, SearchField, toast } from '../../ui/index.ts'
-import { Ago, Count } from './parts.tsx'
+import { Ago, Count, Face } from './parts.tsx'
 
 /** Which of the three lists is shown, and what is looked for. */
 export type At = { view: 'chats' | 'contacts' | 'requests'; search: string }
@@ -108,7 +108,7 @@ function ChatRow({ chat, current, onOpen }: { chat: Chat } & Pick<Props, 'curren
           <Icon name="user-group" size={20} />
         </span>
       ) : (
-        <Avatar name={chat.name} picture={chat.picture} />
+        <Face of={chat} />
       )}
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1">

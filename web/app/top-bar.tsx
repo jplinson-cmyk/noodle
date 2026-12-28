@@ -27,8 +27,7 @@ const CourseRole = role && lazily(role)
 function useLinks(): Tab[] {
   const { menu, myCourses } = useSite()
   const person = useCurrentPerson()
-  const { pathname } = useLocation()
-  const links: Tab[] = [{ label: 'Home', url: '/', current: pathname === '/' }]
+  const links: Tab[] = [{ label: 'Home', url: '/' }]
   if (person) {
     links.push({ label: 'Dashboard', url: '/dashboard' })
     if (myCourses) links.push({ label: 'My courses', url: '/my/courses', also: ['/courses', '/activities'] })

@@ -28,7 +28,7 @@ export default function Messenger() {
     <>
       <PageHeader title="Messages" actions={<Button icon="cog-6-tooth" to="/preferences/messaging" aria-label="Message preferences" title="Message preferences" />} />
       <div className="flex h-[70dvh] min-h-96 overflow-hidden rounded-md border border-line bg-surface">
-        <div className={cx('w-full shrink-0 overflow-y-auto md:w-72 md:border-e md:border-line', isOpen && 'max-md:hidden')}>
+        <div className={cx('relative w-full shrink-0 overflow-y-auto md:w-72 md:border-e md:border-line', isOpen && 'max-md:hidden')}>
           <List at={at as At} onChange={setAt} current={isOpen ? id : null} onOpen={(next) => navigate(`/messages/${next}${search}`)} />
         </div>
         {!isOpen ? (

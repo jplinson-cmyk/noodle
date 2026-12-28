@@ -251,7 +251,7 @@ function Questions({ courseId, data, list, setList }: { courseId: number; data: 
           const facts: [string, ReactNode][] = [
             ['Type', type.label],
             ['Status', status],
-            ['Version', `v:${row.version}`],
+            ['Version', `v${row.version}`],
             ['Usage', used],
             ['Last used', lastUsed],
             ['Created by', <Who key="created" name={row.creator} at={row.created_at} />],
@@ -318,7 +318,7 @@ function Questions({ courseId, data, list, setList }: { courseId: number; data: 
                 </Menu>
               </td>
               <td className={wide}>{status}</td>
-              <td className={wide}>v:{row.version}</td>
+              <td className={wide}>v{row.version}</td>
               <td className={wide}>{used}</td>
               <td className={`text-sm ${wide}`}>{lastUsed}</td>
               <td className={wide}>

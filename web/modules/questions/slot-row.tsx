@@ -127,7 +127,7 @@ export function SlotRow({
                 hideLabel
                 size="sm"
                 empty="Always latest"
-                options={versions.map((one, index) => ({ value: one, label: `v:${one}${index === 0 ? ' (latest)' : ''}` }))}
+                options={versions.map((one, index) => ({ value: one, label: `v${one}${index === 0 ? ' (latest)' : ''}` }))}
                 {...pinned}
               />
             )}

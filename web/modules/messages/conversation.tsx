@@ -5,9 +5,10 @@ import { forInput, showClock } from '../../../shared/time.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { type Failure, failure, told } from '../../app/failure.ts'
 import { useClock } from '../../app/start.ts'
-import { Avatar, Button, Checkbox, cx, ErrorText, Menu, MenuItem, MenuSeparator, TextLink, toast } from '../../ui/index.ts'
+import { Button, Checkbox, cx, ErrorText, Menu, MenuItem, MenuSeparator, TextLink, toast } from '../../ui/index.ts'
 import { wholeDate } from '../home/dates.ts'
 import { blockQuestion } from './list.tsx'
+import { Face } from './parts.tsx'
 
 type Data = Answer['messages']['conversation']
 type Message = Data['messages'][number]
@@ -15,7 +16,13 @@ type Message = Data['messages'][number]
 /** gone: it cannot be opened, or not any more, such as after leaving the group. */
 export function useConversation(conversationId: number, enabled = true): { data?: Data; gone: Failure | null; showOlder: () => void } {
   const [count, setCount] = useState(messagesAtOnce)
-  const { data, error } = useQuery(trpc.messages.conversation.queryOptions({ conversationId, count }, { enabled, refetchInterval: 10_000, placeholderData: keepPreviousData }))
+  const { data, error } = useQuery(
+    trpc.messages.conversation.queryOptions(
+      { conversationId, count },
+      // What was refused is not asked for again: the page would come and go with every try.
+      { enabled, refetchInterval: (query) => (query.state.data ? 10_000 : false), placeholderData: keepPreviousData },
+    ),
+  )
   // An address without a number is asked for as 0, which is nobody's conversation.
   const wrong = error && (conversationId ? failure(error) : { status: 404, message: '', fields: {} })
   return { data, gone: wrong && (!data || wrong.status === 404) ? wrong : null, showOlder: () => setCount(count + messagesAtOnce) }
@@ -44,7 +51,7 @@ export function Conversation({ data, showOlder, back, onDeleted }: Props) {
     <section aria-label="Conversation" className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex shrink-0 items-center gap-2 border-b border-line p-2">
         {back}
-        {data.type !== 'group' && <Avatar name={data.name} picture={data.picture} />}
+        {data.type !== 'group' && <Face of={data} />}
         <h3 className="min-w-0 flex-1 truncate font-bold">
           {data.person?.profile ? <TextLink to={`/user/${data.person.id}`}>{data.name}</TextLink> : data.name}
           {data.people !== null && (
@@ -63,7 +70,7 @@ export function Conversation({ data, showOlder, back, onDeleted }: Props) {
         tabIndex={0}
         role="log"
         aria-label="Messages"
-        className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-sunk p-3 -outline-offset-2 [overflow-anchor:none]"
+        className="relative min-h-0 flex-1 space-y-3 overflow-y-auto bg-sunk p-3 -outline-offset-2 [overflow-anchor:none]"
       >
         {/* biome-ignore-end lint/a11y/noNoninteractiveTabindex: a keyboard has to reach what scrolls */}
         {data.hasOlder && (

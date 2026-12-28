@@ -24,7 +24,7 @@ export function Prose({ courseId, text, className }: { courseId: number; text: s
 export function Restricted({ reasons, locked }: { reasons: string[]; locked: boolean }) {
   if (reasons.length === 0) return null
   return (
-    <div className="mt-2 rounded-md bg-sunk-strong p-3 text-sm">
+    <div className="not-first:mt-2 rounded-md bg-sunk-strong p-3 text-sm">
       <p className="flex flex-wrap items-center gap-2">
         <Icon name="lock-closed" size={16} className="text-muted" />
         {!locked && <Badge>Restricted</Badge>}

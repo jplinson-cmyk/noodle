@@ -155,8 +155,11 @@ test('colour, pictures and the custom menu show at once', long, async () => {
   expect(await page.getByLabel('Text').first().inputValue()).toBe('Handbook')
   await button(admin, 'Save changes').click()
   await saved(admin)
-  await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Handbook' }).waitFor()
+  // The bar has no room for it beside everything an administrator has.
+  await page.getByRole('navigation', { name: 'Site' }).getByRole('button', { name: 'More' }).click()
+  await page.getByRole('menuitem', { name: 'Handbook' }).waitFor()
   await look(admin, 'navigation-links')
+  await page.keyboard.press('Escape')
   await button(admin, 'Remove link 1').click()
   await button(admin, 'Remove link 1').click()
   await button(admin, 'Save changes').click()
@@ -209,7 +212,7 @@ test('maintenance keeps everybody out but administrators', long, async () => {
   const { page } = admin
   await admin.go('/admin/settings/maintenance')
   await page.getByRole('checkbox', { name: 'Maintenance mode' }).check()
-  await page.getByLabel('Message').fill('Back at **noon**.')
+  await page.getByLabel('Message', { exact: true }).fill('Back at **noon**.')
   await button(admin, 'Save changes').click()
   await page.getByText('Maintenance mode is on. Only administrators can use the site.').waitFor()
   await look(admin, 'maintenance-on')

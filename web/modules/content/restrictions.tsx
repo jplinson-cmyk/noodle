@@ -187,12 +187,14 @@ function Fields({ type, form, choices }: { type: Exclude<Restriction['type'], 's
     return (
       <>
         <Select empty="Choose..." options={[{ value: 'total', label: 'Course total' }, ...named(choices.items)]} {...field('item', 'Grade item')} />
-        <span aria-hidden="true">must be at least</span>
-        <Input {...limit} {...field('min', 'must be at least')} />
-        <span>%</span>
-        <span aria-hidden="true">and under</span>
-        <Input {...limit} {...field('max', 'and under')} />
-        <span>%</span>
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true">must be at least</span>
+          <Input {...limit} {...field('min', 'must be at least')} />%
+        </span>
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true">and under</span>
+          <Input {...limit} {...field('max', 'and under')} />%
+        </span>
         <Help label="Help with grade limits">Leave a box empty for no limit. With both empty, any mark is enough. Only released marks count.</Help>
       </>
     )

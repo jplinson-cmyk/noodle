@@ -82,7 +82,7 @@ test.each(both)('people talk on the page: %s', long, async (window, size, who) =
   await says(visit, 'Write a message.')
   await box(visit).fill('Hello Sam')
   await page.keyboard.press('Shift+Enter')
-  await page.keyboard.type('Are you coming?')
+  await page.keyboard.type('Shall I bring the tripod?')
   await page.keyboard.press('Enter')
   await page.getByRole('log').getByText('Hello Sam').waitFor()
   await says(visit, 'Today')
@@ -98,6 +98,8 @@ test.each(both)('people talk on the page: %s', long, async (window, size, who) =
   const left = () => log.evaluate((one) => Math.round(one.scrollHeight - one.clientHeight - one.scrollTop))
   await log.getByText('Do you still have the star map?').waitFor()
   await expect.poll(left).toBeLessThan(3)
+  // What is read out loud but not shown must not make the page itself longer.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(1100)
   await look(visit, `conversation-${window}`)
   await says(visit, 'Yesterday')
   await log.evaluate((one) => (one.scrollTop = 0))
@@ -127,8 +129,8 @@ test.each(both)('people talk on the page: %s', long, async (window, size, who) =
   await expect.poll(() => page.getByRole('link', { name: `Nadia Noor ${window}` }).count()).toBe(0)
 
   // Search, which finds people and words, and the group.
-  await page.getByLabel('Search people and messages').fill('coming')
-  await page.getByRole('button', { name: /Are you coming/ }).waitFor()
+  await page.getByLabel('Search people and messages').fill('tripod')
+  await page.getByRole('button', { name: /Shall I bring the tripod/ }).waitFor()
   await says(visit, 'Nobody found')
   await look(visit, `search-${window}`)
   await page.getByLabel('Search people and messages').fill('')
@@ -169,8 +171,7 @@ test.each(both)('who cannot be written to, and what helps: %s', long, async (win
   expect([await page.getByLabel('My contacts only').isChecked(), await page.getByLabel('Use enter to send').isChecked()]).toEqual([true, false])
   await visit.go('/messages?user=nobody')
   await page.getByRole('heading', { level: 1 }).waitFor()
-  // An answer that is refused is part of this page.
-  expect((await visit.problems()).filter((one) => !one.startsWith('404'))).toEqual([])
+  expect(await visit.problems()).toEqual(['400: /api/messages.write'])
 })
 
 test.each(both)('the drawer in the top bar: %s', long, async (window, size, who) => {
@@ -289,10 +290,18 @@ test('a conversation of others and messages that are turned off are not there', 
   const mine = await talk(ids.student3, ids.student4, [[true, 'Between us', 1]])
   const visit = await program.open('admin', {})
   const { page } = visit
+  await page.clock.install()
   await visit.go(`/messages/${mine}`)
   await page.getByRole('heading', { level: 1 }).waitFor()
   expect(await page.getByText('Between us').count()).toBe(0)
-  await look(visit, 'not-found', ['404: /api/messages.conversation'])
+  if (shots) await visit.shot(`${shots}/not-found.png`)
+  // It stays like that: a page that asks again and again would come and go.
+  const again = page.waitForRequest(/messages\.conversation/, { timeout: 2000 }).then(
+    () => true,
+    () => false,
+  )
+  await page.clock.fastForward(11_000)
+  expect(await again).toBe(false)
 
   await program.db.insertInto('settings').values({ key: 'messaging_enabled', value: 'false' }).execute()
   await visit.go('/messages')

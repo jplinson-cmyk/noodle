@@ -80,7 +80,7 @@ function Questions({ activityId, group, open }: Page & { open: (place: Place) =>
           >
             {questions.map(({ slot, number, name, waiting, marked, total }) => {
               const cell = (many: number, which: ManualChoice, words: string) => (
-                <td className="whitespace-nowrap">
+                <td className="sm:whitespace-nowrap">
                   {many}
                   {many > 0 && (
                     <LinkButton className="ms-2" onClick={() => open({ slot, which })}>

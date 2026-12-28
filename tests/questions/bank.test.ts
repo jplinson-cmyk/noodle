@@ -207,7 +207,10 @@ test('two teachers who delete two categories into each other do not collide', as
     const [a, b] = [await bank.t.make.questionCategory({ course_id: courseId }), await bank.t.make.questionCategory({ course_id: courseId })]
     await bank.question('description', {}, { category_id: a.id })
     await bank.question('description', {}, { category_id: b.id })
-    const results = await Promise.allSettled([api().deleteCategory({ courseId, categoryId: a.id, target: b.id }), api().deleteCategory({ courseId, categoryId: b.id, target: a.id })])
+    const results = await Promise.allSettled([
+      api().deleteCategory({ courseId, categoryId: a.id, target: b.id }),
+      api().deleteCategory({ courseId, categoryId: b.id, target: a.id }),
+    ])
     expect(results.map((one) => (one.status === 'fulfilled' ? 'ok' : one.reason.code)).sort()).toEqual(['NOT_FOUND', 'ok'])
   }
 })

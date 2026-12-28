@@ -23,7 +23,7 @@ export default function Drawer({ conversationId, onOpen }: { conversationId: num
       {conversationId ? (
         <Opened key={conversationId} id={conversationId} onLeave={() => onOpen(null)} />
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="relative min-h-0 flex-1 overflow-y-auto">
           <List at={at} onChange={(now) => setAt({ ...at, ...now })} current={null} onOpen={onOpen} />
         </div>
       )}

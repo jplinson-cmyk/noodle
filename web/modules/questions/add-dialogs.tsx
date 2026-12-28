@@ -85,9 +85,15 @@ export function RandomDialog({ activityId, page, slotId, random, close }: Props 
         <Form form={{ ...form, submit: () => form.submit({ category_id: category_id ?? pool.category_id }) }} className="space-y-4">
           <Select label="Category" options={categoryOptions(pool.categories)} {...form.field('category_id')} value={category_id ?? pool.category_id} />
           <Checkbox label="Include subcategories" {...form.field('subcategories')} />
-          {pool.tags.length > 0 && (
+          {/* Also a chosen tag that no question has any more, or it could never be taken off. */}
+          {pool.tags.length + tags.length > 0 && (
             <div className="max-h-48 overflow-y-auto">
-              <CheckboxGroup label="Only questions with all of these tags" inline options={pool.tags.map((tag) => ({ value: tag, label: tag }))} {...form.field('tags')} />
+              <CheckboxGroup
+                label="Only questions with all of these tags"
+                inline
+                options={[...new Set([...pool.tags, ...tags])].map((tag) => ({ value: tag, label: tag }))}
+                {...form.field('tags')}
+              />
             </div>
           )}
           <p aria-live="polite">{counted(pool.left, ':count ready question is left to draw.', ':count ready questions are left to draw.')}</p>

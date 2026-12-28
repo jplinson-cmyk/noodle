@@ -5,7 +5,7 @@ import { type Context, inTransaction, type PersonContext } from '../../core/cont
 import { fieldErrors, found, missing } from '../../core/errors.ts'
 import { person, router } from '../../core/trpc.ts'
 import { allow, quizAttempt } from '../../rights/index.ts'
-import { markAnswers, needsMark } from '../quizzes/grading.ts'
+import { markAnswers, needsMark, type TypedMark } from '../quizzes/grading.ts'
 import { reachable } from '../quizzes/reports.ts'
 import { staff } from '../quizzes/router.ts'
 import { type Answer, type Attempt, activityOf, answersOf, findAttempt, hold, sums } from '../quizzes/rows.ts'
@@ -59,13 +59,14 @@ const markers = async (ctx: Context, attemptId: number): Promise<Map<number, str
 const typed = markInput.extend({ id, before: markInput })
 
 /** What to store. Somebody else can have marked since the page was opened: a field left alone takes the newer value, one that both changed needs a second save. */
-function merged(answers: Answer[], marks: z.infer<typeof typed>[]): ({ id: number } & MarkInput)[] {
+function merged(answers: Answer[], marks: z.infer<typeof typed>[]): TypedMark[] {
   const known = new Map(answers.filter(hasMark).map((answer) => [answer.id, answer]))
   const wrong: Record<string, string> = {}
   const result = marks.map(({ id, points, comment, before }) => {
     const answer = found(known.get(id))
     const now = stored(answer)
-    const mark = { id, points: points === before.points ? now.points : points, comment: comment === before.comment ? now.comment : comment }
+    // was: null, because what changed meanwhile is compared here.
+    const mark = { id, points: points === before.points ? now.points : points, comment: comment === before.comment ? now.comment : comment, was: null }
     const newer = (field: 'points' | 'comment') => now[field] !== before[field] && now[field] !== mark[field]
     const problem = newer('points')
       ? `This mark is now ${now.points || 'empty'}. It changed after you opened the page. Save again to use yours instead.`
