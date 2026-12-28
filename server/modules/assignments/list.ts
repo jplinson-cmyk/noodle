@@ -7,7 +7,7 @@ import { inTransaction, type PersonContext } from '../../core/context.ts'
 import { fieldErrors, missing, refuse } from '../../core/errors.ts'
 import { files, onDisk, opened } from '../../core/files.ts'
 import { itemFor, shown, updateItem } from '../../core/gradebook.ts'
-import { choices, groupMode } from '../../core/groups.ts'
+import { menu as groupMenu } from '../../core/groups.ts'
 import { oneOf } from '../../core/standing.ts'
 import { time } from '../../core/time.ts'
 import { activity as activityRight, allow, submission } from '../../rights/index.ts'
@@ -108,7 +108,6 @@ export async function list(ctx: PersonContext, input: List) {
   const detail = await detailsOf(ctx, rows)
   const quickOff = !(await allowsQuick(ctx, task, item))
   const gradebook = await shown(ctx, course.id)
-  const mode = groupMode(activity, course)
 
   return {
     title: activity.title,
@@ -131,12 +130,7 @@ export async function list(ctx: PersonContext, input: List) {
     filters: filtersFor(task),
     states: assignment.workflow ? statesFor(teaches) : [],
     markers: assignment.allocation ? markers.map(({ id, name }) => ({ id, name })) : [],
-    groups: {
-      mode,
-      /** Without a group chosen the list shows the whole course, not only the groups of the reader. */
-      everyone: teaches || mode === 'visible',
-      options: (await choices(ctx, activity)).map(({ id, name }) => ({ id, name })),
-    },
+    menu: await groupMenu(ctx, activity),
     total: chosen.length,
     page,
     perPage,

@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { z } from 'zod'
-import { groupModeLabels } from '../../../shared/course.ts'
 import { attachmentSizeLabels, countWords } from '../../../shared/forums.ts'
 import { type Answer, queryClient, trpc } from '../../app/api.ts'
 import { told } from '../../app/failure.ts'
@@ -74,22 +73,6 @@ function MoveForm({ discussionId, forums, onClose }: { discussionId: number; for
   )
 }
 
-/** Who looks at which group. Nothing when the forum has no groups. */
-export function GroupMenu({ menu, value, staff, onChange }: { menu: Forums['board']['menu']; value: number | null; staff: boolean; onChange: (group: number) => void }) {
-  if (!menu) return null
-  if (menu.groups.length === 0) return menu.mode === 'separate' && !staff ? <p className="mb-4 text-muted">You are not in a group.</p> : null
-  return (
-    <Select
-      className="mb-4 max-w-xs"
-      label={groupModeLabels[menu.mode]}
-      empty={menu.everyone ? 'All participants' : 'All my groups'}
-      options={menu.groups.map(({ id, name }) => ({ value: id, label: name }))}
-      value={value}
-      onChange={(group: number | null) => onChange(group ?? 0)}
-    />
-  )
-}
-
 /** Before a post is written: how many somebody may still make for now. */
 export function Allowance({ allowance }: { allowance: Forums['startForm']['allowance'] }) {
   if (!allowance || (!allowance.blocked && !allowance.warn)) return null
@@ -113,11 +96,7 @@ export function Attachments({ files: { most, kb }, kept = 0, field }: { files: {
       max={left}
       label="Attachment"
       description={left === 1 ? `One file of up to ${size}.` : `Up to ${left} files of ${size} each.`}
-      // The field itself counts in whole MB, and a forum can allow less than one.
-      prepare={async (file) => {
-        if (file.size > kb * 1024) throw new Error(`Each file can be up to ${size} here.`)
-        return file
-      }}
+      maxMb={kb / 1024}
       {...field}
     />
   )

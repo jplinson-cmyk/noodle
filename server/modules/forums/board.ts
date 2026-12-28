@@ -1,12 +1,10 @@
 import { sql } from 'kysely'
 import type { ForumKind } from '../../../shared/forums.ts'
 import type { Context } from '../../core/context.ts'
-import { found } from '../../core/errors.ts'
 import { files } from '../../core/files.ts'
-import { choices, groupMode } from '../../core/groups.ts'
+import { menu as groupMenu } from '../../core/groups.ts'
 import { isAnnouncements, isLocked, isShownNow, create as mayCreate } from '../../rights/discussion.ts'
-import { findCourse } from '../../rights/facts.ts'
-import { type Answer, canTeach, isYes } from '../../rights/index.ts'
+import { type Answer, isYes } from '../../rights/index.ts'
 import { otherForums, singleOf } from './discussions.ts'
 import { canChoose, type Forum, listed, me, type Place, readable } from './forum.ts'
 import { followed, followsForum } from './subscriptions.ts'
@@ -21,21 +19,12 @@ export const personOf = (name: string, avatarId: number | null) => ({ name, pict
 
 export const reasonOf = (answer: Answer): string | null => (typeof answer === 'object' ? answer.no : null)
 
-/** The group menu of a forum. Nothing when it has no groups. */
-export async function groupMenu(ctx: Context, { activity }: Place) {
-  const course = found(await findCourse(ctx, activity.course_id))
-  const mode = groupMode(activity, course)
-  if (mode === 'none') return null
-  const [groups, teaches] = await Promise.all([choices(ctx, activity), canTeach(ctx, course)])
-  return { mode, groups: groups.map(({ id, name }) => ({ id, name })), everyone: teaches || mode === 'visible' }
-}
-
 export type BoardList = { sort: Sort; dir: 'asc' | 'desc'; page: number; group?: number | null }
 
 export async function readBoard(ctx: Context, place: Place, { sort, dir, page, group }: BoardList) {
   const { activity, forum, staff } = place
   // A group that was deleted or that this person has left is no choice any more.
-  const menu = await groupMenu(ctx, place)
+  const menu = await groupMenu(ctx, activity)
   const chosen = menu?.groups.some((one) => one.id === group) ? (group as number) : null
 
   const seen = await readable(ctx, place)

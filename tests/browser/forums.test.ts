@@ -108,7 +108,7 @@ test.each(both)('a student starts a discussion, answers and changes it: %s', lon
   await says(visit, 'Write a message.')
   const file = page.locator('input[type=file]')
   await file.setInputFiles({ name: 'photo.txt', mimeType: 'text/plain', buffer: Buffer.alloc(11_000, 'reef ') })
-  await says(visit, 'photo.txt: Each file can be up to 10 KB here.')
+  await says(visit, 'photo.txt is larger than 10 KB.')
   await look(visit, `create-${name}`)
   await page.getByLabel('Subject').fill('Do corals sleep?')
   await page.getByRole('textbox', { name: 'Message' }).fill('I saw them **closed** at noon.')

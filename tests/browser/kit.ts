@@ -190,14 +190,15 @@ export async function visit(chrome: Browser, url: string, cookies: Record<string
   const reading: Promise<unknown>[] = []
   page.on('response', (answer) => {
     const [status, { pathname }] = [answer.status(), new URL(answer.url())]
-    if (status >= 400) found.push(`${status}: ${pathname}`)
-    // Only some of the questions that went out together failed. Which go together is a matter of luck, so each has a line of its own.
+    // Which questions go out together is a matter of luck, so each that fails has a line of its own.
+    const asked = pathname.split(',').map((one) => (one.startsWith('/') ? one : `/api/${one}`))
+    if (status >= 400) for (const one of asked) found.push(`${status}: ${one}`)
+    // Only some of them failed.
     if (status === 207)
       reading.push(
         answer.json().then(
           (parts: { error?: { data: { httpStatus: number } } }[]) => {
-            const names = pathname.replace('/api/', '').split(',')
-            for (const [i, { error }] of parts.entries()) if (error) found.push(`${error.data.httpStatus}: /api/${names[i]}`)
+            for (const [i, { error }] of parts.entries()) if (error) found.push(`${error.data.httpStatus}: ${asked[i]}`)
           },
           () => found.push(`207: ${pathname}`),
         ),

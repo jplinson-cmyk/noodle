@@ -2,7 +2,6 @@ import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { z } from 'zod'
 import { FILTERS, type Filter, type sortColumns, WORKFLOW } from '../../../shared/assignments.ts'
-import { groupModeLabels } from '../../../shared/course.ts'
 import { upload } from '../../../shared/files.ts'
 import { forInput } from '../../../shared/time.ts'
 import { ActivityPage } from '../../app/activity.tsx'
@@ -10,6 +9,7 @@ import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { told } from '../../app/failure.ts'
 import { useClock } from '../../app/start.ts'
+import { useUnsaved } from '../../app/unsaved.ts'
 import {
   Alert,
   Button,
@@ -19,6 +19,7 @@ import {
   ErrorText,
   FileField,
   Form,
+  GroupMenu,
   InitialsBar,
   Menu,
   MenuItem,
@@ -33,7 +34,7 @@ import {
   useForm,
   useList,
 } from '../../ui/index.ts'
-import { count, useUnsaved } from './parts.tsx'
+import { count } from './parts.tsx'
 import { SubmissionTable, type Typed } from './submission-table.tsx'
 
 export type List = Answer['assignments']['list']
@@ -83,19 +84,7 @@ export default function Submissions() {
         <div className="space-y-4">
           <TopButtons scope={scope} list={data} />
           <Release activityId={activityId} list={data} />
-          {data.groups.mode !== 'none' &&
-            (data.groups.options.length > 0 ? (
-              <Select
-                className="max-w-xs"
-                label={groupModeLabels[data.groups.mode]}
-                empty={data.groups.everyone ? 'All participants' : 'All my groups'}
-                options={data.groups.options.map(({ id, name }) => ({ value: id, label: name }))}
-                value={scope.group}
-                onChange={(group: number | null) => setList({ group: group ?? 0 })}
-              />
-            ) : (
-              !data.groups.everyone && <p className="text-muted">You are not in a group.</p>
-            ))}
+          <GroupMenu menu={data.menu} value={scope.group} onChange={(group) => setList({ group })} />
 
           <div className="flex flex-wrap items-end gap-4">
             <Select

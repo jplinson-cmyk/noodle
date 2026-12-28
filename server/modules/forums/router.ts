@@ -5,7 +5,7 @@ import type { Context, PersonContext } from '../../core/context.ts'
 import { fieldErrors, found, missing, refuse } from '../../core/errors.ts'
 import { files } from '../../core/files.ts'
 import { scalesFor } from '../../core/gradebook.ts'
-import { mine } from '../../core/groups.ts'
+import { menu as groupMenu, mine } from '../../core/groups.ts'
 import { limit } from '../../core/limits.ts'
 import { preferences } from '../../core/preferences.ts'
 import { standings } from '../../core/standing.ts'
@@ -14,7 +14,7 @@ import { person, router } from '../../core/trpc.ts'
 import { isAnnouncements } from '../../rights/discussion.ts'
 import { findCourse } from '../../rights/facts.ts'
 import { type Answer, allow, discussion as discussionRights, post as postRights, activity as rights } from '../../rights/index.ts'
-import { filesOf, groupMenu, personOf, readBoard } from './board.ts'
+import { filesOf, personOf, readBoard } from './board.ts'
 import * as discussions from './discussions.ts'
 import { canChoose, type Discussion, headingOf, me, openForum, type Place, type Post, placeOf } from './forum.ts'
 import { findSubscriber, gradeStudent, readGrading, readSubscribers } from './people.ts'
@@ -314,7 +314,7 @@ export const forumsRouter = router({
 
 /** The groups this person may post to: staff any they can see, students their own. */
 async function postingGroups(ctx: Context, place: Place): Promise<{ id: number; name: string }[]> {
-  const menu = await groupMenu(ctx, place)
+  const menu = await groupMenu(ctx, place.activity)
   if (!menu || place.staff) return menu?.groups ?? []
   return (await mine(ctx, place.activity, me(ctx))).map(({ id, name }) => ({ id, name }))
 }

@@ -78,7 +78,7 @@ test('the list and what is done from it', async () => {
   await who.expectRights((api) => api.assignments.change({ ...scope, keys, action: { do: 'draft' } }), staff)
   // Students of another group are not in the list of the assistant.
   const seen = await t.as(who.assistant).assignments.list(list)
-  expect([seen.rows.map((row) => row.name), seen.groups.options, seen.teaches]).toEqual([['Stella Student'], [{ id: who.group.id, name: 'Group A' }], false])
+  expect([seen.rows.map((row) => row.name), seen.menu?.groups, seen.teaches]).toEqual([['Stella Student'], [{ id: who.group.id, name: 'Group A' }], false])
 })
 
 test('downloads', async () => {

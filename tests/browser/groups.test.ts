@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright-core'
 import { afterAll, beforeAll, expect, test } from 'vitest'
 import { type Make, makers, readColumns } from '../kit/make.ts'
 import { type Look, type Program, startProgram, type Visit, type Who } from './kit.ts'
@@ -32,6 +33,8 @@ const look = async (visit: Visit, name: string) => {
   }
   expect(await visit.problems()).toEqual([])
 }
+/** The preview has the people in the order they were taken, the overview by name. */
+const cells = async (table: Locator) => (await table.locator('td').allInnerTexts()).map((text) => text.trim().split(', ').sort().join(', '))
 const both: [string, Look][] = [
   ['phone', { width: 390, height: 800, dark: true }],
   ['wide', {}],
@@ -142,7 +145,7 @@ test.each(both)('groups come by themselves, and groupings hold them: %s', long, 
   await button(visit, 'Preview').click()
   const preview = page.getByRole('region', { name: 'Preview', exact: true })
   await preview.getByText('Groups (2)').first().waitFor()
-  const shown = (await preview.locator('td').allInnerTexts()).map((text) => text.trim())
+  const shown = await cells(preview)
   await look(visit, `auto-${name}`)
   // What the preview showed is what is made, so it goes when the form says something else.
   await page.getByLabel('Naming scheme').fill('Lab #')
@@ -154,8 +157,8 @@ test.each(both)('groups come by themselves, and groupings hold them: %s', long, 
   await page.getByRole('navigation', { name: 'Groups' }).getByRole('link', { name: 'Overview' }).click()
   const overview = page.getByRole('region', { name: 'Groups overview' })
   await overview.getByText('Lab 1').waitFor()
-  const cells = (await overview.locator('td').allInnerTexts()).map((text) => text.trim())
-  expect([cells[1], cells[2], cells[4], cells[5]]).toEqual(shown)
+  const [, first, size, , second, rest] = await cells(overview)
+  expect([first, size, second, rest]).toEqual(shown)
   await overview.getByRole('rowheader', { name: 'No group' }).waitFor()
   await look(visit, `overview-${name}`)
   await page.getByLabel('Group', { exact: true }).selectOption('Lab 2')
@@ -201,7 +204,7 @@ test.each(both)('an assistant looks and does not touch: %s', long, async (name, 
   for (const label of ['Create group', 'Edit group settings', 'Delete selected group', 'Import groups']) expect(await button(visit, label).count()).toBe(0)
   await look(visit, `assistant-${name}`)
   await visit.go(`${address}/groups/overview`)
-  await says(visit, 'Own reef')
+  await page.getByRole('rowheader', { name: 'Own reef' }).waitFor()
   expect(await page.getByText(/Far reef|No group$/).count()).toBe(0)
   expect(await visit.problems()).toEqual([])
 })

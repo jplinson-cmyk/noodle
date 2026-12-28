@@ -327,6 +327,27 @@ test.each(both)('a teacher marks one student after the other: %s', long, async (
   expect(await page.getByLabel('Grade out of 100').inputValue()).toBe('55')
 })
 
+test('Back asks before a mark that is not saved is lost', long, async () => {
+  const id = await assignment('Back')
+  const work = await sent(id, 'student1')
+  const visit = await program.open('teacher')
+  const { page } = visit
+  await visit.go(`/activities/${id}/submissions`)
+  await page.locator(`a[href^="/submissions/${work.id}"]`).first().click()
+  const comments = page.getByLabel('Feedback comments')
+  await comments.fill('Nearly done')
+  const back = () => page.evaluate(() => history.back())
+  await back()
+  await agree(visit, 'Cancel')
+  expect(await comments.inputValue()).toBe('Nearly done')
+  await at(visit, new RegExp(`^/submissions/${work.id}`))
+  await back()
+  await agree(visit, 'Leave')
+  await at(visit, `/activities/${id}/submissions`)
+  await heading(visit, 'Submissions')
+  expect(await visit.problems()).toEqual([])
+})
+
 test.each(both)('a rubric, from writing it to marking with it: %s', long, async (name, window) => {
   const visit = await program.open('teacher', window)
   const { page } = visit

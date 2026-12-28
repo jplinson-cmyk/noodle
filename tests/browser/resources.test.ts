@@ -352,9 +352,10 @@ function silence() {
   return { name: 'silence.wav', mimeType: 'audio/wav', buffer }
 }
 
-test.each(both)('a website, a PDF and a sound are shown inside the page: %s', long, async (window, size) => {
+test.each(both)('a website, a PDF and a sound are shown inside the page: %s', long, async (window, { width }) => {
   const { create } = await place()
-  const teacher = await program.open('teacher', size)
+  // In the light: what makes a window dark here is a script that also runs inside the PDF viewer, and may not.
+  const teacher = await program.open('teacher', { width })
   const start = async (kind: string, name: string) => {
     await teacher.go(`${create}/${kind}`)
     await type(teacher, 'Name', name)

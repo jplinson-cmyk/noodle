@@ -62,6 +62,9 @@ describe('scheduled tasks', () => {
     const before = await api.site.tasks()
     expect(before.quiet).toBe(true)
     expect(before.tasks.length).toBeGreaterThan(0)
+    // A name of the program that says little is told in the words of Noodle 1.
+    const named = Object.fromEntries(before.tasks.map(({ name, label }) => [name, label]))
+    expect(named).toMatchObject({ 'accounts.expire-exports': 'Delete old copies of personal data', 'old-page-views': 'Delete old log entries', 'accounts.old-sessions': 'Old sessions' })
     expect(before.tasks.map((task) => task.label)).toEqual(before.tasks.map((task) => task.label).toSorted((one, other) => one.localeCompare(other)))
     const [task, other] = before.tasks as [(typeof before.tasks)[0], (typeof before.tasks)[0]]
     expect(task).toMatchObject({ label: expect.stringMatching(/^[A-Z][^-]*$/), when: expect.any(String), last: null })

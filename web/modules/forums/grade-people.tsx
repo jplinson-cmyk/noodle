@@ -3,8 +3,7 @@ import { countWords, markFields } from '../../../shared/forums.ts'
 import { ActivityPage } from '../../app/activity.tsx'
 import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
-import { Avatar, EmptyState, Form, Input, Markdown, Pagination, Select, Submit, Textarea, TextLink, Time, toast, useForm, useList } from '../../ui/index.ts'
-import { GroupMenu } from './parts.tsx'
+import { Avatar, EmptyState, Form, GroupMenu, Input, Markdown, Pagination, Select, Submit, Textarea, TextLink, Time, toast, useForm, useList } from '../../ui/index.ts'
 
 type Data = Answer['forums']['grading']
 type Student = Data['students'][number]
@@ -18,7 +17,7 @@ export default function GradePeople() {
       {(data) => (
         <>
           <p className="mb-4 text-muted">One mark for everything a student posted in this forum.</p>
-          <GroupMenu menu={data.menu} value={data.group} staff onChange={(group) => setList({ group })} />
+          <GroupMenu menu={data.menu} value={data.group} onChange={(group) => setList({ group })} className="mb-4" />
           {data.students.length === 0 ? (
             <EmptyState icon="users" title="No students here" />
           ) : (

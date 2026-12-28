@@ -11,6 +11,7 @@ import {
   cx,
   EmptyState,
   FileList,
+  GroupMenu,
   Icon,
   Input,
   Load,
@@ -26,7 +27,7 @@ import {
   Time,
   useList,
 } from '../../ui/index.ts'
-import { Author, act, By, GroupMenu, MoveDiscussion, removeQuestion, repliesText, Unread, useDiscussionActions } from './parts.tsx'
+import { Author, act, By, MoveDiscussion, removeQuestion, repliesText, Unread, useDiscussionActions } from './parts.tsx'
 import { SingleThread } from './thread.tsx'
 
 type Data = Answer['forums']['board']
@@ -76,7 +77,7 @@ function Board({ activityId, board, list, setList }: { activityId: number; board
         {name}
       </h2>
       {board.kind === 'qanda' && !staff && <Alert className="mb-4">Post your answer to a question to see what others answered.</Alert>}
-      {!announcements && <GroupMenu menu={board.menu} value={board.group} staff={staff} onChange={(group) => setList({ group })} />}
+      {!announcements && <GroupMenu menu={board.menu} value={board.group} onChange={(group) => setList({ group })} className="mb-4" />}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         {board.create && (

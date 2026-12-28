@@ -1,43 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
-import { type ReactNode, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { type ReactNode, useState } from 'react'
 import { z } from 'zod'
 import { commentText, type RowStatus, STATUSES } from '../../../shared/assignments.ts'
 import { type Answer, trpc } from '../../app/api.ts'
-import { Badge, Button, confirm, cx, FileList, Form, Icon, Load, Markdown, Submit, Textarea, Time, useForm } from '../../ui/index.ts'
+import { Badge, Button, cx, FileList, Form, Icon, Load, Markdown, Submit, Textarea, Time, useForm } from '../../ui/index.ts'
 
 export type Student = NonNullable<Answer['assignments']['home']['student']>
 export type CriteriaView = NonNullable<Student['preview']>
 type VersionView = Pick<NonNullable<Student['sent']>, 'body' | 'files' | 'submittedAt' | 'isLate'>
 
 export const count = (number: number, one: string, more = `${one}s`): string => `${number} ${number === 1 ? one : more}`
-
-/**
- * Asks before somebody leaves the page with changes that are not saved.
- * shortcut: the Back button inside the program does not ask, until the router of the program can hold a change of page.
- */
-export function useUnsaved(dirty: boolean) {
-  const navigate = useNavigate()
-  useEffect(() => {
-    if (!dirty) return
-    const close = (event: BeforeUnloadEvent) => event.preventDefault()
-    const leave = async (event: MouseEvent) => {
-      const link = (event.target as Element).closest('a')
-      const stays = !link || link.target === '_blank' || link.pathname === location.pathname || /\/(download|worksheet)$/.test(link.pathname)
-      if (stays || event.ctrlKey || event.metaKey || event.shiftKey) return
-      event.preventDefault()
-      event.stopPropagation()
-      if (await confirm('Leave this page without saving what you changed?', 'Leave')) navigate(link.pathname + link.search)
-    }
-    addEventListener('beforeunload', close)
-    // On its way down, before the link itself hears of it.
-    addEventListener('click', leave, true)
-    return () => {
-      removeEventListener('beforeunload', close)
-      removeEventListener('click', leave, true)
-    }
-  }, [dirty, navigate])
-}
 
 const tones = { success: 'bg-success-soft text-success', danger: 'bg-danger-soft text-danger', neutral: '' }
 

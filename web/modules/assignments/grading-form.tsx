@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { z } from 'zod'
 import { GRADING_METHODS, guideSchema, rubricSchema } from '../../../shared/advanced-grading.ts'
 import { ActivityPage } from '../../app/activity.tsx'
 import { useNumber } from '../../app/address.ts'
@@ -77,14 +76,6 @@ const newCriterion = (method: Page['method']): Criterion => ({
 /** never: a number that is not filled in yet is null, which the schema does not allow. Saving says so at the field. */
 const valuesOf = ({ method, form }: Page) => ({ ...form, status: 'ready', criteria: form.criteria.length > 0 ? form.criteria : [newCriterion(method)] }) as never
 
-/** shortcut: goes when the score in shared/advanced-grading.ts has words of its own for a number that is not filled in. */
-const inWords = <Schema extends z.ZodType>(schema: Schema) =>
-  z.custom<z.input<Schema>>().superRefine((values, ctx) => {
-    const { error } = schema.safeParse(values, { error: ({ code, expected }) => (code === 'invalid_type' && expected === 'number' ? 'Enter a number.' : undefined) })
-    for (const { path, message } of error?.issues ?? []) ctx.addIssue({ code: 'custom', path, message })
-  })
-const [rubricFields, guideFields] = [inWords(rubricSchema), inWords(guideSchema)]
-
 type Props = { activityId: number; data: Page; refresh: () => Promise<Page | undefined> }
 
 /** What was new has an id after saving. Without it, saving again would make it a second time. */
@@ -95,7 +86,7 @@ async function afterSaving({ refresh }: Props, form: { reset: (values: never) =>
 }
 
 function Rubric(props: Props) {
-  const form = useForm(rubricFields, trpc.assignments.saveRubric.mutationOptions(), {
+  const form = useForm(rubricSchema, trpc.assignments.saveRubric.mutationOptions(), {
     values: valuesOf(props.data),
     input: (values) => ({ activityId: props.activityId, ...values }),
     done: (_, { status }): Promise<void> => afterSaving(props, form, status),
@@ -108,7 +99,7 @@ function Rubric(props: Props) {
 }
 
 function Guide(props: Props) {
-  const form = useForm(guideFields, trpc.assignments.saveGuide.mutationOptions(), {
+  const form = useForm(guideSchema, trpc.assignments.saveGuide.mutationOptions(), {
     values: valuesOf(props.data),
     input: (values) => ({ activityId: props.activityId, ...values }),
     done: (_, { status }): Promise<void> => afterSaving(props, form, status),

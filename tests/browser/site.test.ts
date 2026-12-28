@@ -270,5 +270,5 @@ test('others see nothing of it', long, async () => {
   expect(await teacher.page.getByText('Site administration').count()).toBe(0)
   await look(teacher, 'hub-teacher', ['404: /api/site.hub'])
   await teacher.go('/admin/audit')
-  await look(teacher, 'logs-teacher', ['403: /api/site.logs,site.eventNames'])
+  await look(teacher, 'logs-teacher', ['403: /api/site.logs', '403: /api/site.eventNames'])
 })

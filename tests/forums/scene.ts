@@ -1,4 +1,4 @@
-import { type KyselyPlugin, sql } from 'kysely'
+import type { KyselyPlugin } from 'kysely'
 import { expect, vi } from 'vitest'
 import { type Activity, activityForm, changeActivity, createActivity } from '../../server/core/activities.ts'
 import { type PersonContext, systemContext } from '../../server/core/context.ts'
@@ -11,8 +11,6 @@ import { type Given, makeKit, type Row } from '../kit/index.ts'
 /** A course with a teacher and two students, and short ways to make a forum and to talk in it. */
 export async function makeScene(values: Given<'courses'> = {}) {
   const t = await makeKit()
-  // The queue has a clock of its own, which has to follow at() too.
-  await sql`create or replace function pgboss.job_now() returns timestamptz language sql stable as 'select public.now()'`.execute(t.db)
   const course = await t.make.course({ completion_enabled: true, starts_at: null, ends_at: null, ...values })
   const section = await t.make.section({ course_id: course.id, title: 'Week one' })
   const teacher = await t.make.teacher(course, { name: 'Tomas Reyes' })

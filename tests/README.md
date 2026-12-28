@@ -91,7 +91,7 @@ test('the course page', async () => {
 })
 ```
 
-It builds the screens when they changed, starts the program on a port and a database of its own with the data of `server/demo.ts`, and uses the Chrome of the PC. People: `admin`, `teacher`, `assistant`, `student1` to `student5`, or `null`. `problems()` gives errors in the console, answers from 400 on, requests that failed, fields, buttons, links and pictures without a name, and a page wider than its window.
+It builds the screens when they changed, starts the program on a port and a database of its own with the data of `server/demo.ts`, and uses the Chrome of the PC. People: `admin`, `teacher`, `assistant`, `student1` to `student5`, or `null`. `problems()` gives errors in the console, answers from 400 on (`404: /api/site.hub`, a line for each question), requests that failed, fields, buttons, links and pictures without a name, and a page wider than its window.
 
 ## Good to know
 

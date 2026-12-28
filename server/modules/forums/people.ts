@@ -3,11 +3,11 @@ import type { Course } from '../../core/activities.ts'
 import type { Context } from '../../core/context.ts'
 import { found, missing } from '../../core/errors.ts'
 import { gradesFor, itemFor, record, studentsWhere } from '../../core/gradebook.ts'
-import { limit, limitCourse } from '../../core/groups.ts'
+import { menu as groupMenu, limit, limitCourse } from '../../core/groups.ts'
 import { isCurrent, oneOf } from '../../core/standing.ts'
 import { contains } from '../../core/text.ts'
 import { allow, grade as gradeRights } from '../../rights/index.ts'
-import { groupMenu, personOf } from './board.ts'
+import { personOf } from './board.ts'
 import { headingOf, me, modeOf, type Place, readGradeType } from './forum.ts'
 
 /** Lists of people that only staff open: one mark for the whole forum, and who is told about new posts. */
@@ -27,7 +27,7 @@ const gradedPerPage = 25
 
 export async function readGrading(ctx: Context, place: Place, { page, group }: { page: number; group?: number | null }) {
   const item = await openGrading(ctx, place)
-  const menu = await groupMenu(ctx, place)
+  const menu = await groupMenu(ctx, place.activity)
   const chosen = menu?.groups.some((one) => one.id === group) ? (group as number) : null
   const course = await courseOf(ctx, place)
   const all = ctx.db

@@ -13,7 +13,7 @@ beforeAll(async () => {
   make = makers(program.db, await readColumns(program.db))
   ;({ section_id } = await program.db.selectFrom('activities').select('section_id').where('type', '=', 'quiz').orderBy('id').executeTakeFirstOrThrow())
 }, 240_000)
-afterAll(() => program?.stop(), 120_000)
+afterAll(() => program?.stop())
 
 const long = { timeout: 120_000 }
 const press = ({ page }: Visit, name: string | RegExp) =>
