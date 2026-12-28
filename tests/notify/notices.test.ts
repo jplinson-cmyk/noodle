@@ -193,7 +193,9 @@ test('the preferences show staff more, and take only what exists', async () => {
   await expect(notices.chooseNotice(s.as(s.student), 'nonsense', 'web', true)).rejects.toMatchObject({ code: 'NOT_FOUND' })
 })
 
-test('a message to several people goes as a notice while nobody handles messages, and else as a message', async () => {
+test('a message to several people goes as a notice while messages are off, and else as a message', async () => {
+  const messages = async (messaging_enabled: boolean) => settings.change(s.as(await s.make.administrator()), { messaging_enabled })
+  await messages(false)
   const gone = await s.make.student(s.course, { suspended_at: new Date() })
   const people = [s.student.id, s.teacher.id, gone.id]
   expect(await notices.bulkMessage(s.as(s.teacher), s.course, people, ' Bring a pen.\n\nAnd paper. ')).toBe(1)
@@ -205,9 +207,8 @@ test('a message to several people goes as a notice while nobody handles messages
 
   const sent: number[][] = []
   notices.sendMessagesWith(async (_, ids) => void sent.push(ids))
+  await messages(true)
   await notices.bulkMessage(s.as(s.teacher), s.course, people, 'Hello')
   expect(sent).toEqual([[s.student.id]])
-  await settings.change(s.as(await s.make.administrator()), { messaging_enabled: false })
-  await notices.bulkMessage(s.as(s.teacher), s.course, people, 'Hello')
-  expect([sent.length, (await titles()).length]).toEqual([1, 2])
+  expect(await titles()).toHaveLength(1)
 })

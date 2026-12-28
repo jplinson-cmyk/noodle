@@ -12,11 +12,12 @@ export async function maintenanceAt(ctx: Context): Promise<Date | null> {
 
 export const isClosed = async (ctx: Context): Promise<boolean> => (await settings.get(ctx, 'maintenance_mode')) && (await maintenanceAt(ctx)) === null
 
+/** What everyone else reads meanwhile, with Markdown. */
+export const closedText = async (ctx: Context): Promise<string> => (await settings.get(ctx, 'maintenance_message')) ?? 'The site is being updated. Please come back soon.'
+
 /** 503 for everyone but administrators during maintenance. */
 export async function demandOpenSite(ctx: Context): Promise<void> {
-  if (ctx.user?.site_role !== 'admin' && (await isClosed(ctx))) {
-    throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: (await settings.get(ctx, 'maintenance_message')) ?? 'The site is being updated. Please come back soon.' })
-  }
+  if (ctx.user?.site_role !== 'admin' && (await isClosed(ctx))) throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: await closedText(ctx) })
 }
 
 export function demandPerson(ctx: Context): asserts ctx is PersonContext {

@@ -183,7 +183,7 @@ describe('the pictures of the site', () => {
     const closed = await t.http(user).get('/files/1', { accept: 'application/json' })
     expect([closed.statusCode, closed.json().message, closed.headers['retry-after']]).toEqual([503, 'Back at **five**.', '600'])
     const start = (await t.as(null).core.start()) as { site: { logo: string; maintenance: unknown } }
-    expect(start.site).toMatchObject({ maintenance: { on: true, at: null } })
+    expect(start.site).toMatchObject({ maintenance: { on: true, at: null, message: 'Back at **five**.' } })
     expect(start.site.logo).toMatch(/^\/site-images\/logo\?v=[0-9a-f]{8}$/)
   })
 })

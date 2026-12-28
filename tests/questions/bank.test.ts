@@ -46,6 +46,12 @@ test('only staff who may change the course work in its bank', async () => {
     ({ questions }) => questions.previewFinish({ courseId, held, response }),
     async ({ questions }) => questions.delete({ courseId, ids: [await bank.question('description')] }),
   ]
+  // A try with a wrong answer and a hint, so that "Try again" is there.
+  const hinted = await bank.question('single_choice', { answer_key: { correct: ['a1'], hints: [{ text: 'No', clear: false, count: false }] } })
+  const started = await api().preview({ courseId, questionId: hinted, version: null, behaviour: 'interactive' })
+  const wrongly = await api().previewCheck({ courseId, held: started.held, response: { selected: ['a2'] } })
+  calls.push(({ questions }) => questions.previewAgain({ courseId, held: wrongly.held, response: null }))
+
   for (const call of calls) await people.expectRights(call, staffOnly)
 })
 

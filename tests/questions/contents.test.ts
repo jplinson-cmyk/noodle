@@ -67,6 +67,24 @@ describe('who may', () => {
     }
   })
 
+  // These use up what they work on, so each person gets a new one.
+  test('removing and changing what is there', async () => {
+    await inQuiz()
+    const people = await bank.t.everybody(bank.course)
+    const staff = { guest: 'login', stranger: 404, student: 403, otherStudent: 403, assistant: 403, teacher: 'ok', manager: 'ok', administrator: 'ok' } as const
+    const [section_id, pool] = [(await sections())[0]?.id as number, { category_id: bank.category, subcategories: true, tags: [] }]
+    const random = await bank.t.make.quizSlot({ activity_id: activityId, section_id, question_id: null, random_category_id: bank.category })
+    await people.expectRights(({ questions }) => questions.contents.changeRandom({ activityId, slotId: random.id, ...pool }), staff)
+    await people.expectRights(async ({ questions }) => {
+      const { id } = await bank.t.make.quizSlot({ activity_id: activityId, section_id })
+      return questions.contents.remove({ activityId, slotIds: [id] })
+    }, staff)
+    await people.expectRights(async ({ questions }) => {
+      const { id } = await bank.t.make.quizSection({ activity_id: activityId })
+      return questions.contents.removeSection({ activityId, sectionId: id })
+    }, staff)
+  })
+
   test('a hidden quiz and an activity of another kind are not found', async () => {
     const hidden = await bank.t.make.quiz({ course_id: bank.course.id, is_visible: false })
     const student = await bank.t.make.student(bank.course)

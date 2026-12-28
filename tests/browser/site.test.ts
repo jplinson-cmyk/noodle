@@ -191,7 +191,7 @@ test.each(both)('switches, logs, mail and tasks work: %s', long, async (window, 
   await look(admin, `logs-empty-${window}`)
   await button(admin, 'Clear filters').click()
   await page.waitForURL((url) => url.search === '')
-  expect(await page.getByRole('searchbox', { name: 'Person' }).inputValue()).toBe('')
+  await expect.poll(() => page.getByRole('searchbox', { name: 'Person' }).inputValue()).toBe('')
 
   await admin.go('/admin/mail')
   await button(admin, /^Send a test email to/).click()

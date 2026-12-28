@@ -36,7 +36,7 @@ export type Start = {
     /** The links an administrator added to the top bar. */
     menu: { label: string; url: string; new_tab: boolean }[]
     /** at: announced, as an ISO time, while that is still to come. on: only administrators can use the site now. */
-    maintenance: { at: string | null; on: boolean }
+    maintenance: { at: string | null; on: boolean; message: string }
     maxUploadMb: number
     /** Where people arrive after they log in: the setting "Start page". */
     home: string

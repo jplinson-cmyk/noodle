@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { modules } from '../modules/index.ts'
 import { lazily, type Route as Screen } from './module.ts'
-import { NotFound } from './problem.tsx'
+import { NotFound, Problem } from './problem.tsx'
 import { Bare, Everywhere, LoginFrame, Shell } from './shell.tsx'
 import { useArrivalPage, useStart } from './start.ts'
 
@@ -17,9 +17,11 @@ const openMeanwhile = (path: string, { next, mustProve }: { next: string | null;
 
 /** Sends somebody who is not logged in to the log in page, and back afterwards. Comfort only: every answer of the server asks for the right. */
 function Gate({ who = 'person', children }: { who?: Screen['who']; children: ReactNode }) {
-  const { person } = useStart()
+  const { person, site } = useStart()
   const { pathname, search } = useLocation()
   const arrival = useArrivalPage()
+  // One page that says so, instead of an error at every part that asks the server for something.
+  if (site.maintenance.on && !person?.isAdmin && who !== 'guest') return <Problem failure={{ status: 503, message: site.maintenance.message, fields: {} }} />
   if (who === 'everyone') return children
   if (who === 'guest') return person ? <Navigate to={arrival} replace /> : children
   if (!person) return <Navigate to={`/login?${new URLSearchParams({ next: pathname + search })}`} replace />

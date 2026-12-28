@@ -14,11 +14,12 @@ import { settings } from './settings.ts'
 import { siteImages } from './site-images.ts'
 import { time } from './time.ts'
 import { always, person, router } from './trpc.ts'
-import { isClosed, maintenanceAt, nextStep } from './visit.ts'
+import { closedText, isClosed, maintenanceAt, nextStep } from './visit.ts'
 
 async function siteOf(ctx: Context): Promise<Start['site']> {
   const all = await settings.all(ctx)
   const ofModules = await Promise.all(modules().map((module) => module.start?.(ctx)))
+  const closed = await isClosed(ctx)
   return Object.assign(
     {
       name: all.site_name,
@@ -38,7 +39,7 @@ async function siteOf(ctx: Context): Promise<Start['site']> {
       brand: all.brand_colour,
       theme: null,
       menu: all.custom_menu,
-      maintenance: { at: (await maintenanceAt(ctx))?.toISOString() ?? null, on: await isClosed(ctx) },
+      maintenance: { at: (await maintenanceAt(ctx))?.toISOString() ?? null, on: closed, message: closed ? await closedText(ctx) : '' },
       maxUploadMb: await limitMb(ctx),
       home: all.default_home === 'site' ? '/' : all.default_home === 'courses' && all.my_courses_enabled ? '/my/courses' : '/dashboard',
     } satisfies Start['site'],
