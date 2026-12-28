@@ -177,7 +177,8 @@ async function firstAdministrator(settings: NodeJS.Dict<string>): Promise<void> 
         encoding: 'utf8',
         windowsHide: true,
       })
-      console.log(`\n${(status === 0 ? stdout : stderr).trim()}\n`)
+      // Without the line that is for who types the command.
+      console.log(`\n${status === 0 ? stdout.trim() : stderr.trim().replace(/: node .*$/, '.')}\n`)
       if (status !== 0) continue
       const [link] = /https?:\/\/\S+/.exec(stdout) ?? []
       if (link) writeFileSync(firstLink, link, { mode: 0o600 })

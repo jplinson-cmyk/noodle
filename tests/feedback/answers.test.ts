@@ -54,7 +54,9 @@ test('a student answers once, and what is wrong is not sent', async () => {
   expect(JSON.stringify(form)).not.toContain('thanks')
 
   const send = (answers: Record<number, Given>) => api.send({ activityId, anonymous: false, answers })
-  await expect(send({ [number]: '11' })).rejects.toMatchObject(wrong({ [`answers.${pace}`]: 'Answer this question.', [`answers.${number}`]: 'That is over the limit of 10.' }))
+  // Page by page: what is wrong further on is told when the pages before it are right.
+  await expect(send({ [number]: '11' })).rejects.toHaveProperty('cause.fields', { [`answers.${pace}`]: 'Answer this question.' })
+  await expect(send({ [pace]: 'a', [number]: '11' })).rejects.toHaveProperty('cause.fields', { [`answers.${number}`]: 'That is over the limit of 10.' })
   await expect(send({ [pace]: 'nope' })).rejects.toMatchObject(wrong({ [`answers.${pace}`]: 'Choose one of the options.' }))
   expect(await s.responses(activity)).toEqual([])
 

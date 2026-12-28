@@ -441,7 +441,8 @@ test('a new place after a deleted page is kept, also when it was picked at rando
   const shown = (await api.current({ activityId: activity.id }))?.page?.id as number
   expect(inside).toContain(shown)
   for (let i = 0; i < 8; i++) expect((await api.current({ activityId: activity.id }))?.page?.id).toBe(shown)
-  expect((await api.answer({ ...p.at, pageId: shown, given: 'r' })).result).not.toBeNull()
+  await api.answer({ ...p.at, pageId: shown, given: 'r' })
+  expect(await s.answers(activity)).toMatchObject([{ lesson_page_id: shown }])
 })
 
 test('an attempt ends when the teacher has deleted every page', async () => {

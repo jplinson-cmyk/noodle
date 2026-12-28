@@ -4,7 +4,6 @@ import type { CompletionFilters } from '../../../shared/reports.ts'
 import { showTime } from '../../../shared/time.ts'
 import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
-import { useCourse } from '../../app/course.tsx'
 import { told } from '../../app/failure.ts'
 import { useClock } from '../../app/start.ts'
 import { ActivityIcon, Button, cx, EmptyState, Icon, InitialsBar, Pagination, Select, Table, useList } from '../../ui/index.ts'
@@ -20,9 +19,8 @@ export default function Completion() {
   // The server leaves out what makes no sense in an address.
   const filters: CompletionFilters = list
   const query = useQuery(trpc.reports.completion.queryOptions({ courseId, ...filters, page }, { placeholderData: keepPreviousData }))
-  const code = useCourse(courseId).data?.code ?? 'course'
   const download = useDownload(courseId, 'activity-completion')
-  const save = (format: string) => download.mutate({ name: `${code} activity completion`, format, filters })
+  const save = (format: string) => download.mutate({ format, filters })
   return (
     <ReportPage title="Activity completion" query={query}>
       {(data, groups) =>
@@ -34,7 +32,7 @@ export default function Completion() {
           />
         ) : (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
               <GroupSelect groups={groups} value={list.group} onChange={setList} />
               <Select label="Section" options={[{ value: 0, label: 'All sections' }, ...data.sections]} value={list.section} onChange={(section: number) => setList({ section })} />
             </div>
@@ -82,7 +80,7 @@ function Matrix({ courseId, data: { activities, students } }: { courseId: number
             <th key={id} scope="col" className="min-w-24 align-bottom">
               <Link to={`/activities/${id}`} className="flex flex-col items-center gap-1 text-center text-sm whitespace-normal text-accent-content hover:underline">
                 <ActivityIcon icon={icon} category={category} size={24} />
-                <span className="line-clamp-3 wrap-anywhere">{title}</span>
+                <span className="line-clamp-3 wrap-break-word">{title}</span>
               </Link>
             </th>
           ))}
@@ -91,7 +89,7 @@ function Matrix({ courseId, data: { activities, students } }: { courseId: number
     >
       {students.map((student) => (
         <tr key={student.id}>
-          <th scope="row" className="sticky start-0 z-10 bg-surface wrap-anywhere max-md:max-w-36">
+          <th scope="row" className="sticky start-0 z-10 min-w-28 wrap-anywhere md:min-w-40">
             {student.name}
           </th>
           {activities.map((activity, place) => (

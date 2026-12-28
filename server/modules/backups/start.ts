@@ -155,7 +155,7 @@ function keepRunning(): void {
         console.error(`\nNoodle does not start. The end of the file ${path.resolve(file)} says why:\n${readFileSync(file, 'utf8').trim().split('\n').slice(-5).join('\n')}\n`)
         stop(1)
       }
-      // The worker ends by itself after a change of plugins, so that it reads the new files.
+      // One that fell over must not need a person.
       setTimeout(() => isStopping || keep(program), Date.now() - begun > 60_000 ? 2000 : 5000)
     })
   }

@@ -25,7 +25,7 @@ export function Toolbar({ activityId, single = false, page: { staff, canAdd } }:
     </li>
   )
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <nav aria-label="View">
         <ul className="flex gap-1">
           {view('List view', `/activities/${activityId}`, !single)}

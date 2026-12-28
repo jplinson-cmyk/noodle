@@ -2,7 +2,6 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { type LogFilters, logActions, logLevels, logOrigins, maxLogLines } from '../../../shared/reports.ts'
 import { useNumber } from '../../app/address.ts'
 import { trpc } from '../../app/api.ts'
-import { useCourse } from '../../app/course.tsx'
 import { DateTimeField, EmptyState, Pagination, Select, useList } from '../../ui/index.ts'
 import { LogTable } from './log-table.tsx'
 import { GroupSelect, Note, ReportPage, useDownload } from './parts.tsx'
@@ -15,13 +14,12 @@ export default function Logs() {
   // The server leaves out what makes no sense in an address.
   const filters = list as LogFilters
   const query = useQuery(trpc.reports.logs.queryOptions({ courseId, ...filters, page }, { placeholderData: keepPreviousData }))
-  const code = useCourse(courseId).data?.code ?? 'course'
   const download = useDownload(courseId, 'logs')
   return (
     <ReportPage title="Logs" query={query}>
       {({ rows, total, perPage, people, activities, leavesOut }, groups) => (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <GroupSelect groups={groups} value={list.group} onChange={setList} />
             <Select label="User" options={[{ value: 0, label: 'All participants' }, ...people]} value={list.person} onChange={(person: number) => setList({ person })} />
             <DateTimeField date label="Day" value={list.day} onChange={(day: string | null) => setList({ day: day ?? '' })} />
@@ -52,7 +50,7 @@ export default function Logs() {
                   total > maxLogLines &&
                   `The file holds the newest ${maxLogLines.toLocaleString('en')} of these ${total.toLocaleString('en')} lines. Choose a day or a person for the others.`
                 }
-                onChange={(format: string | null) => format && download.mutate({ name: `${code} logs`, format, filters })}
+                onChange={(format: string | null) => format && download.mutate({ format, filters })}
                 className="max-w-xs"
               />
             </>

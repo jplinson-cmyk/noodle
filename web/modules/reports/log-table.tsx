@@ -11,10 +11,13 @@ const columns: [label: string, cell: (row: Row) => ReactNode, className?: string
   ['Event context', (row) => row.context],
   ['Component', (row) => row.component],
   ['Event name', (row) => row.event],
-  ['Description', (row) => row.description, 'md:min-w-40'],
+  ['Description', (row) => row.description, 'min-w-40 wrap-anywhere'],
   ['Origin', (row) => row.origin],
   ['IP address', (row) => row.ip, 'md:whitespace-nowrap'],
 ]
+
+/** Left out on a phone: the name of the event and that of the person say it, too. */
+const onlyWide = ['Component', 'Origin']
 
 /** Nine columns do not fit on a phone, so there each event is a card with the names of the columns in it. */
 export const LogTable = ({ label, rows }: { label: string; rows: Row[] }) => (
@@ -36,9 +39,16 @@ export const LogTable = ({ label, rows }: { label: string; rows: Row[] }) => (
         {columns.map(([name, cell, className]) => {
           const inside = cell(row)
           return (
-            <td key={name} className={cx('wrap-anywhere max-md:flex max-md:gap-3 max-md:px-4 max-md:py-0.5', (inside === '' || inside === '-') && 'max-md:hidden', className)}>
+            <td
+              key={name}
+              className={cx(
+                'wrap-break-word max-md:gap-3 max-md:px-4 max-md:py-0.5',
+                onlyWide.includes(name) || inside === '' || inside === '-' ? 'max-md:hidden' : 'max-md:flex',
+                className,
+              )}
+            >
               <span className="w-28 shrink-0 text-sm/6 text-muted md:hidden">{name}</span>
-              <span className="min-w-0">{inside}</span>
+              <span className="min-w-0 max-md:wrap-anywhere">{inside}</span>
             </td>
           )
         })}

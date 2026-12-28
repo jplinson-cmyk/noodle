@@ -99,6 +99,12 @@ test.each(both)('a student answers: %s', long, async (name, window) => {
   await press(visit, 'Submit your answers')
   await says(visit, 'That is over the limit of 366.')
   await look(visit, `answer-2-${name}`)
+  // Back one page the message of the other one is gone, also after something is changed.
+  await press(visit, 'Previous page')
+  await page.getByLabel('The Moon').uncheck()
+  await page.getByLabel('The Moon').check()
+  expect(await page.getByText('That is over the limit of 366.').count()).toBe(0)
+  await press(visit, 'Next page')
   await nights.fill('12')
   await page.getByRole('group', { name: 'What do you want to see next?' }).getByRole('combobox').selectOption('A shooting star')
   await page.getByRole('group', { name: 'What should we do differently' }).getByRole('textbox').fill('Bring hot chocolate.\nAnd a map.')
@@ -337,6 +343,9 @@ test('nothing in an anonymous survey says who answered', long, async () => {
   await says(visit, 'People have picked this option, so it has to stay.')
   await look(visit, 'questions-answered')
 
+  // Who has not answered is not asked of an anonymous survey, whatever the address says.
+  await visit.go(`/activities/${id}/feedback/responses?waiting=1`)
+  await page.getByRole('cell', { name: 'Not shown' }).first().waitFor({ timeout: 15_000 })
   await visit.go(`/activities/${id}/feedback/responses`)
   await page.getByRole('cell', { name: 'Not shown' }).first().waitFor()
   expect(await page.getByRole('button', { name: 'Not answered yet' }).count()).toBe(0)

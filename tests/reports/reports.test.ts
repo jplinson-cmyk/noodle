@@ -128,7 +128,7 @@ test('the completion report has filters, and the file holds every page', async (
   expect((await table({ section: 999_999 })).activities).toEqual([])
 
   const { body, headers } = await file('activity-completion/csv')
-  expect(headers['content-disposition']).toContain('BIO 101 activity completion')
+  expect(headers['content-disposition']).toContain('bio-101-activity-completion.csv')
   expect(body).toContain('Read me')
   expect(body).toContain('Ana Lopez')
   expect((await file(`activity-completion/csv?group=${red.id}`)).body).not.toContain('Ana Lopez')

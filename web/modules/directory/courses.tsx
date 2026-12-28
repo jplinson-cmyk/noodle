@@ -279,6 +279,8 @@ function Rows({ courses, tree, canMove, onOpen, children }: { courses: Course[];
   const form = useForm(moveCoursesForm, trpc.directory.courses.move.mutationOptions(), {
     // Nothing chosen yet, which the form refuses.
     values: { courses: [] as number[], category_id: null as unknown as number },
+    // One that was hidden or deleted since it was ticked, and left the list, is not moved along.
+    input: (values) => ({ ...values, courses: values.courses.filter((id) => courses.some((course) => course.id === id && !course.deleted_at)) }),
     saved: 'Courses moved.',
     done() {
       form.reset()

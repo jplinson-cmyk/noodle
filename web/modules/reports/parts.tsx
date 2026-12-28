@@ -58,13 +58,13 @@ export const OldViews = () => <Note>Views older than about six months are remove
 export const useDownload = (courseId: number, report: 'logs' | 'activity-completion') =>
   useMutation({
     ...told,
-    mutationFn: async ({ name, format, filters }: { name: string; format: string; filters: Record<string, string | number> }) => {
+    mutationFn: async ({ format, filters }: { format: string; filters: Record<string, string | number> }) => {
       const chosen = Object.entries(filters).map(([key, value]) => [key, String(value)])
       const answer = await fetch(`/api/courses/${courseId}/reports/${report}/${format}?${new URLSearchParams(chosen)}`, { headers: activeHeader() })
       if (!answer.ok) throw Object.assign(new Error((await answer.json().catch(() => null))?.message ?? 'The file could not be made. Try again.'), { status: answer.status })
       const link = document.createElement('a')
       link.href = URL.createObjectURL(await answer.blob())
-      link.download = `${name}.${format}`
+      link.download = decodeURIComponent(answer.headers.get('content-disposition')?.split("UTF-8''")[1] ?? `${report}.${format}`)
       link.click()
       // The browser needs the address for a moment to start the download.
       setTimeout(() => URL.revokeObjectURL(link.href), 10_000)

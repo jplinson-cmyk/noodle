@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'vitest'
+import { encrypt } from '../../server/core/secret.ts'
 import { type AnswerRow, newRow, type PageType } from '../../shared/lesson.ts'
 import { makers, readColumns } from '../kit/make.ts'
 import { type Look, type Program, startProgram, type Visit, type Who } from './kit.ts'
@@ -288,4 +289,77 @@ test.each(both)('a teacher reads reports and marks: %s', long, async (name, wind
     .click()
   await says(visit, 'Comment from your teacher')
   await look(visit, `review-${name}`)
+})
+
+test('the password, several right answers, true or false, a number, starting over', long, async () => {
+  const make = makers(program.db, await readColumns(program.db))
+  const { section_id } = await program.db.selectFrom('activities').select('section_id').where('id', '=', lesson).executeTakeFirstOrThrow()
+  const { id } = await make.lesson({ section_id, title: 'Locked reef' }, { default_feedback: true, password: encrypt('kelp'), allows_retakes: true })
+  const page = async (position: number, type: PageType, title: string, answers: Partial<AnswerRow>[], more = {}) =>
+    make.lessonPage({ activity_id: id, type, title, body: 'Think.', position, answers: answers.map(newRow) as never, ...more })
+  await page(
+    0,
+    'choice',
+    'Which live here?',
+    [
+      { text: 'Crabs', points: 1 },
+      { text: 'Eels', points: 1 },
+      { text: 'Camels', jump: 'this' },
+    ],
+    { allows_several: true },
+  )
+  await page(1, 'true_false', 'Coral is a rock', [
+    { text: 'True', jump: 'this' },
+    { text: 'False', points: 1 },
+  ])
+  await page(2, 'numeric', 'How many arms?', [{ text: '7:9', points: 1 }])
+  await page(3, 'short_answer', 'Name a fish', [{ text: '*ray', points: 1 }])
+
+  const visit = await program.open('student4', { width: 390, dark: true })
+  await visit.go(`/activities/${id}`)
+  await visit.page.getByLabel('This lesson needs a password').fill('sand')
+  await press(visit, 'Start the lesson')
+  await says(visit, 'That password is not right.')
+  await look(visit, 'password', 'start')
+  await visit.page.getByLabel('This lesson needs a password').fill('kelp')
+  await press(visit, 'Start the lesson')
+
+  await heading(visit, 'Which live here?')
+  await visit.page.getByLabel('Crabs').check()
+  await visit.page.getByLabel('Eels').check()
+  await look(visit, 'play-several')
+  await press(visit, 'Submit')
+  await says(visit, 'That is right.')
+  await press(visit, 'Continue')
+  await heading(visit, 'Coral is a rock')
+  await visit.go(`/activities/${id}`)
+  await press(visit, 'No, go to the first page')
+  await heading(visit, 'Which live here?')
+  await says(visit, 'You have used every try for this question.')
+  await press(visit, 'Continue')
+
+  await visit.page.getByLabel('False').check()
+  await press(visit, 'Submit')
+  await press(visit, 'Continue')
+  await heading(visit, 'How many arms?')
+  await visit.page.getByLabel('Your answer').fill('8')
+  await press(visit, 'Submit')
+  await says(visit, 'That is right.')
+  await press(visit, 'Continue')
+  await visit.page.getByLabel('Your answer').fill('Manta Ray')
+  await press(visit, 'Submit')
+  await says(visit, 'That is right.')
+  await press(visit, 'Continue')
+  await says(visit, 'Score: 100.00%')
+  await look(visit, 'play-end-locked')
+  // With a password, taking it again starts at the page of the activity.
+  await press(visit, 'Take the lesson again')
+  await visit.page.getByLabel('This lesson needs a password').waitFor()
+
+  const teacher = await program.open('teacher', { width: 390, dark: true })
+  await teacher.go(`/activities/${id}`)
+  await press(teacher, 'Preview')
+  await heading(teacher, 'Which live here?')
+  await says(teacher, 'Preview')
+  await look(teacher, 'play-preview')
 })
