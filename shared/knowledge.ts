@@ -7,7 +7,11 @@ import { isTitle, maxTitle, squish } from './knowledge-text.ts'
 const keysOf = <Labels extends object>(labels: Labels) => Object.keys(labels) as [keyof Labels & string, ...(keyof Labels & string)[]]
 const atMost = (most: number) => `Use at most ${most} characters.`
 /** Extra spaces mean nothing in a name. */
-const name = (most: number, empty: string) => z.string({ error: empty }).transform(squish).pipe(z.string().min(1, empty).max(most, atMost(most)))
+const name = (most: number, empty: string) =>
+  z
+    .string({ error: empty })
+    .transform(squish)
+    .pipe(z.string().min(1, empty).max(most, atMost(most)))
 const written = (most: number, empty: string) =>
   z
     .string({ error: empty })
@@ -91,7 +95,10 @@ export type EntryValues = z.output<typeof entryFields>
 export const entryRow = z.object({
   ...entry,
   keywords,
-  categories: z.array(z.string()).transform(uniqueNames).refine((names) => names.every((one) => one.length <= maxCategory), `The name of a category can have ${maxCategory} characters.`),
+  categories: z
+    .array(z.string())
+    .transform(uniqueNames)
+    .refine((names) => names.every((one) => one.length <= maxCategory), `The name of a category can have ${maxCategory} characters.`),
 })
 export type EntryRow = z.output<typeof entryRow>
 

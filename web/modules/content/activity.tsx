@@ -6,8 +6,8 @@ import { ActivityPage } from '../../app/activity.tsx'
 import { useNumber } from '../../app/address.ts'
 import { type Answer, api, queryClient, trpc } from '../../app/api.ts'
 import { lazily } from '../../app/module.ts'
-import { Alert, cx, EmptyState, Icon, Markdown, StickyFooter } from '../../ui/index.ts'
-import { ActivityDates, Completion, Restricted, screensOf } from './parts.tsx'
+import { Alert, cx, EmptyState, Icon, StickyFooter } from '../../ui/index.ts'
+import { ActivityDates, Completion, Prose, Restricted, screensOf } from './parts.tsx'
 
 type Around = Answer['content']['activity']
 
@@ -35,7 +35,7 @@ function Inside({ around, activity }: { around: Around; activity: ActivityStart 
         <div className="mb-6 space-y-3 rounded-md border border-line bg-sunk p-4">
           {showsDates && <ActivityDates dates={dates} late={completion?.learner && !completion.done} />}
           <Restricted reasons={reasons} locked={false} />
-          {intro && <Markdown text={intro} />}
+          {intro && <Prose courseId={activity.course.id} text={intro} />}
         </div>
       )}
 

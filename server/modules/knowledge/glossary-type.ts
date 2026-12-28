@@ -65,7 +65,12 @@ export const glossaryType = defineActivityType<GlossarySettings>({
     for (const file of await files.of(ctx, 'activity', from.id, 'content')) await files.copy(ctx, file, ['activity', to.id])
     await save(ctx, to, await glossaryType.load(ctx, from))
     const categories = await readCategories(ctx, from.id)
-    if (categories.length > 0) await addCategories(ctx, to.id, categories.map(({ name }) => name))
+    if (categories.length > 0)
+      await addCategories(
+        ctx,
+        to.id,
+        categories.map(({ name }) => name),
+      )
   },
   reset: (ctx, activity) => removeAll(ctx, activity),
 })

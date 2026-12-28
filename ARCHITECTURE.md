@@ -159,6 +159,8 @@ The module `content` has the page of every activity (`/activities/:activity`), i
 - Every page sets its title and has one h1 (`<PageHeader>` does both), works with the keyboard, and every field has a label.
 - Pages load when they are needed: `page: () => import('./page.tsx')`. The first download is about 370 kB in all; section 10 says what makes it grow.
 - `useNumber('course')` reads the address, 404 when it is no number. `useHashTarget()` scrolls to #id once the answer is there.
+- A module may draw the sections of a course in its own way where the course page only lists them: `places: { sectionList: () => import('./tiles.tsx') }`.
+  The component gets `courseId`, `sections` (as `content.course` answers them, without General) and `children`, the usual list, which it returns for a course that is not its own.
 - A page in a course: `useFrame({ courseId })` and `<CourseNav courseId={courseId} />`. A page of an activity, for staff too: `<ActivityPage activityId query heading="Submissions">{(data, activity) => ...}</ActivityPage>`, which draws title, breadcrumbs, tabs and the course around it.
 
 ## 8. Tests

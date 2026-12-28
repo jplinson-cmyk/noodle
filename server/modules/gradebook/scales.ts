@@ -1,6 +1,7 @@
 import { type SqlBool, sql } from 'kysely'
 import type { z } from 'zod'
 import { isUsed, type LettersForm, type lettersForm, type outcomeForm, type scaleForm, wordsIn } from '../../../shared/gradebook.ts'
+import { activityTypeOf } from '../../core/activities.ts'
 import { audit } from '../../core/audit.ts'
 import * as availability from '../../core/availability.ts'
 import { inTransaction, type PersonContext } from '../../core/context.ts'
@@ -131,7 +132,7 @@ export async function outcomes(ctx: PersonContext, courseId: number) {
   const practised = await ctx.db
     .selectFrom('activity_outcome')
     .innerJoin('activities', 'activities.id', 'activity_outcome.activity_id')
-    .select(['activity_outcome.outcome_id', 'activities.id', 'activities.title'])
+    .select(['activity_outcome.outcome_id', 'activities.id', 'activities.title', 'activities.type'])
     .where('activity_outcome.outcome_id', '=', oneOf(list.map((outcome) => outcome.id)))
     .where('activities.deleted_at', 'is', null)
     // A hidden activity gives nothing away, not even its name.
@@ -142,7 +143,12 @@ export async function outcomes(ctx: PersonContext, courseId: number) {
 
   return {
     isStaff: isYes(await rights.viewGradebook(ctx, course)),
-    outcomes: list.map((outcome) => ({ ...outcome, activities: practised.filter((one) => one.outcome_id === outcome.id).map(({ id, title }) => ({ id, title })) })),
+    outcomes: list.map((outcome) => ({
+      ...outcome,
+      activities: practised
+        .filter((one) => one.outcome_id === outcome.id)
+        .map((activity) => ({ id: activity.id, title: activity.title, icon: activityTypeOf(activity).icon, category: activityTypeOf(activity).category })),
+    })),
     /** What the dialog offers. Only for those who may change them. */
     choices: canManage
       ? {

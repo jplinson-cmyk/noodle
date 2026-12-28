@@ -4,9 +4,8 @@ import { cellOf, fromCell, isFile, mostRows, type RecordField, readAnswer } from
 import { inTransaction, type PersonContext } from '../../core/context.ts'
 import { plain, readCsv } from '../../core/csv.ts'
 import { type Cell, sendTable, startDownload } from '../../core/download.ts'
-import { fieldErrors, missing } from '../../core/errors.ts'
+import { fieldErrors } from '../../core/errors.ts'
 import { onDisk, opened } from '../../core/files.ts'
-import { choices } from '../../core/groups.ts'
 import { oneOf } from '../../core/standing.ts'
 import { ofFile } from '../../core/text.ts'
 import { me } from '../../rights/facts.ts'
@@ -16,11 +15,10 @@ import { type NewAnswer, visible, writeAnswers } from './entries.ts'
 const minute = (moment: Date | null) => moment?.toISOString().slice(0, 16).replace('T', ' ')
 
 /** The entries this person may see, for teachers and assistants. The same column names work in an import. */
-export async function sendEntries(ctx: PersonContext, activityId: number, group: number | null, reply: FastifyReply): Promise<FastifyReply> {
+export async function sendEntries(ctx: PersonContext, activityId: number, reply: FastifyReply): Promise<FastifyReply> {
   const place = await openToStaff(ctx, activityId)
   const { activity, fields } = place
-  if (group !== null && !(await choices(ctx, activity)).some((one) => one.id === group)) missing()
-  const entries = await visible(ctx, place, group)
+  const entries = await visible(ctx, place)
   await startDownload(ctx, 'database_entries.downloaded', { subject: ['activity', activityId], courseId: activity.course_id })
 
   const records = await entries

@@ -24,6 +24,20 @@ export const runsAll = async (ctx: Context, { activity, course }: Place): Promis
 export const findSubmission = async (ctx: Context, activityId: number, id: number): Promise<Submission> =>
   found(await submissionsOf(ctx, activityId).where('id', '=', id).executeTakeFirst())
 
+/** Staff of some groups do not learn who is in the others. */
+const unknownName = 'Someone in another group'
+async function namesFor(ctx: Context, { activity }: Place, people: { id: number; name: string }[]): Promise<(person: { id: number; name: string }) => string> {
+  if (people.length === 0 || (await visibleGroups(ctx, activity)) === null) return ({ name }) => name
+  const near = await ctx.db
+    .selectFrom('users')
+    .select('users.id')
+    .where('users.id', '=', oneOf(people.map(({ id }) => id)))
+    .where(await limit(ctx, activity, 'users.id'))
+    .execute()
+  const known = new Set(near.map(({ id }) => id))
+  return ({ id, name }) => (known.has(id) ? name : unknownName)
+}
+
 const nameOf = async (ctx: Context, userId: number): Promise<string> => (await ctx.db.selectFrom('users').select('name').where('id', '=', userId).executeTakeFirstOrThrow()).name
 
 const isLate = ({ activity }: Place, submittedAt: Date): boolean => activity.due_at !== null && submittedAt > activity.due_at
@@ -198,6 +212,12 @@ const assessmentsAround = (ctx: Context, activityId: number, ids: number[]) =>
     .orderBy('workshop_assessments.id')
     .execute()
 
+const bothOf = (around: { author_id: number; author: string; user_id: number; reviewer: string }[]) =>
+  around.flatMap((one) => [
+    { id: one.author_id, name: one.author },
+    { id: one.user_id, name: one.reviewer },
+  ])
+
 const workOf = async (ctx: Context, activityId: number, ids: number[]): Promise<Map<number, Submission>> => {
   const rows = await submissionsOf(ctx, activityId).where('example_number', '=', 0).where('user_id', '=', oneOf(ids)).execute()
   return new Map(rows.map((one) => [one.user_id, one]))
@@ -214,11 +234,12 @@ export async function report(ctx: Context, place: Place, listing: Listing) {
   const around = graded ? await assessmentsAround(ctx, activity.id, ids) : []
   const assessing = graded && second ? await assessingPercents(ctx, activity.id, ids) : new Map<number, number>()
 
-  const line = (one: (typeof around)[number], name: string) => ({
+  const named = await namesFor(ctx, place, bothOf(around))
+  const line = (one: (typeof around)[number], other: { id: number; name: string }) => ({
     id: one.id,
     points: one.assessed_at ? pointsOf(one.percent, item) : null,
     quality: pointsOf(finalQuality(one), second),
-    name,
+    name: named(other),
   })
   return {
     ...list,
@@ -231,10 +252,10 @@ export async function report(ctx: Context, place: Place, listing: Listing) {
         id,
         name,
         work: own ? { id: own.id, title: own.title, submitted_at: own.submitted_at, late: isLate(place, own.submitted_at) } : null,
-        received: around.filter((one) => one.author_id === id).map((one) => line(one, one.reviewer)),
+        received: around.filter((one) => one.author_id === id).map((one) => line(one, { id: one.user_id, name: one.reviewer })),
         points: graded ? pointsOf(finalPercent(own), item) : null,
         changed: graded && (own?.override_percent ?? null) !== null,
-        given: around.filter((one) => one.user_id === id).map((one) => line(one, one.author)),
+        given: around.filter((one) => one.user_id === id).map((one) => line(one, { id: one.author_id, name: one.author })),
         assessing: workshop.phase === 'assessment' ? null : pointsOf(assessing.get(id), second),
       }
     }),
@@ -249,6 +270,7 @@ export async function allocations(ctx: Context, place: Place, listing: Listing) 
   const ids = students.map((one) => one.id)
   const sent = await workOf(ctx, activity.id, ids)
   const around = await assessmentsAround(ctx, activity.id, ids)
+  const named = await namesFor(ctx, place, bothOf(around))
   const authors = await ctx.db
     .selectFrom('workshop_submissions')
     .innerJoin('users', 'users.id', 'workshop_submissions.user_id')
@@ -277,8 +299,8 @@ export async function allocations(ctx: Context, place: Place, listing: Listing) 
       id,
       name,
       title: sent.get(id)?.title ?? null,
-      assessedBy: around.filter((one) => one.author_id === id).map((one) => ({ id: one.id, name: one.reviewer, done: one.assessed_at !== null })),
-      assesses: around.filter((one) => one.user_id === id).map((one) => ({ id: one.id, name: one.author })),
+      assessedBy: around.filter((one) => one.author_id === id).map((one) => ({ id: one.id, name: named({ id: one.user_id, name: one.reviewer }), done: one.assessed_at !== null })),
+      assesses: around.filter((one) => one.user_id === id).map((one) => ({ id: one.id, name: named({ id: one.author_id, name: one.author }) })),
     })),
   }
 }
@@ -326,6 +348,11 @@ export async function submission(ctx: PersonContext, place: Place, one: Submissi
           .execute()
       : []
   const read = await filled(ctx, rows)
+  const named = await namesFor(
+    ctx,
+    place,
+    rows.map((row) => ({ id: row.user_id, name: row.name })),
+  )
 
   return {
     work: await work(ctx, place, one),
@@ -341,7 +368,7 @@ export async function submission(ctx: PersonContext, place: Place, one: Submissi
     criteria: rows.length > 0 ? shownCriteria(await criteriaOf(ctx, activity.id)) : [],
     assessments: rows.map((row) => ({
       id: row.id,
-      by: staff ? row.name : null,
+      by: staff ? named({ id: row.user_id, name: row.name }) : null,
       own: row.user_id === one.user_id,
       done: row.assessed_at !== null,
       points: row.assessed_at ? pointsOf(row.percent, item) : null,

@@ -74,12 +74,11 @@ test('the course page tells a student what is there and what is done', async () 
   const first = await s.add('page', settings, { title: 'High water', completion_rule: 'viewed', intro: 'Twice a day.', show_description: true })
   const hidden = await s.add('page', settings, { title: 'Answers', is_visible: false })
   const page = async (person = s.student) => {
-    const { progress, offered, sections } = await s.t.as(person).content.course({ courseId: s.course.id })
-    return { progress, offered: offered.map((type) => type.key), activities: sections.flatMap((section) => section.activities) }
+    const { progress, sections } = await s.t.as(person).content.course({ courseId: s.course.id })
+    return { progress, activities: sections.flatMap((section) => section.activities) }
   }
   expect(await page()).toMatchObject({
     progress: { completed: 0, tracked: 1 },
-    offered: [],
     activities: [{ id: first.id, title: 'High water', intro: 'Twice a day.', link: { url: `/activities/${first.id}`, isPage: true }, completion: { done: false } }],
   })
   const forTeacher = await page(s.teacher)
@@ -87,7 +86,6 @@ test('the course page tells a student what is there and what is done', async () 
     [first.id, true],
     [hidden.id, false],
   ])
-  expect(forTeacher.offered).toEqual(expect.arrayContaining(['page', 'link']))
 
   await s.t.as(s.student).content.view({ activityId: first.id })
   expect(await page()).toMatchObject({ progress: { completed: 1, tracked: 1 }, activities: [{ completion: { done: true } }] })
@@ -119,4 +117,60 @@ test('core.activity gives a page its frame', async () => {
   // An add-on that is turned off leaves its activities behind.
   const lost = await s.t.make.activity({ course_id: s.course.id, type: 'poll_vote' })
   expect((await s.t.as(s.teacher).core.activity({ activityId: lost.id })).type).toMatchObject({ key: 'poll_vote', missing: true })
+})
+
+test('the form opens for every type that can be added', async () => {
+  const { offered } = await teacher().tools({ courseId: s.course.id })
+  expect(offered.length).toBeGreaterThan(10)
+  for (const { key, label } of offered) {
+    const form = await teacher().newForm({ courseId: s.course.id, sectionId: s.section.id, type: key })
+    expect(form).toMatchObject({
+      type: { key, label },
+      title: null,
+      values: { section_id: s.section.id },
+      restrictions: { types: expect.any(Array) },
+      isSubsection: key === 'subsection',
+    })
+  }
+})
+
+test('the form says how many students a new rule touches, and only where the course tracks completion', async () => {
+  const { id } = await s.add('page', settings, { completion_rule: 'manual' })
+  await s.t.as(s.student).content.tick({ activityId: id, done: true })
+  expect((await teacher().editForm({ activityId: id })).completion).toMatchObject({ finished: 1, rules: expect.arrayContaining([{ value: 'manual', label: 'Mark it as done' }]) })
+  await change('courses', s.course.id, { completion_enabled: false })
+  expect((await teacher().editForm({ activityId: id })).completion).toBeNull()
+})
+
+test('an activity is refused before it opens and stays readable after it closes', async () => {
+  const { id } = await s.add('page', settings)
+  const hours = (number: number) => new Date(Date.now() + number * 3_600_000)
+  const read = () => s.t.as(s.student).content.activity({ activityId: id })
+  await change('activities', id, { opens_at: hours(5) })
+  await expect(read()).rejects.toMatchObject({ code: 'FORBIDDEN', message: expect.stringContaining('This opens on') })
+  await change('activities', id, { opens_at: hours(-5), closes_at: hours(-1) })
+  expect(await read()).toMatchObject({ isClosed: true })
+  // For staff nothing is closed.
+  expect(await teacher().activity({ activityId: id })).toMatchObject({ isClosed: false })
+})
+
+test('the page of an activity leads to the one before and after it, when the site shows those', async () => {
+  const [first, hidden, last] = [await s.add('page', settings), await s.add('page', settings, { is_visible: false }), await s.add('page', settings)]
+  const around = async (person = s.student) => {
+    const { previous, next } = await s.t.as(person).content.activity({ activityId: first.id })
+    return [previous?.id, next?.id]
+  }
+  const show = (on: boolean) =>
+    s.t.db
+      .insertInto('settings')
+      .values({ key: 'linear_navigation', value: JSON.stringify(on) })
+      .onConflict((row) => row.column('key').doUpdateSet({ value: JSON.stringify(on) }))
+      .execute()
+  await show(true)
+  expect([await around(), await around(s.teacher)]).toEqual([
+    [undefined, last.id],
+    [undefined, hidden.id],
+  ])
+  await show(false)
+  expect(await around()).toEqual([undefined, undefined])
 })

@@ -1,6 +1,7 @@
 import { isWebAddress, type LinkSettings, linkSettings } from '../../../shared/resources.ts'
 import { defineActivityType } from '../../core/activities.ts'
 import type { Context } from '../../core/context.ts'
+import { keep } from './common.ts'
 
 const defaults: LinkSettings = { url: '', display: 'auto' }
 
@@ -19,14 +20,7 @@ export const linkType = defineActivityType<LinkSettings>({
   defaults,
   settings: linkSettings,
   load: async (ctx, { id }) => (await linkOf(ctx, id)) ?? defaults,
-  async save(ctx, { id }, link) {
-    const row = { ...link, updated_at: new Date() }
-    await ctx.db
-      .insertInto('links')
-      .values({ ...row, activity_id: id, created_at: row.updated_at })
-      .onConflict((conflict) => conflict.column('activity_id').doUpdateSet(row))
-      .execute()
-  },
+  save: (ctx, { id }, link) => keep(ctx, 'links', id, link),
   async opensDirectly(ctx, ids) {
     const rows = await ctx.db.selectFrom('links').select(['activity_id', 'display']).where('activity_id', 'in', ids).where('display', '!=', 'embed').execute()
     return new Map(rows.map((row) => [row.activity_id, { newTab: row.display !== 'open' }]))

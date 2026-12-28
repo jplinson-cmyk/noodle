@@ -1,5 +1,6 @@
 import { groupModeLabels, sectionTitle } from '../../../shared/course.ts'
 import { type Activity, activityForm, activityType, type Course, completionChoices, namesItself, newActivityForm, places } from '../../core/activities.ts'
+import { restrictionChoices } from '../../core/availability.ts'
 import { tracksCompletion } from '../../core/completion.ts'
 import type { PersonContext } from '../../core/context.ts'
 import { time } from '../../core/time.ts'
@@ -9,9 +10,10 @@ export async function activityFormPage(ctx: PersonContext, course: Course, of: {
   const activity = 'activity' in of ? of.activity : null
   const type = activityType('activity' in of ? of.activity.type : of.type)
   const values = 'activity' in of ? await activityForm(ctx, of.activity) : await newActivityForm(ctx, course, of.type, of.sectionId)
-  const [sections, zone, groupings, finished] = await Promise.all([
+  const [sections, zone, restrictions, groupings, finished] = await Promise.all([
     places(ctx, course.id, type.key),
     time.zoneOf(ctx),
+    restrictionChoices(ctx, course, activity?.id),
     ctx.db.selectFrom('groupings').select(['id as value', 'name as label']).where('course_id', '=', course.id).orderBy('name').execute(),
     activity &&
       ctx.db
@@ -35,6 +37,7 @@ export async function activityFormPage(ctx: PersonContext, course: Course, of: {
     sections: sections.map((section) => ({ value: section.id, label: section.around_id === null ? name(section.id) : `${name(section.around_id)} / ${section.parent_title}` })),
     groupModes: course.group_mode_forced || !type.usesGroups ? null : groupModeLabels,
     groupings,
+    restrictions,
     completion:
       type.completionRules.some((rule) => rule !== 'none') && (await tracksCompletion(ctx, course))
         ? {

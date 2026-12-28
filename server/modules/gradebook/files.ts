@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import { SEPARATORS, type Separator, separators } from '../../../shared/gradebook.ts'
-import { DISPLAYS, type Display } from '../../../shared/grades.ts'
+import { DISPLAYS, type Display, takesPoints } from '../../../shared/grades.ts'
 import type { Course } from '../../core/activities.ts'
 import type { PersonContext } from '../../core/context.ts'
 import { cell } from '../../core/csv.ts'
@@ -87,7 +87,13 @@ export async function readImport(ctx: PersonContext, courseId: number, upload: s
   const course = await managedCourse(ctx, courseId)
   const { head, rows } = await fileOf(ctx, course, upload)
   const items = (await gradebook.items(ctx, [course.id])).filter((item) => item.type !== 'none')
-  return { head, preview: rows.slice(0, 5), count: rows.length, map: guessColumns(head, items), items: itemChoices(items) }
+  return {
+    head,
+    preview: rows.slice(0, 5),
+    count: rows.length,
+    map: guessColumns(head, items),
+    items: items.map((item) => ({ id: item.id, title: gradebook.itemTitle(item), takesPoints: takesPoints(item) })),
+  }
 }
 
 export async function saveImport(ctx: PersonContext, courseId: number, { file, map, replace }: { file: string; map: string[]; replace: boolean }) {

@@ -139,9 +139,11 @@ describe('presets', () => {
     await s.field(from, 'title')
     expect(await teacher.usePreset({ activityId: from.id, preset: 'gallery' })).toBe(2)
     expect(await teacher.usePreset({ activityId: from.id, preset: 'gallery' })).toBe(0)
+    expect(await teacher.presets({ activityId: from.id })).toEqual({ hasFields: true, hasTemplates: false })
     const names = ['title', 'Picture', 'About this picture']
     expect((await fieldsOf(from)).map((field) => field.name)).toEqual(names)
     await s.set(from, { single_template: '# [[title]]' })
+    expect(await teacher.presets({ activityId: from.id })).toEqual({ hasFields: true, hasTemplates: true })
 
     const saved = await s.t.http(s.teacher).get(`/activities/${from.id}/database/presets/download`)
     expect(saved.headers['content-disposition']).toContain('birds-preset.json')

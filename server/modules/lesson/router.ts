@@ -173,10 +173,12 @@ export const lessonRouter = router({
   /** A new attempt, or the open one. */
   start: person.input(inLesson.extend({ password: z.string().max(100).default('') })).mutation(async ({ ctx, input }) => {
     const lesson = await learner(ctx, input.activityId)
-    const open = await attempts.current(ctx, lesson)
+    const preview = await attempts.isPreview(ctx, lesson.activity)
+    // A preview always begins again, and erases the one before.
+    const open = preview ? null : await attempts.current(ctx, lesson)
     if (open) return { attemptId: open.id }
     if (!(await attempts.mayStart(ctx, lesson))) refuse()
-    if (lesson.settings.password !== null && !(await attempts.isPreview(ctx, lesson.activity))) checkPassword(ctx, lesson, input.password)
+    if (lesson.settings.password !== null && !preview) checkPassword(ctx, lesson, input.password)
     return { attemptId: (await attempts.start(ctx, lesson)).id }
   }),
 

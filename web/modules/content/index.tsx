@@ -7,4 +7,5 @@ export default defineScreens({
     { path: '/activities/:activity', page: () => import('./activity.tsx') },
     { path: '/activities/:activity/edit', page: () => import('./edit-activity.tsx') },
   ],
+  places: { courseIndex: () => import('./course-index.tsx') },
 })

@@ -1,4 +1,4 @@
-import { askedFor, asPerson, numberIn } from '../../core/http.ts'
+import { asPerson, numberIn } from '../../core/http.ts'
 import { defineModule } from '../../core/module.ts'
 import { ownData } from './own-data.ts'
 import { sendPreset } from './presets.ts'
@@ -13,11 +13,7 @@ export const records = defineModule({
   http(app) {
     app.get(
       '/activities/:id/database/entries/export',
-      asPerson((ctx, request, reply) => {
-        const group = askedFor(request, 'group')
-        // A group that is no number is none of theirs, and that is a 404.
-        return sendEntries(ctx, numberIn(request), group === null ? null : Number(group) || 0, reply)
-      }),
+      asPerson((ctx, request, reply) => sendEntries(ctx, numberIn(request), reply)),
     )
     app.get(
       '/activities/:id/database/presets/download',

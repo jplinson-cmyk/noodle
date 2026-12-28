@@ -73,8 +73,10 @@ async function show(ctx: Context, place: Place, rows: EntryRow[], withNames: boo
   }))
 }
 
+type Way = 'alphabet' | 'category' | 'date' | 'author' | 'pending'
+
 export type ListInput = {
-  /** alphabet, category, date, author or pending. */
+  /** One of the ways. */
   browse: string
   /** One capital letter, "special", or "" for all. */
   letter: string
@@ -99,14 +101,16 @@ export async function readList(ctx: Context, place: Place, input: ListInput) {
       ).number
     : null
   // A layout without authors must not name them in another place.
-  const offered = ['alphabet', 'category', 'date', ...(named ? ['author'] : []), ...(staff ? ['pending'] : [])]
-  const browse = offered.includes(input.browse) ? input.browse : 'alphabet'
+  const offered: Way[] = ['alphabet', 'category', 'date', ...(named ? ['author' as const] : []), ...(staff ? ['pending' as const] : [])]
+  const browse = offered.find((way) => way === input.browse) ?? 'alphabet'
 
   const rows = chosen(visible(ctx, place), { ...input, browse })
   const { total } = await rows.select((eb) => eb.fn.countAll<number>().as('total')).executeTakeFirstOrThrow()
   const page = Math.min(input.page, Math.max(1, Math.ceil(total / glossary.per_page)))
   const entries = await withAuthor(rows)
-    .$if(browse === 'date', (query) => query.orderBy(input.sort === 'updated' ? 'glossary_entries.updated_at' : 'glossary_entries.created_at', input.sort === 'oldest' ? 'asc' : 'desc'))
+    .$if(browse === 'date', (query) =>
+      query.orderBy(input.sort === 'updated' ? 'glossary_entries.updated_at' : 'glossary_entries.created_at', input.sort === 'oldest' ? 'asc' : 'desc'),
+    )
     .$if(browse === 'author', (query) => query.orderBy('users.name'))
     .orderBy('sort_key')
     .orderBy('glossary_entries.id')
@@ -150,11 +154,7 @@ function chosen(entries: ReturnType<typeof visible>, { browse, letter, category,
 
 /** An entry that this person may not read does not exist for them. */
 const findEntry = async (ctx: Context, place: Place, entryId: number): Promise<EntryRow> =>
-  found(
-    await withAuthor(visible(ctx, place))
-      .where('glossary_entries.id', '=', entryId)
-      .executeTakeFirst(),
-  )
+  found(await withAuthor(visible(ctx, place)).where('glossary_entries.id', '=', entryId).executeTakeFirst())
 
 async function openEntry(ctx: Context, activityId: number, entryId: number, ask: (ctx: Context, entry: EntryRow) => Promise<Answer>, change = false) {
   const place = await openGlossary(ctx, activityId, change)
@@ -383,7 +383,10 @@ export const removeAll = async (ctx: Context, activity: Activity): Promise<void>
 export async function addComment(ctx: Context, activityId: number, entryId: number, body: string): Promise<{ page: number }> {
   const { entry } = await openEntry(ctx, activityId, entryId, rights.comment)
   const now = new Date()
-  await ctx.db.insertInto('glossary_comments').values({ glossary_entry_id: entry.id, user_id: me(ctx), body, created_at: now, updated_at: now }).execute()
+  await ctx.db
+    .insertInto('glossary_comments')
+    .values({ glossary_entry_id: entry.id, user_id: me(ctx), body, created_at: now, updated_at: now })
+    .execute()
   const { number } = await ctx.db
     .selectFrom('glossary_comments')
     .select((eb) => eb.fn.countAll<number>().as('number'))

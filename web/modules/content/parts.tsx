@@ -1,9 +1,10 @@
-import { useMutation } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { type ReactNode, useCallback } from 'react'
+import { linkWords } from '../../../shared/knowledge-text.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { told } from '../../app/failure.ts'
 import type { ActivityScreens } from '../../app/module.ts'
-import { Badge, cx, Icon, Popup, Time } from '../../ui/index.ts'
+import { Badge, cx, Icon, Markdown, Popup, Time } from '../../ui/index.ts'
 import { modules } from '../index.ts'
 
 type ActivityAnswer = Answer['content']['activity']
@@ -11,6 +12,13 @@ type CompletionView = NonNullable<ActivityAnswer['completion']>
 
 /** The screens of a type, from the module that has them. */
 export const screensOf = (type: string): ActivityScreens | undefined => modules.find((module) => module.activities?.[type])?.activities?.[type]
+
+/** Text of a teacher, with the glossary words of the course linked. */
+export function Prose({ courseId, text, className }: { courseId: number; text: string; className?: string }) {
+  const words = useQuery(trpc.knowledge.glossary.words.queryOptions({ courseId }, { staleTime: 60_000 })).data
+  const change = useCallback((html: string) => (words ? linkWords(html, words) : html), [words])
+  return <Markdown text={text} change={change} className={className} />
+}
 
 /** "Restrict access" in words. Students see what is missing, staff every restriction that is set. */
 export function Restricted({ reasons, locked }: { reasons: string[]; locked: boolean }) {

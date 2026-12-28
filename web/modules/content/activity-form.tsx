@@ -6,6 +6,7 @@ import { useFrame } from '../../app/frame.tsx'
 import { lazily } from '../../app/module.ts'
 import { Alert, type Bound, Button, Checkbox, DateTimeField, Form, FormSection, Input, Loading, MarkdownField, RadioGroup, Select, Submit, useForm } from '../../ui/index.ts'
 import { screensOf } from './parts.tsx'
+import { Restrictions } from './restrictions.tsx'
 
 type FormPage = Answer['content']['newForm']
 
@@ -91,7 +92,9 @@ export function ActivityForm({ page, activityId, header }: { page: FormPage; act
           </div>
         </FormSection>
 
-        {/* shortcut: what is set under "Restrict access" is kept and sent back, but not shown; the editor comes with the rest of this module. */}
+        <FormSection title="Restrict access" open={(values.availability?.conditions.length ?? 0) > 0}>
+          <Restrictions form={form.part('availability')} choices={page.restrictions} problem={form.errors.availability} />
+        </FormSection>
 
         {completion && (
           <FormSection title="Activity completion" open>

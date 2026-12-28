@@ -181,6 +181,8 @@ describe('approval', () => {
     await expect(teacher.approve({ activityId: birds.id, ids: [elsewhere], on: true })).rejects.toMatchObject(gone)
     await expect(teacher.remove({ activityId: birds.id, ids: [elsewhere] })).rejects.toMatchObject(gone)
     await expect(s.single(s.teacher, birds, elsewhere)).rejects.toMatchObject(gone)
+    // What the page asks for when its address holds no number.
+    await expect(s.single(s.teacher, birds, 0)).rejects.toMatchObject(gone)
     await expect(teacher.form({ activityId: birds.id, id: elsewhere })).rejects.toMatchObject(gone)
     await expect(s.save(s.teacher, birds, elsewhere)).rejects.toMatchObject(gone)
   })

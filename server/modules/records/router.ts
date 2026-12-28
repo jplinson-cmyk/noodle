@@ -9,7 +9,8 @@ import * as setUp from './fields.ts'
 import { applyPreset, readPreset } from './presets.ts'
 import { importEntries } from './spreadsheet.ts'
 
-const id = z.number().int().positive()
+/** 0 is what the page sends for nonsense in its address, and nothing has that number. */
+const id = z.number().int().min(0)
 const inDatabase = z.object({ activityId: id })
 const oneEntry = inDatabase.extend({ id })
 /** Null is the entry that comes by itself: the newest, or a new one. */
@@ -75,8 +76,8 @@ export const recordsRouter = router({
   }),
 
   presets: person.input(inDatabase).query(async ({ ctx, input }) => {
-    const { fields } = await openToTeacher(ctx, input.activityId)
-    return { hasFields: fields.length > 0 }
+    const { set, fields } = await openToTeacher(ctx, input.activityId)
+    return { hasFields: fields.length > 0, hasTemplates: set.list_template !== null || set.single_template !== null }
   }),
   /** The answer of both: how many fields are new. */
   usePreset: person

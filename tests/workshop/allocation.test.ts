@@ -198,6 +198,24 @@ test('an assistant with groups reaches only those', async () => {
   expect((await t.as(teacher).workshop.report(at)).rows).toHaveLength(3)
 })
 
+test('an assistant with groups does not learn the names of people in other groups', async () => {
+  const { t, student, teacher } = s
+  const assistant = await s.make.assistant(s.course, { name: 'Ann Assistant' })
+  const activity = await s.workshop({}, { group_mode: 'separate' })
+  await s.make.groupOf(s.course, [student, assistant])
+  const mine = await s.submit(activity, student, 'Inside work')
+  await s.allocate(activity, mine, await s.member('Cara Third'))
+  await s.phase(activity, 'assessment')
+  const [theirs] = await s.assessments(mine)
+  const at = { activityId: activity.id }
+
+  const api = t.as(assistant).workshop
+  for (const page of [await api.report(at), await api.allocations(at), await api.submission({ ...at, id: mine.id })]) expect(JSON.stringify(page)).not.toContain('Cara Third')
+  // The number of the allocation is still there to take it back.
+  expect((await api.allocations(at)).rows.flatMap((row) => row.assessedBy).map((one) => one.id)).toEqual([theirs?.id])
+  expect(JSON.stringify(await t.as(teacher).workshop.report(at))).toContain('Cara Third')
+})
+
 test('the pages of staff need no more queries for more people', async () => {
   const activity = await s.workshop()
   const staff = s.t.as(s.teacher).workshop

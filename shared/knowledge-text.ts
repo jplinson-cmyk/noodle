@@ -73,6 +73,10 @@ export type WikiTab = (typeof wikiTabs)[number]
 export const wikiUrl = ({ activityId, space, title }: WikiPlace, tab: WikiTab = 'view'): string =>
   `/activities/${activityId}?${new URLSearchParams({ space, title: squish(title), ...(tab !== 'view' && { tab }) })}`
 
+/** The browser looks for these words, because the next save may then go over the newer text. */
+export const newerText =
+  'Someone saved this page while you were writing. Your text is still here. Open the page in another tab to see the newer text, copy over what you want to keep, then save again.'
+
 /** [[Page name]] or [[Page name|words to show]] */
 const pageLink = () => new RegExp(`\\[\\[([^\\[\\]|\\n]{1,${maxTitle}})(?:\\|([^\\[\\]\\n]{1,200}))?\\]\\]`, 'gu')
 

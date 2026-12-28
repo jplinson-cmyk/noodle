@@ -128,6 +128,8 @@ test.each<[string, QuestionType, Fields, string, string]>([
   ['no mark', 'short_answer', { default_mark: 0 }, 'default_mark', 'The mark must be more than 0.'],
   ['an unknown grade', 'single_choice', { choices: [choice('a', 99)] }, 'choices.0.fraction', 'Choose a grade from the list.'],
   ['words instead of a number', 'numeric', { answers: [{ ...answer, text: 'three' }] }, 'answers.0.text', 'Enter a number.'],
+  ['a number in another base', 'numeric', { answers: [{ ...answer, text: '0x10' }] }, 'answers.0.text', 'Enter a number.'],
+  ['an empty-looking number', 'numeric', { answers: [{ ...answer, text: '1_000' }] }, 'answers.0.text', 'Enter a number.'],
   [
     'the same unit twice',
     'numeric',

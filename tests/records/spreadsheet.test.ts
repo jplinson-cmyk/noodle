@@ -8,7 +8,7 @@ beforeEach(async () => {
 
 const read = async (activity: { id: number }, text: string, group: number | null = null) =>
   s.t.as(s.teacher).records.importRows({ activityId: activity.id, csv: await s.t.http(s.teacher).upload('birds.csv', text), group })
-const sent = (activity: { id: number }, query = '') => s.t.http(s.teacher).get(`/activities/${activity.id}/database/entries/export${query}`)
+const sent = (activity: { id: number }) => s.t.http(s.teacher).get(`/activities/${activity.id}/database/entries/export`)
 
 test('entries go out as a spreadsheet and come back in', async () => {
   const birds = await s.database({ needs_approval: true })
@@ -84,11 +84,5 @@ test('an import can go to one group, and warns about files that are required', a
   const rows = await s.t.db.selectFrom('records').select('group_id').orderBy('id').execute()
   expect(rows.map((row) => row.group_id)).toEqual([owls.id, null])
 
-  // One group, with what is for everyone.
-  const foxes = await s.t.make.groupOf(s.course, [], { name: 'Foxes' })
-  const only = async (query: string) => (await sent(birds, query)).body.split('\n').length - 2
-  expect([await only(''), await only(`?group=${owls.id}`), await only(`?group=${foxes.id}`)]).toEqual([2, 2, 1])
-  expect((await sent(birds, `?group=${foreign.id}`)).statusCode).toBe(404)
-  expect((await sent(birds, '?group=x')).statusCode).toBe(404)
   await expect(s.t.as(s.teacher).records.importForm({ activityId: (await s.t.make.wiki({ course_id: s.course.id })).id })).rejects.toMatchObject(gone)
 })

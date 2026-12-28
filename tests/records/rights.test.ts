@@ -54,7 +54,7 @@ test('setting it up is for teachers', async () => {
   const here = { activityId: birds.id }
   const field = async () => (await s.field(birds, `Field ${Math.random()}`)).id
   await e.expectRights((api) => api.records.fields(here), teachers)
-  await e.expectRights((api) => api.records.saveField({ ...here, fieldId: null, field: { type: 'text', name: `New ${Math.random()}` } }), teachers)
+  await e.expectRights((api) => api.records.saveField({ ...here, fieldId: null, field: { type: 'text', name: `New ${Math.random()}`, choices: null } }), teachers)
   await e.expectRights(async (api) => api.records.moveField({ ...here, fieldId: await field(), by: -1 }), teachers)
   await e.expectRights(async (api) => api.records.removeField({ ...here, fieldId: await field() }), teachers)
   await e.expectRights((api) => api.records.saveSorting({ ...here, sort_by: 'author', sort_descending: false }), teachers)

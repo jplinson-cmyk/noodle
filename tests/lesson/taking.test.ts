@@ -340,6 +340,18 @@ test('a preview by staff leaves nothing that counts', async () => {
   await expect(teacher.attempt(again.at)).rejects.toMatchObject({ code: 'NOT_FOUND' })
 })
 
+test('a new preview starts at the first page and erases the one before', async () => {
+  const activity = await s.lesson()
+  await s.page(activity, 'content', 'Introduction', [{ id: 'go', text: 'Begin' }])
+  await s.choice(activity, 'one')
+  const first = await s.play(activity, s.teacher)
+  await first.press('go')
+  expect(first.title).toBe('one')
+  const again = await s.play(activity, s.teacher)
+  expect(again.title).toBe('Introduction')
+  expect((await s.attempts(activity)).map((one) => one.is_preview)).toEqual([true])
+})
+
 test('the end of a lesson leads to the next activity', async () => {
   const next = await s.make.page({ course_id: s.course.id, section_id: s.section.id, title: 'Tides' })
   const activity = await s.lesson({ next_activity_id: next.id, allows_retakes: true })
