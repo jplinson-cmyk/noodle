@@ -64,7 +64,17 @@ const colours = {
 }
 
 export function theme(id: string, { version = '1.0.0', needs = '1.0.0', ...change }: { version?: string; needs?: string } & Record<string, unknown> = {}): Files {
-  const about = { id, name: `Look ${id}`, kind: 'theme', version, needs, description: 'Calm blue.', author: 'Noodle', licence: 'MIT', theme: { ...structuredClone(colours), ...change } }
+  const about = {
+    id,
+    name: `Look ${id}`,
+    kind: 'theme',
+    version,
+    needs,
+    description: 'Calm blue.',
+    author: 'Noodle',
+    licence: 'MIT',
+    theme: { ...structuredClone(colours), ...change },
+  }
   return { 'README.md': 'About it.', 'LICENSE.txt': 'MIT', 'noodle.json': JSON.stringify(about) }
 }
 

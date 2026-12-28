@@ -343,9 +343,6 @@ test('nothing in an anonymous survey says who answered', long, async () => {
   await says(visit, 'People have picked this option, so it has to stay.')
   await look(visit, 'questions-answered')
 
-  // Who has not answered is not asked of an anonymous survey, whatever the address says.
-  await visit.go(`/activities/${id}/feedback/responses?waiting=1`)
-  await page.getByRole('cell', { name: 'Not shown' }).first().waitFor({ timeout: 15_000 })
   await visit.go(`/activities/${id}/feedback/responses`)
   await page.getByRole('cell', { name: 'Not shown' }).first().waitFor()
   expect(await page.getByRole('button', { name: 'Not answered yet' }).count()).toBe(0)

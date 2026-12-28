@@ -4,8 +4,11 @@ import { registerHooks } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { root } from '../../config.ts'
+import { inTransaction } from '../../core/context.ts'
+import { log } from '../../core/log.ts'
 import type { Module } from '../../core/module.ts'
 import type { Db } from '../../db/client.ts'
+import type { Answer } from '../../rights/index.ts'
 import { isTaken, loaded, wrongNames } from './names.ts'
 import { BadAddon, isOlder, readManifest } from './package.ts'
 import { followChanges, isInside, say, supervise } from './restart.ts'
@@ -63,10 +66,24 @@ export async function importPlugin(id: string, folder: string): Promise<Module> 
   if (typeof module?.name !== 'string') throw new BadAddon('Its file server/module.ts has no module.')
   const wrong = wrongNames(id, module)
   if (wrong.length > 0) throw new BadAddon(`Wrong or missing: ${wrong.join(', ')}`)
-  const { http } = module
-  if (!http) return module
-  // Its own addresses can only be under its own name.
-  return { ...module, http: (app) => void app.register(async (own) => http(own), { prefix: `/addons/${id}` }) }
+  return careful(id, module)
+}
+
+/** The parts of a plugin that others wait for, or that could take something of the program. */
+function careful(id: string, { http, menus, on, ...module }: Module): Module {
+  const failed = (error: unknown) => log.error('A plugin failed.', { error, id })
+  // A menu that breaks would take away the page where the plugin can be turned off.
+  const guarded = <Item extends { can?: (...args: never[]) => Answer | Promise<Answer> }>(items: Item[] = []): Item[] =>
+    items.map(({ can, ...item }) => ({ ...item, ...(can && { can: async (...args: never[]) => Promise.resolve(can(...args)).catch((error) => (failed(error), 'no')) }) }) as Item)
+  const loggedIn = on?.['person.loggedIn']
+  return {
+    ...module,
+    // Its own addresses can only be under its own name.
+    ...(http && { http: (app) => void app.register(async (own) => http(own), { prefix: `/addons/${id}` }) }),
+    menus: { ...menus, admin: guarded(menus?.admin), course: guarded(menus?.course), courseReports: guarded(menus?.courseReports) },
+    // Nor may it keep anybody out.
+    on: { ...on, ...(loggedIn && { 'person.loggedIn': (ctx, event) => inTransaction(ctx, (ctx) => loggedIn(ctx, event)).catch(failed) }) },
+  }
 }
 
 const folders = new Set<string>()

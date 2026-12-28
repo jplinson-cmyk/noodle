@@ -81,20 +81,32 @@ function Answering({ activityId, courseId, start }: { activityId: number; course
         <Thanks activityId={activityId} courseId={courseId} sent={sent} />
       ) : (
         <Form form={form} className="flex flex-col gap-8">
-          <div className="space-y-2 text-sm text-muted">
-            <p>{promise(anonymous)}</p>
+          <p className="text-sm text-muted">
+            {promise(anonymous)}
             {here.some((item) => item.is_required) && (
-              <p className="flex items-center gap-1">
+              <span className="ms-2 inline-block">
                 <span className="required-mark" aria-hidden="true" /> means you must answer.
-              </p>
+              </span>
             )}
-          </div>
+          </p>
           {pages.length > 1 && <Progress value={(100 * (page + 1)) / pages.length} label={`Page ${page + 1} of ${pages.length}`} />}
           {here.map((item) => (
             <Question key={item.id} item={item} number={numbered ? numbers.get(item.id) : undefined} field={form.field(`answers.${item.id}`)} />
           ))}
           <div className="flex flex-wrap gap-2">
-            {page > 0 && <Button onClick={() => turn(() => setPage(page - 1))}>Previous page</Button>}
+            {page > 0 && (
+              <Button
+                onClick={() =>
+                  turn(() => {
+                    // Keeps what was written and drops the messages of the page that is left.
+                    form.reset(form.values)
+                    setPage(page - 1)
+                  })
+                }
+              >
+                Previous page
+              </Button>
+            )}
             {!last ? <Submit>Next page</Submit> : !preview && <Submit>Submit your answers</Submit>}
             <Button variant="ghost" to={`/activities/${activityId}`}>
               {preview ? 'Close preview' : 'Cancel'}

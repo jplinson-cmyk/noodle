@@ -11,23 +11,25 @@ import { BadgeHeader, listOf } from './badge-parts.tsx'
 
 export default function EditBadge() {
   const id = useNumber('badge')
-  const query = useQuery(trpc.reports.badge.queryOptions({ id }))
   const navigate = useNavigate()
   const change = useMutation(
     trpc.reports.switchBadge.mutationOptions(
       act(({ on }: { on: boolean }) => (on ? 'People can now earn this badge.' : 'Nobody can earn this badge now. People who have it keep it.')),
     ),
   )
-  const course = query.data?.course ?? null
   const remove = useMutation(
     trpc.reports.deleteBadge.mutationOptions({
       ...told,
       onSuccess: () => {
         toast('Badge deleted.', 'success')
-        navigate(listOf(course), { replace: true })
+        navigate(listOf(query.data?.course ?? null), { replace: true })
       },
     }),
   )
+  // While it is deleted nobody asks for it again: it would not be found.
+  const stays = remove.isIdle || remove.isError
+  const query = useQuery(trpc.reports.badge.queryOptions({ id }, { enabled: stays }))
+  const course = query.data?.course ?? null
   return (
     <Load query={query} whole>
       {({ name, isActive, isHeld, isLocked, canGive, picture, choices, values }) => (
@@ -63,7 +65,7 @@ export default function EditBadge() {
             {isActive ? 'People can earn this badge.' : 'Nobody can earn this badge now. Choose "Enable access" when it is ready.'}
           </Alert>
           <BadgeForm key={id} id={id} course={course} values={values} choices={choices} picture={picture} locked={isLocked} />
-          <Recipients id={id} canGive={canGive} person={course ? 'student' : 'person'} />
+          {stays && <Recipients id={id} canGive={canGive} person={course ? 'student' : 'person'} />}
         </>
       )}
     </Load>

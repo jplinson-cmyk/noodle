@@ -56,12 +56,7 @@ test.each<[string, string[], unknown, string]>([
   ['a colour too many', ['light', 'shadow'], '#000000', 'It holds something that is not'],
   ['a choice too many', ['choices', 'css'], 'body{}', 'It holds something that is not'],
   ['a part too many', ['css'], 'body{display:none}', 'It holds something that is not'],
-  [
-    'links nobody can read',
-    ['light', 'link'],
-    '#8cc0f0',
-    'In light mode the text colour "link" is hard to read on "paper": its contrast is 1.82 and must be at least 4.5.',
-  ],
+  ['links nobody can read', ['light', 'link'], '#8cc0f0', 'In light mode the text colour "link" is hard to read on "paper": its contrast is 1.82 and must be at least 4.5.'],
   ['buttons nobody can read', ['dark', 'accent'], '#8cc0f0', 'In dark mode the text colour "white" is hard to read on "accent"'],
   ['errors nobody can read', ['light', 'sunk'], '#eaecef', 'In light mode the text colour "error" is hard to read on "sunk"'],
 ])('a theme that is not right is refused with the reason: %s', (_, at, value, reason) => {

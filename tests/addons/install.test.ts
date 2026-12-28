@@ -3,6 +3,7 @@ import path from 'node:path'
 import { sql } from 'kysely'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { config } from '../../server/config.ts'
+import { systemContext } from '../../server/core/context.ts'
 import { settings } from '../../server/core/settings.ts'
 import { connect } from '../../server/db/client.ts'
 import { readState } from '../../server/modules/addons/state.ts'
@@ -35,7 +36,7 @@ async function nothingInstalled(id: string) {
   expect(await events()).toEqual([])
   expect(leftovers()).toEqual([])
 }
-const leftovers = () => readdirSync(config.addonsFolder).filter((name) => name.startsWith('.'))
+const leftovers = () => (isThere() ? readdirSync(config.addonsFolder) : []).filter((name) => name.startsWith('.'))
 /** Everything one plugin needs to be there. */
 async function installed(id = 'sample', files: Files = plugin(id)) {
   const file = await publish(id, files)
@@ -72,7 +73,7 @@ test('a plugin that was not published or was changed is refused', async () => {
 test('a wrong password changes nothing', async () => {
   const file = await publish('sample', plugin('sample'))
   await expect(install(file, 'wrong')).rejects.toMatchObject(wrong('password'))
-  await expect(install(file, '')).rejects.toMatchObject(wrong('password'))
+  await expect(install(file, '')).rejects.toMatchObject({ code: 'BAD_REQUEST' })
   await nothingInstalled('sample')
 
   await install(file)
@@ -97,7 +98,7 @@ test('only an administrator gets in', async () => {
 })
 
 test('a file that is no add-on is refused in plain words', async () => {
-  await expect(install(Buffer.from('hello'))).rejects.toMatchObject(wrong('file'))
+  await expect(install(Buffer.from('hello'))).rejects.toMatchObject(refusal('This file cannot be opened as a zip file. Choose the zip you downloaded, without unpacking it.'))
   await expect(install(zip({ 'a.txt': 'hello' }, 'notes'))).rejects.toMatchObject(refusal('This is not a plugin or theme for Noodle'))
   await expect(api().install({ file: null, password: testPassword })).rejects.toMatchObject({ code: 'BAD_REQUEST' })
   await expect(api().install({ file: 'text', password: testPassword })).rejects.toMatchObject(wrong('file'))
@@ -162,7 +163,11 @@ test.each<[string, Record<string, string | null>, string]>([
   ['is no module', { 'server/module.ts': 'export default 5' }, 'has no module'],
   ['misses a file', { 'server/kind.ts': null }, 'nothing was changed'],
   ['stops the program', { 'server/module.ts': 'process.exit(0)' }, 'stopped before it was loaded'],
-  ['takes a file of the program that is not for plugins', { 'server/kind.ts': "import '../../../../server/config.ts'\nexport const kind = {}" }, 'It may not import ../../../../server/config.ts.'],
+  [
+    'takes a file of the program that is not for plugins',
+    { 'server/kind.ts': "import '../../../../server/config.ts'\nexport const kind = {}" },
+    'It may not import ../../../../server/config.ts.',
+  ],
   ['leaves its folder', { 'server/kind.ts': "import '../../other/server/module.ts'\nexport const kind = {}" }, 'It may not import'],
   ['makes a table with another name', { 'migrations/0002_more.sql': table('sneaky') }, 'Wrong or missing: sneaky'],
   ['has another name', { 'server/module.ts': "export default { name: 'other' }" }, 'Wrong or missing: name other'],
@@ -170,7 +175,11 @@ test.each<[string, Record<string, string | null>, string]>([
   ['has a planned job of the program', { 'server/module.ts': module("jobs: [{ name: 'mail' }]") }, 'Wrong or missing: mail'],
   ['has a page of the program in a menu', { 'server/module.ts': module("menus: { person: [{ label: 'x', url: '/dashboard', order: 1 }] }") }, 'Wrong or missing: /dashboard'],
   ['holds up every page', { 'server/module.ts': module('nextStep: async () => null') }, 'Wrong or missing: nextStep'],
-  ['speaks of a table that it does not make', { 'server/module.ts': module("contentTables: { sample_missing: ['activities', 'activity_id'] }") }, 'Wrong or missing: sample_missing'],
+  [
+    'speaks of a table that it does not make',
+    { 'server/module.ts': module("contentTables: { sample_missing: ['activities', 'activity_id'] }") },
+    'Wrong or missing: sample_missing',
+  ],
 ])('a plugin that %s is not installed', async (_, files, why) => {
   const refused = install(await publish('sample', plugin('sample', files)))
   await expect(refused).rejects.toMatchObject(refusal('nothing was changed'))
@@ -188,7 +197,8 @@ test('a plugin cannot have a name that the program uses', async () => {
 
 test('only one person at a time can change something', async () => {
   const file = await publish('sample', plugin('sample'))
-  const other = connect({ database: t.db ? config.database.database : '', max: 1 })
+  const { rows } = await sql<{ name: string }>`select current_database() as name`.execute(t.db)
+  const other = connect({ database: rows[0]?.name, max: 1 })
   try {
     await other.transaction().execute(async (trx) => {
       await sql`select pg_advisory_xact_lock(7466002)`.execute(trx)
@@ -275,7 +285,7 @@ test('a plugin unpacked by hand is checked when it is turned on', async () => {
 })
 
 test('a theme of anybody is installed, used and removed', async () => {
-  const now = () => settings.get(t.ctx, 'theme')
+  const now = () => settings.get(systemContext(t.db), 'theme')
   expect(await install(zip({ ...theme('calm'), 'evil.ts': 'evil()' }, 'calm'))).toEqual({
     message: 'Look calm is installed. Choose "Use this theme" to give the site its look.',
     restarts: false,
@@ -306,7 +316,9 @@ test('a theme cannot take the place of a plugin, or the other way round', async 
   expect(isThere('sample', 'server/module.ts')).toBe(true)
 
   await install(zip(theme('calm'), 'calm'))
-  await expect(install(await publish('calm', plugin('calm', { version: '9.0.0' })))).rejects.toMatchObject(refusal('A theme with the name "calm" is already here. Remove it first.'))
+  await expect(install(await publish('calm', plugin('calm', { version: '9.0.0' })))).rejects.toMatchObject(
+    refusal('A theme with the name "calm" is already here. Remove it first.'),
+  )
 })
 
 test('the add-ons folder cannot be opened from the web', async () => {

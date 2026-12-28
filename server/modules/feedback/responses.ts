@@ -2,7 +2,7 @@ import { randomInt } from 'node:crypto'
 import type { FastifyReply } from 'fastify'
 import { type Expression, type SqlBool, sql } from 'kysely'
 import type { z } from 'zod'
-import { type answers, type Item, isAsked, readAnswers, type Value } from '../../../shared/feedback.ts'
+import { type answers, type Item, isAsked, pagesOf, readAnswers, type Value } from '../../../shared/feedback.ts'
 import type { Activity } from '../../core/activities.ts'
 import { audit } from '../../core/audit.ts'
 import * as completion from '../../core/completion.ts'
@@ -37,8 +37,12 @@ export async function send(ctx: PersonContext, activity: Activity, { anonymous, 
       fieldErrors({ answers: 'Your teacher changed whether names are recorded. Read the new note, then send your answers again.' })
     }
     const items = await itemsOf(ctx, activity.id)
-    const { values, errors } = readAnswers(items, given)
-    if (Object.keys(errors).length > 0) fieldErrors(errors)
+    // Only the first page with a problem: what is wrong on another one would stand above this one.
+    const wrong = pagesOf(items)
+      .map((page) => readAnswers(page, given).errors)
+      .find((errors) => Object.keys(errors).length > 0)
+    if (wrong) fieldErrors(wrong)
+    const { values } = readAnswers(items, given)
 
     // The key of this table settles a double click.
     const first = await ctx.db
