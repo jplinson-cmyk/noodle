@@ -206,6 +206,26 @@ describe('the worksheet', () => {
     expect([saved, errors]).toEqual([0, ['Ben Second: Somebody else changed this grade meanwhile. Check it and try again.']])
   })
 
+  test('has those who left when the list shows them', async () => {
+    const { ada, db } = c
+    await db.updateTable('enrolments').set({ ends_at: from(-day) }).where('user_id', '=', ada.id).execute()
+    expect((await get('worksheet')).body).not.toContain('Ada First')
+    expect((await get('worksheet?left=1')).body).toContain('Ada First')
+  })
+
+  test('takes only a word of a scale, also while the mark is held back', async () => {
+    const { ada, make, course, teacher } = c
+    const scale = await make.scale({ course_id: course.id, words: ['Poor', 'Fair', 'Good'] })
+    await c.setItem({ type: 'scale', scale_id: scale.id, max_points: 3, min_points: 1 })
+    await c.setAssignment({ blind: true })
+    await c.sent(ada)
+    const [, row = ''] = (await get('worksheet')).body.split('\n')
+    const key = row.split(',')[0]
+    const sheet = (await get('worksheet')).body.replace(/(,3),,,/, '$1,1.5,,')
+    expect(await bring(sheet)).toEqual({ saved: 0, errors: [`Participant ${key}: Choose a word from the scale.`], more: 0 })
+    await c.t.as(teacher).assignments.revealNames({ activityId: c.activityId })
+  })
+
   test('takes no other file, and nobody from outside the list', async () => {
     expect(await wrong(bring('a,b\n1,2'))).toHaveProperty('worksheet')
     const stranger = 'Identifier,Grade,Feedback comments,Check (do not change)\n999,5,,x\n'

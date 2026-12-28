@@ -50,13 +50,14 @@ describe('a single simple discussion', () => {
   it('is refused for a forum with several discussions', async () => {
     const forum = await s.forum()
     const first = await s.start(s.student, forum)
-    await s.start(s.other, forum)
+    const second = await s.start(s.other, forum)
     await expect(s.change(forum, { type: 'single' })).rejects.toMatchObject(
       wrong({ 'settings.type': 'This forum already has several discussions, so it cannot become a single discussion.' }),
     )
     await s.t.as(s.teacher).forums.remove({ discussionId: first })
+    await s.t.as(s.teacher).forums.remove({ discussionId: second })
     await s.change(forum, { type: 'single' })
-    expect((await s.board(s.student, forum)).single).toBeGreaterThan(first)
+    expect((await s.board(s.student, forum)).single).toBeGreaterThan(second)
   })
 })
 

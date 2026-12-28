@@ -4,14 +4,17 @@ import type { z } from 'zod'
 import { people, policyAudiences, policyForm, policyStates, policyTypes } from '../../../shared/directory.ts'
 import { useNumber } from '../../app/address.ts'
 import { trpc } from '../../app/api.ts'
+import { usePerson } from '../../app/start.ts'
 import { Button, Card, Checkbox, Form, Input, Load, MarkdownField, PageHeader, Select, Submit, toast, useForm } from '../../ui/index.ts'
-import { crumbs } from './parts.tsx'
+import { crumbs, NotAllowed } from './parts.tsx'
 
 const empty = { title: '', type: 'site', audience: 'signed_in', summary: null, body: '', status: 'draft', optional: false, minor: false } as const
 
 /** A new policy, or one that is there. */
 export default function Policy() {
   const isNew = useParams().policy === undefined
+  const { isAdmin } = usePerson()
+  if (!isAdmin) return <NotAllowed />
   return isNew ? <PolicyForm policyId={null} agreed={0} values={empty} /> : <Existing />
 }
 

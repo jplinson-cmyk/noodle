@@ -57,7 +57,8 @@ export const policiesRouter = router({
     allow(await site.manageSettings(ctx))
     const { minor, ...values } = input.form
     const before = input.policyId === null ? null : await policyOf(ctx, input.policyId)
-    const changed = before !== null && (before.body !== values.body || (before.summary || null) !== values.summary)
+    // The form trims its texts. One from before that has to count as the same, or everybody is asked again for a space.
+    const changed = before !== null && (before.body.trim() !== values.body || (before.summary?.trim() || null) !== values.summary)
     const askAgain = changed && !minor && (await agreedTo(ctx, before)) > 0
     await savePolicy(ctx, input.policyId, values, askAgain)
     return { askAgain }

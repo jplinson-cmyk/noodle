@@ -202,6 +202,14 @@ test('categories are added, changed, moved and deleted', async () => {
   expect((await bank.t.db.selectFrom('quiz_slots').select('random_category_id').where('id', '=', slot.id).executeTakeFirst())?.random_category_id).toBe(cells)
 })
 
+test('two teachers who delete two categories into each other do not collide', async () => {
+  const [a, b] = [await bank.t.make.questionCategory({ course_id: courseId }), await bank.t.make.questionCategory({ course_id: courseId })]
+  await bank.question('description', {}, { category_id: a.id })
+  await bank.question('description', {}, { category_id: b.id })
+  const results = await Promise.allSettled([api().deleteCategory({ courseId, categoryId: a.id, target: b.id }), api().deleteCategory({ courseId, categoryId: b.id, target: a.id })])
+    expect(results.map((one) => (one.status === 'fulfilled' ? 'ok' : one.reason.code)).sort()).toEqual(['NOT_FOUND', 'ok'])
+})
+
 test('a category keeps its place when it is changed', async () => {
   const under = { course_id: courseId, parent_id: bank.category }
   const first = await bank.t.make.questionCategory({ ...under, name: 'First', position: 1 })
@@ -220,6 +228,14 @@ test('categories of another course cannot be touched', async () => {
     () => api().deleteCategory({ courseId, categoryId: bank.category, target: foreign.id }),
   )
   await expect(api().saveCategory({ courseId, categoryId: null, parent_id: foreign.id, name: 'X', ...blank })).rejects.toMatchObject(wrong({ parent_id: 'Choose a category.' }))
+})
+
+test('the upload limit of a course is for its students, not for question files', async () => {
+  await bank.t.db.updateTable('courses').set({ max_upload_mb: 1 }).where('id', '=', courseId).execute()
+  const big = `// ${'x'.repeat(1_100_000)}\n\nWater is wet {T}`
+  const file = await bank.t.http(bank.teacher).upload('big.gift', big)
+  const done = await api().import({ courseId, format: 'gift', category_id: bank.category, file_categories: false, match_grades: 'error', stop_on_error: true, file })
+  expect(done.names).toHaveLength(1)
 })
 
 test('a file goes in and comes out', async () => {

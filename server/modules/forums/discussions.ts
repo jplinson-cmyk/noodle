@@ -37,6 +37,7 @@ export async function start(ctx: Context, place: Place, authorId: number, title:
   const { is_pinned = false, display_from = null, display_until = null, group_id = null } = options
 
   return inTransaction(ctx, async (ctx) => {
+    if (place.forum.type === 'eachuser' && (await theirDiscussion(ctx, place.activity.id, authorId))) refuse('You have already started your discussion here.')
     const now = new Date()
     const discussion = await ctx.db
       .insertInto('discussions')
@@ -226,21 +227,11 @@ export async function move(ctx: Context, from: Place, discussion: Discussion, to
   const course = await ctx.db.selectFrom('courses').select(['group_mode', 'group_mode_forced']).where('id', '=', to.activity.course_id).executeTakeFirstOrThrow()
   const group = groupMode(to.activity, course) === 'none' ? null : discussion.group_id
 
-  if (to.forum.type === 'eachuser') {
-    const theirs = await ctx.db
-      .selectFrom('discussions')
-      .innerJoin('users', 'users.id', 'discussions.user_id')
-      .select('users.name')
-      .where('discussions.activity_id', '=', to.activity.id)
-      .where('discussions.user_id', '=', discussion.user_id)
-      .where('discussions.deleted_at', 'is', null)
-      .limit(1)
-      .executeTakeFirst()
-    if (theirs) fieldErrors({ forum: `${theirs.name} already has a discussion there, and each person can have one.` })
-  }
   if (group !== null && !(await groupsIn(ctx, to.activity)).some((one) => one.id === group)) fieldErrors({ forum: 'That forum does not use the group of this discussion.' })
 
   await inTransaction(ctx, async (ctx) => {
+    const theirs = to.forum.type === 'eachuser' && (await theirDiscussion(ctx, to.activity.id, discussion.user_id))
+    if (theirs) fieldErrors({ forum: `${theirs.name} already has a discussion there, and each person can have one.` })
     await ctx.db.updateTable('discussions').set({ activity_id: to.activity.id, group_id: group, updated_at: new Date() }).where('id', '=', discussion.id).execute()
     await audit(ctx, 'discussion.moved', {
       subject: ['discussion', discussion.id],
@@ -251,6 +242,20 @@ export async function move(ctx: Context, from: Place, discussion: Discussion, to
     await recount(ctx, from, authors)
     await recount(ctx, to, authors)
   })
+}
+
+/** For a forum with one discussion each. Two requests at once wait for each other here, until the transaction ends. */
+async function theirDiscussion(ctx: Context, activityId: number, userId: number): Promise<{ name: string } | undefined> {
+  await ctx.db.selectFrom('forums').select('activity_id').where('activity_id', '=', activityId).forNoKeyUpdate().execute()
+  return ctx.db
+    .selectFrom('discussions')
+    .innerJoin('users', 'users.id', 'discussions.user_id')
+    .select('users.name')
+    .where('discussions.activity_id', '=', activityId)
+    .where('discussions.user_id', '=', userId)
+    .where('discussions.deleted_at', 'is', null)
+    .limit(1)
+    .executeTakeFirst()
 }
 
 /** The discussion of a single simple forum. */

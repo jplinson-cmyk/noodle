@@ -136,6 +136,13 @@ test('a policy: a new text asks again, a small change does not', async () => {
   expect(await names('missing', 'ann')).toEqual(['Ann'])
   await policies.switch({ policyId, on: false })
   expect(await policies.get({ policyId })).toMatchObject({ agreed: 0, values: { title: 'House rules', body: 'Be kind.', summary: 'Short.', status: 'inactive' } })
+  // A text from Noodle 1 can end in an empty line. That is no new text.
+  const old = await t.make.sitePolicy({ body: 'Be fair.\n', summary: ' ', status: 'draft' })
+  await t.make.policyAgreement({ policy_id: old.id, user_id: ann.id, version: old.version })
+  const { values } = await policies.get({ policyId: old.id })
+  expect(await policies.save({ policyId: old.id, form: { ...values, title: 'Fairness' } })).toEqual({ askAgain: false })
+  await t.db.deleteFrom('policy_agreements').where('policy_id', '=', old.id).execute()
+  await policies.remove({ policyId: old.id })
   // Agreements are a record that has to stay.
   await expect(policies.remove({ policyId })).rejects.toMatchObject(wrong('policy', 'People agreed'))
   await policies.remove({ policyId: (await t.make.sitePolicy({ status: 'draft' })).id })

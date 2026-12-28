@@ -330,6 +330,16 @@ describe('marks', () => {
     expect(await open(ada)).toBe(404)
   })
 
+  test('are not shown as the note of a returned version when held work goes back to draft', async () => {
+    const { ada, teacher } = c
+    await c.setAssignment({ workflow: true })
+    await c.giveBack(await c.sent(ada))
+    await c.handIn(ada, 'Second try')
+    await c.mark(await c.work(ada), 10, 'Not for your eyes yet')
+    await c.apply(teacher, [ada.id], { do: 'draft' })
+    expect(JSON.stringify(await c.mine(ada))).not.toContain('Not for your eyes')
+  })
+
   test('stop newer versions without a word while they are hidden', async () => {
     const { ada, ben } = c
     await c.mark(await c.sent(ada), 50)

@@ -1,8 +1,7 @@
 import { roleAbilities } from '../../../shared/directory.ts'
-import { Problem } from '../../app/problem.tsx'
 import { usePerson } from '../../app/start.ts'
 import { Heading, Icon, PageHeader, Table } from '../../ui/index.ts'
-import { crumbs } from './parts.tsx'
+import { crumbs, NotAllowed } from './parts.tsx'
 
 const about = [
   ['Administrator', 'Whole site', 'Controls everything: settings, accounts and all courses.'],
@@ -18,7 +17,7 @@ const roles = ['Administrator', 'Manager', 'Teacher', 'Assistant', 'Student']
 /** The roles are fixed, so this page explains them. The rules themselves are in server/rights. */
 export default function Roles() {
   const { managesSite } = usePerson()
-  if (!managesSite) return <Problem failure={{ status: 403, message: 'You are not allowed to do this.', fields: {} }} />
+  if (!managesSite) return <NotAllowed />
   return (
     <>
       <PageHeader title="Roles and what they can do" breadcrumbs={crumbs('Users', { label: 'Roles and what they can do' })} />

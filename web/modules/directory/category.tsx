@@ -31,7 +31,7 @@ function CategoryForm({ categoryId, parents, values }: { categoryId: number | nu
   const heading = categoryId ? 'Edit category' : 'Add a category'
   return (
     <>
-      <PageHeader title={heading} breadcrumbs={crumbs('Courses', { label: 'Manage courses and categories', to: '/admin/courses' }, { label: heading })} />
+      <PageHeader title={heading} breadcrumbs={crumbs('Courses', { label: 'Manage courses and categories', to: '/admin/courses' }, { label: values?.name ?? heading })} />
       <Card>
         <Form form={form}>
           <Select label="Parent category" empty="Top" options={parents} {...form.field('parent_id')} />

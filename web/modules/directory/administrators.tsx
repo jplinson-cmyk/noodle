@@ -65,7 +65,7 @@ function Staff({ title, people }: { title: string; people: Person[] }) {
 
 function Give() {
   const form = useForm(giveRoleForm, trpc.directory.roles.give.mutationOptions(), {
-    values: { email: '', role: 'manager' },
+    values: { email: '', role: 'admin' },
     saved: 'Role changed.',
     done() {
       form.reset()

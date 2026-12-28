@@ -311,10 +311,13 @@ export async function send(ctx: Context, id: number, body: string): Promise<void
  * staff, who can always reach the people they teach: it does not ask who may write to whom.
  */
 export async function sendToEach(ctx: Context, userIds: number[], body: string): Promise<void> {
-  if (!userIds.length) return
   await inTransaction(ctx, async (ctx) => {
-    const messageIds = await write(ctx, await conversationsWith(ctx, userIds), body)
-    await announce(ctx, userIds, messageIds, `/messages?user=${me(ctx)}`)
+    // One statement of PostgreSQL takes 65 535 values.
+    for (let from = 0; from < userIds.length; from += 1000) {
+      const some = userIds.slice(from, from + 1000)
+      const messageIds = await write(ctx, await conversationsWith(ctx, some), body)
+      await announce(ctx, some, messageIds, `/messages?user=${me(ctx)}`)
+    }
   })
 }
 

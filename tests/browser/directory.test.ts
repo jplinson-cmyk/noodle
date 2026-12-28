@@ -104,8 +104,14 @@ test.each(both)('people are added one by one and from a file: %s', long, async (
   await press(admin, 'Check the file')
   await says(admin, 'First rows of the file')
   await look(admin, `upload-check-${window}`)
+  const batches: boolean[] = []
+  admin.page.on('request', (request) => {
+    if (request.url().includes('upload.next')) batches.push('x-noodle-active' in request.headers())
+  })
   await press(admin, 'Upload 12 users')
   await says(admin, 'The file is done. New people have been sent an invitation.')
+  // Or somebody who only watches would be logged out in the middle of a long file.
+  expect(batches).toEqual([true, true])
   const saved = admin.page.waitForEvent('download')
   await press(admin, 'Download as CSV')
   expect((await saved).suggestedFilename()).toBe('upload-problems.csv')
@@ -129,6 +135,14 @@ test.each(both)('cohorts and extra fields: %s', long, async (window, size) => {
   const outside = admin.page.getByRole('region', { name: 'Potential users' })
   await outside.getByRole('searchbox').fill('student')
   await admin.page.waitForURL(/searchOut=student/)
+  await expect.poll(() => outside.getByRole('checkbox').count()).toBe(5)
+  // Who was ticked before another search is not added along.
+  await outside.getByRole('checkbox').first().check()
+  await outside.getByRole('searchbox').fill('student5')
+  await admin.page.waitForURL(/searchOut=student5/)
+  await expect.poll(() => outside.getByRole('checkbox').count()).toBe(1)
+  expect(await outside.getByRole('button', { name: 'Add', exact: true }).isDisabled()).toBe(true)
+  await outside.getByRole('searchbox').fill('student')
   await expect.poll(() => outside.getByRole('checkbox').count()).toBe(5)
   for (const box of (await outside.getByRole('checkbox').all()).slice(0, 2)) await box.check()
   await outside.getByRole('button', { name: 'Add', exact: true }).click()
@@ -207,6 +221,7 @@ test.each(both)('policies, requests and roles: %s', long, async (window, size) =
 
   await admin.go('/admin/administrators')
   await type(admin, 'Email address of an existing user', 'assistant@noodle.test')
+  await pick(admin, 'Role', 'Manager')
   await press(admin, 'Add')
   await says(admin, 'Managers (1)')
   await look(admin, `administrators-${window}`)
@@ -236,6 +251,8 @@ test.each(both)('categories and courses are ordered: %s', long, async (window, s
   await look(admin, `category-${window}`)
   await makeCategory(inside)
   await says(admin, `Courses in ${inside}`)
+  const { id: insideId } = await program.db.selectFrom('categories').select('id').where('name', '=', inside).executeTakeFirstOrThrow()
+  expect(await admin.page.getByRole('link', { name: 'Create new course' }).getAttribute('href')).toBe(`/courses/create?category=${insideId}`)
   await press(admin, `Actions for ${top}`)
   await choose(admin, 'Hide')
   await says(admin, 'Hidden by the category around it')
@@ -290,6 +307,8 @@ test('a manager gets the pages without what only an administrator does, and a te
   await title(manager, 'Add a new user')
   expect(await manager.page.getByLabel('Send an invitation').count()).toBe(0)
   await look(manager, 'new-user-manager')
+  await manager.go('/admin/policies/create')
+  await title(manager, 'You cannot open this page')
   await program.db.updateTable('users').set({ site_role: 'member' }).where('email', '=', 'assistant@noodle.test').execute()
 
   const teacher = await program.open('teacher')

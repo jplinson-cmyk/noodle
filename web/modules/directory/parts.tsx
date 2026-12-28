@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { accountStates } from '../../../shared/directory.ts'
 import { trpc } from '../../app/api.ts'
 import { told } from '../../app/failure.ts'
+import { Problem } from '../../app/problem.tsx'
 import { Badge, Button, type Crumb, Modal, ModalButtons, ModalClose, Submit, TextLink, toast } from '../../ui/index.ts'
 import { adminCrumbs } from '../site/crumbs.ts'
 
@@ -11,6 +12,9 @@ export const crumbs = (tab: 'Users' | 'Courses', ...rest: Crumb[]): Crumb[] => [
 
 const tones = { active: 'success', invited: 'warning', suspended: 'danger' } as const
 export const AccountState = ({ state }: { state: keyof typeof accountStates }) => <Badge tone={tones[state]}>{accountStates[state]}</Badge>
+
+/** For a page that asks the server nothing before it shows. */
+export const NotAllowed = () => <Problem failure={{ status: 403, message: 'You are not allowed to do this.', fields: {} }} />
 
 export const KeptInBackups = () => (
   <p className="text-muted">

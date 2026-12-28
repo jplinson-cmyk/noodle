@@ -79,11 +79,16 @@ export const forumType = defineActivityType<ForumSettings>({
 })
 
 async function save(ctx: Context, activity: Activity, settings: ForumSettings, authorId: number | undefined): Promise<void> {
-  if (settings.type === 'single' && (await discussionsIn(ctx, activity.id)) > 1) {
-    fieldErrors({ 'settings.type': 'This forum already has several discussions, so it cannot become a single discussion.' })
+  const before = await readForum(ctx, activity.id)
+  if (settings.type === 'single') {
+    const number = await discussionsIn(ctx, activity.id)
+    if (number > 1) fieldErrors({ 'settings.type': 'This forum already has several discussions, so it cannot become a single discussion.' })
+    // Its opening post would be overwritten with the description of the forum.
+    if (number === 1 && before?.type !== 'single') {
+      fieldErrors({ 'settings.type': 'This forum already has a discussion, so it cannot become a single discussion. Remove the discussion first.' })
+    }
   }
 
-  const before = await readForum(ctx, activity.id)
   const values = {
     ...columnsOf(settings),
     grade_max: settings.grade_type === 'value' ? settings.grade_max : null,

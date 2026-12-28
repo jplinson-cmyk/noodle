@@ -44,6 +44,8 @@ function Steps(lists: Lists) {
     setUpload(now)
     try {
       for (let ticket: string | null = first; ticket !== null; ) {
+        // Nobody touches the page meanwhile, and that must not log them out halfway. web/app/api.ts listens for this.
+        dispatchEvent(new Event('wheel'))
         const answer: Answer['directory']['upload']['next'] = await api.directory.upload.next.mutate({ ticket })
         ticket = answer.ticket
         const { stopped, done, counts } = answer

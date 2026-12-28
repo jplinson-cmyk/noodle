@@ -8,8 +8,8 @@ beforeEach(async () => {
 
 it('lets a person start one discussion in an each-person forum, also when two requests arrive together', async () => {
   const forum = await s.forum({ type: 'eachuser' })
-  const answers = await Promise.allSettled([s.start(s.student, forum), s.start(s.student, forum), s.start(s.student, forum)])
-  expect(answers.map((answer) => answer.status).sort()).toEqual(['fulfilled', 'rejected', 'rejected'])
+  const answers = await Promise.allSettled(Array.from({ length: 8 }, () => s.start(s.student, forum)))
+  expect(answers.filter((answer) => answer.status === 'fulfilled')).toHaveLength(1)
   expect(answers.find((answer) => answer.status === 'rejected')).toMatchObject({ reason: refused })
   expect((await s.board(s.student, forum)).total).toBe(1)
 })

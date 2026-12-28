@@ -83,14 +83,9 @@ export const isAsking = (ctx: Context) => sql<SqlBool>`(users.suspended_at is nu
 
 export const requestsTo = (ctx: Context) => byName(ctx).where(isAsking(ctx)).execute()
 
+/** Both rows when both asked at the same moment, so nobody keeps a request from somebody who is a contact already. */
 const accept = (ctx: Context, fromId: number) =>
-  ctx.db
-    .updateTable('contacts')
-    .set({ accepted_at: new Date(), updated_at: new Date() })
-    .where('user_id', '=', fromId)
-    .where('contact_id', '=', me(ctx))
-    .where('accepted_at', 'is', null)
-    .execute()
+  ctx.db.updateTable('contacts').set({ accepted_at: new Date(), updated_at: new Date() }).where(pair(ctx, fromId)).where('accepted_at', 'is', null).execute()
 
 /** Asking somebody who already asked makes both contacts at once. Who blocked the reader is not told, and nothing says so. */
 export const addContact = (ctx: Context, id: number): Promise<void> =>

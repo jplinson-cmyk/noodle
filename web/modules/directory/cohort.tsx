@@ -94,7 +94,16 @@ function People({
         <Heading className="text-lg">
           {title} ({list.total})
         </Heading>
-        <SearchField label="Name or email" value={search} onChange={onSearch} className="w-full" />
+        <SearchField
+          label="Name or email"
+          value={search}
+          onChange={(text) => {
+            // Whoever is no longer in the list must not be added or removed along.
+            setTicked([])
+            onSearch(text)
+          }}
+          className="w-full"
+        />
         {list.total === 0 ? (
           <p className="text-muted">{empty}</p>
         ) : (

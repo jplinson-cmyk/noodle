@@ -205,7 +205,7 @@
     border-radius: 50%;
   }
 
-  .choice:is(:checked, :indeterminate) {
+  .choice:is(:checked, [type="checkbox"]:indeterminate) {
     border-color: var(--color-accent);
     background-color: var(--color-accent);
   }
@@ -218,7 +218,8 @@
     background-image: url("./dot.svg");
   }
 
-  .choice:indeterminate {
+  /* A group of radio buttons without a choice is :indeterminate, too. */
+  .choice[type="checkbox"]:indeterminate {
     background-image: url("./partly.svg");
   }
 
@@ -227,7 +228,7 @@
   }
 
   /* On a dark card the accent alone is hard to tell from the card. */
-  .dark .choice:is(:checked, :indeterminate) {
+  .dark .choice:is(:checked, [type="checkbox"]:indeterminate) {
     border-color: var(--color-accent-content);
   }
 
