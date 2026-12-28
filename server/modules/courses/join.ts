@@ -99,7 +99,7 @@ export async function join(ctx: PersonContext, course: Course, typed: string): P
       await tellAdded(ctx, course, [ctx.user.id], 'student', { text })
     }
   })
-  // A right key works once in each course, so this gives nobody more guesses.
+  // A right key works once in each course, so this gives at most five more guesses for each course joined.
   forget(triesOf(ctx))
   ctx.memo.clear()
   return { enter: await inside(ctx, course), joined: true }

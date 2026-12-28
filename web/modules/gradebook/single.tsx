@@ -251,7 +251,7 @@ function LineRow({ line, typed, error, onChange, onClear }: { line: Line; typed:
           disabled={!canType}
           value={typed.feedback}
           onChange={(event) => onChange({ feedback: event.target.value })}
-          className="control min-h-9 px-2.5 py-1.5 text-sm"
+          className="control min-h-9 px-2.5 py-1.5"
         />
       </td>
       <td className="whitespace-nowrap">

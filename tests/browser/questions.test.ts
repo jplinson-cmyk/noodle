@@ -372,7 +372,8 @@ test('a tag that no question has any more can be taken off a random question', l
   const quiz = await newQuiz('Old tags')
   const make = makers(program.db, await readColumns(program.db))
   const { id: top } = await program.db.selectFrom('question_categories').select('id').where('course_id', '=', course).where('parent_id', 'is', null).executeTakeFirstOrThrow()
-  await make.quizSlot({ activity_id: quiz.id, question_id: null, random_category_id: top, random_tags: JSON.stringify(['gone']) })
+  const { id: section_id } = await program.db.selectFrom('quiz_sections').select('id').where('activity_id', '=', quiz.id).executeTakeFirstOrThrow()
+  await make.quizSlot({ activity_id: quiz.id, section_id, question_id: null, random_category_id: top, random_tags: ['gone'] })
   const visit = await program.open('teacher')
   const { page } = visit
   await visit.go(`/activities/${quiz.id}/questions`)

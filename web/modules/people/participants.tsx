@@ -89,7 +89,8 @@ export default function Participants() {
                 <EmptyState icon="users" title="Nobody to show" actions={filtered && <Button onClick={clear}>Clear filters</Button>} />
               ) : (
                 <>
-                  <People data={data} list={list} change={setList} ticked={ids} tick={tick} open={setDialog} />
+                  {/* The rows of the list before stay on the screen while the next one loads. Ticks on them would count for people who are about to disappear. */}
+                  <People data={data} loading={query.isPlaceholderData} list={list} change={setList} ticked={ids} tick={tick} open={setDialog} />
                   <div>
                     <Pagination page={order.page} perPage={perPage} total={total} />
                     {(order.everyone || total > perPage) && (
@@ -208,6 +209,7 @@ const days = (count: number) => (count === 1 ? '1 day' : `${count} days`)
 
 function People({
   data: { course, people, staff, canEdit, groups },
+  loading,
   list,
   change,
   ticked,
@@ -215,6 +217,7 @@ function People({
   open,
 }: {
   data: Page
+  loading: boolean
   list: { sort: string; dir: string }
   change: (next: { sort: string; dir: string }) => void
   ticked: number[]
@@ -235,6 +238,7 @@ function People({
               <Checkbox
                 hideLabel
                 label="Select everyone on this page"
+                disabled={loading}
                 partly={count > 0 && count < here.length}
                 value={count === here.length}
                 onChange={(on: boolean) => tick(on ? here : [])}
@@ -273,6 +277,7 @@ function People({
           key={person.id}
           person={person}
           courseId={course.id}
+          loading={loading}
           ticked={set.has(person.id)}
           onTick={(on) => tick(on ? [...ticked, person.id] : ticked.filter((id) => id !== person.id))}
           changesGroups={canEdit && groups.length > 0}

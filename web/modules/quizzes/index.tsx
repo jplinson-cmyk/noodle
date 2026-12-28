@@ -10,7 +10,7 @@ export default defineScreens({
     { path: '/activities/:activity/reports/responses', page: () => import('./responses.tsx'), frame: 'wide' },
     { path: '/activities/:activity/reports/statistics', page: () => import('./statistics.tsx'), frame: 'wide' },
     { path: '/activities/:activity/reports/manual-grading', page: () => import('./manual-grading.tsx'), frame: 'wide' },
-    { path: '/activities/:activity/overrides', page: () => import('./overrides.tsx') },
+    { path: '/activities/:activity/overrides', page: () => import('./overrides.tsx'), frame: 'wide' },
   ],
   activities: { quiz: { page: () => import('./home.tsx'), settings: () => import('./settings.tsx') } },
 })

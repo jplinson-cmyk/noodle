@@ -14,6 +14,7 @@ const cell = 'max-md:flex max-md:items-center max-md:justify-between max-md:gap-
 export function ParticipantRow({
   person,
   courseId,
+  loading,
   ticked,
   onTick,
   changesGroups,
@@ -21,6 +22,7 @@ export function ParticipantRow({
 }: {
   person: Participant
   courseId: number
+  loading: boolean
   ticked: boolean
   onTick: (on: boolean) => void
   changesGroups: boolean
@@ -31,7 +33,7 @@ export function ParticipantRow({
     <tr className={cx('max-md:relative max-md:block', details && details.state !== 'active' && 'text-muted')}>
       {details && (
         <td className="max-md:absolute max-md:end-0 max-md:top-0">
-          <Checkbox hideLabel label={`Select ${name}`} value={ticked} onChange={onTick} />
+          <Checkbox hideLabel label={`Select ${name}`} disabled={loading} value={ticked} onChange={onTick} />
         </td>
       )}
       <th scope="row" className="max-md:block max-md:pe-12 md:min-w-36">

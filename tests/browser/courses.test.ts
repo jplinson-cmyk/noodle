@@ -153,6 +153,39 @@ test.each(both)('somebody joins with a key: %s', long, async (window, size) => {
   await at(student, new RegExp(`^/courses/${id}$`))
 })
 
+test.each(both)('a guest looks around with a password: %s', long, async (window, size) => {
+  const { category_id } = await program.db.selectFrom('courses').select('category_id').where('id', '=', course).executeTakeFirstOrThrow()
+  const name = `Open house, ${window}`
+  const { id } = await program.db
+    .insertInto('courses')
+    .values({ category_id, title: name, code: `HOUSE-${window}`, is_published: true })
+    .returning('id')
+    .executeTakeFirstOrThrow()
+  await program.db.insertInto('sections').values({ course_id: id, position: 0, title: '' }).execute()
+  await program.db
+    .insertInto('enrolment_methods')
+    .values({ course_id: id, type: 'guest', enabled: true, settings: encrypt(JSON.stringify({ password: 'low tide' })) })
+    .execute()
+  await program.db
+    .insertInto('settings')
+    .values({ key: 'allow_guest_access', value: 'true' })
+    .onConflict((row) => row.column('key').doUpdateSet({ value: 'true' }))
+    .execute()
+
+  const student = await program.open('student1', size)
+  await student.go(`/courses/${id}/join`)
+  await title(student, name)
+  await type(student, 'Password', 'high tide')
+  await press(student, 'Continue as a guest')
+  await says(student, 'That password did not work.')
+  await look(student, `guest-${window}`, ['400: /api/courses.visit'])
+  await type(student, 'Password', 'low tide')
+  await press(student, 'Continue as a guest')
+  await at(student, new RegExp(`^/courses/${id}$`))
+  await title(student, name)
+  await student.problems()
+})
+
 test.each(both)('what finishes a course, and who got there: %s', long, async (window, size) => {
   const teacher = await program.open('teacher', size)
   await teacher.go(`/courses/${course}/completion`)
@@ -178,6 +211,9 @@ test.each(both)('what finishes a course, and who got there: %s', long, async (wi
   await says(teacher, 'Try another name.')
 
   const student = await program.open(window === 'phone' ? 'student2' : 'student3', size)
+  await student.go(`/courses/${course}`)
+  await student.page.getByRole('button', { name: 'Mark course complete' }).waitFor()
+  await look(student, `status-${window}`)
   await student.go(`/courses/${course}/completion/mine`)
   await title(student, 'Course completion')
   await look(student, `my-completion-${window}`)

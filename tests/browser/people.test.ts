@@ -135,8 +135,21 @@ test.each(both)('what is done with the ticked people: %s', long, async (name, wi
   await look(visit, `edit-many-${name}`)
   await inDialog(visit, 'Save changes')
   await says(visit, 'Enrolments saved: 22.')
+  // While the next list is on its way, the rows of the one before cannot be ticked for it.
+  let send = () => {}
+  const held = new Promise<void>((resolve) => {
+    send = resolve
+  })
+  await page.route(/people\.participants/, async (route) => {
+    await held
+    await route.continue()
+  })
   await button(visit, 'Show all 22').click()
-  await page.getByLabel('Select everyone on this page').check()
+  const everyone = page.getByLabel('Select everyone on this page')
+  await expect.poll(() => everyone.isDisabled()).toBe(true)
+  expect(await page.getByLabel('Select Pupil A').isDisabled()).toBe(true)
+  send()
+  await everyone.check()
   await choose('Delete selected enrolments')
   await says(visit, 'Unenrol 22 people?')
   await look(visit, `remove-many-${name}`)

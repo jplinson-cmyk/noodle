@@ -120,7 +120,7 @@ function Playing({ activityId, courseId, view, again }: { activityId: number; co
             <Card className="space-y-6">
               <Top steps={steps}>{page.title}</Top>
               {/* Not under a question, where a link could give the answer away. */}
-              {page.type === 'content' ? <Prose courseId={courseId} text={page.body} /> : <Markdown text={page.body} />}
+              {page.type === 'content' ? <Prose courseId={courseId} text={page.body ?? ''} /> : <Markdown text={page.body} />}
               {page.type === 'content' ? (
                 <div className="flex flex-wrap gap-2">
                   {page.choices.map(({ id, text }, i) => (
