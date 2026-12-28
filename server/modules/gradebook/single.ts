@@ -5,7 +5,7 @@ import type { Course } from '../../core/activities.ts'
 import { inTransaction, type PersonContext } from '../../core/context.ts'
 import { fieldErrors, found, missing } from '../../core/errors.ts'
 import * as gradebook from '../../core/gradebook.ts'
-import { limit, reaches } from '../../core/groups.ts'
+import { groupsOf, limit, visibleGroups } from '../../core/groups.ts'
 import { itemChoices, markedCourse } from './course.ts'
 import { cellsOf, nowIs, rangeOf, store, wayBack } from './marks.ts'
 
@@ -39,9 +39,12 @@ async function linesOf(ctx: PersonContext, course: Course, { item: itemId, stude
   const student = await people.where('users.id', '=', studentId).executeTakeFirst()
   // Somebody outside the chosen group. Without one they are not in the course.
   if (!student) return group === null ? missing() : []
+  // Asked once for all items, where reaches() asks for each.
+  const theirs = new Set((await groupsOf(ctx, student.id, course.id)).map((one) => one.id))
   const items: gradebook.Item[] = []
   for (const item of await gradebook.items(ctx, [course.id])) {
-    if (item.type !== 'none' && (item.activity === null || (await reaches(ctx, item.activity, student.id)))) items.push(item)
+    const seen = item.activity && (await visibleGroups(ctx, item.activity))
+    if (item.type !== 'none' && (seen === null || seen.some((one) => theirs.has(one.id)))) items.push(item)
   }
   const grades = (await gradebook.gradesFor(ctx, items, [student.id])).get(student.id)
   return items.map((item) => ({ id: item.id, item, student, grade: grades?.[item.id] ?? null }))
@@ -126,12 +129,7 @@ export async function fill(ctx: PersonContext, side: Side, { bulk, bulk_points }
   const all = (await linesOf(ctx, course, side)) ?? missing()
   const takesValue = (grade: gradebook.Grade | null) => !grade?.locked && (bulk === 'all' || (grade?.points ?? null) === null)
   // One number cannot stand for a word in the scales of different items.
-  const lines = all.filter(
-    (line) =>
-      (side.item === null ? line.item.type === 'value' : takesPoints(line.item)) &&
-      isOpen(ctx, line) &&
-      takesValue(line.grade),
-  )
+  const lines = all.filter((line) => (side.item === null ? line.item.type === 'value' : takesPoints(line.item)) && isOpen(ctx, line) && takesValue(line.grade))
   const items = [...new Map(lines.map(({ item }) => [item.id, item])).values()]
   const wrong = items.filter((item) => readMark(item, bulk_points) == null)
   if (wrong.length > 0) fieldErrors({ bulk_points: wrong.map((item) => `${gradebook.itemTitle(item)}: ${markMessage(item)}`).join('\n') })

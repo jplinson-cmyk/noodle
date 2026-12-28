@@ -79,7 +79,11 @@ test('marks: the assistant reaches the own group only', async () => {
   // Nor is anything about them in the lists: the marks above are of both students.
   expect((await c.history({}, who.teacher)).events.some((event) => event.student === who.otherStudent.name)).toBe(true)
   const api = c.as(who.assistant)
-  const lists = [await c.history({}, who.assistant), await c.history({ student: other.studentId }, who.assistant), await api.user({ courseId, group, student: 'all', asStudent: false, page: 1 })]
+  const lists = [
+    await c.history({}, who.assistant),
+    await c.history({ student: other.studentId }, who.assistant),
+    await api.user({ courseId, group, student: 'all', asStudent: false, page: 1 }),
+  ]
   expect(JSON.stringify(lists)).not.toContain(who.otherStudent.name)
   await c.as(c.teacher).fillZeros({ courseId, itemId: exam.id, group })
   expect((await api.summary({ courseId, group })).items[0]).toMatchObject({ title: 'Paper exam', marks: 1 })

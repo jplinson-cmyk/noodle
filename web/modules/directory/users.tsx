@@ -146,7 +146,9 @@ function People({ data, filters, list, setList }: { data: List; filters: UserFil
             <th scope="col" className="max-sm:hidden">
               Site role
             </th>
-            <th scope="col">Status</th>
+            <th scope="col" className="max-sm:hidden">
+              Status
+            </th>
             <th scope="col">
               <span className="sr-only">Actions</span>
             </th>
@@ -159,14 +161,17 @@ function People({ data, filters, list, setList }: { data: List; filters: UserFil
               <Checkbox label={`Select ${person.name}`} hideLabel value={ticked.includes(person.id)} onChange={(on) => tick([person.id], on)} />
             </td>
             <th scope="row">
-              <TextLink to={`/admin/users/${person.id}`}>{person.name}</TextLink>
+              <TextLink to={`/admin/users/${person.id}`}>{person.name}</TextLink>{' '}
+              <span className="font-normal sm:hidden">
+                <AccountState state={person.state} />
+              </span>
               <span className="block text-sm font-normal wrap-anywhere text-muted sm:hidden">{person.email}</span>
             </th>
             <td className="wrap-anywhere max-sm:hidden">{person.email}</td>
             <td className="max-sm:hidden">{person.last_access_at ? <Time value={person.last_access_at} /> : 'Never'}</td>
             <td className="max-lg:hidden">{person.cohorts.join(', ')}</td>
             <td className="max-sm:hidden">{siteRoles[person.site_role]}</td>
-            <td>
+            <td className="max-sm:hidden">
               <AccountState state={person.state} />
             </td>
             <td className="w-px">

@@ -12,7 +12,7 @@ export default function Overview() {
         {({ studying, marking }) => (
           <div className="space-y-8">
             {studying.length + marking.length === 0 && (
-              <EmptyState icon="academic-cap" title="No grades yet" actions={<Button to="/courses">Go to courses</Button>}>
+              <EmptyState icon="chart-bar" title="No grades yet" actions={<Button to="/courses">Go to courses</Button>}>
                 Grades appear here for the courses you study or teach. Open any other gradebook from its course page.
               </EmptyState>
             )}

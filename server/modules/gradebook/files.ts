@@ -1,14 +1,13 @@
 import { readFile } from 'node:fs/promises'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import { SEPARATORS, type Separator, separators } from '../../../shared/gradebook.ts'
+import { SEPARATORS, separators } from '../../../shared/gradebook.ts'
 import { DISPLAYS, type Display, takesPoints } from '../../../shared/grades.ts'
 import type { Course } from '../../core/activities.ts'
 import type { PersonContext } from '../../core/context.ts'
-import { cell } from '../../core/csv.ts'
-import { type Cell, startDownload } from '../../core/download.ts'
+import { sendTable, startDownload } from '../../core/download.ts'
 import { fieldErrors } from '../../core/errors.ts'
-import { disposition, onDisk, opened } from '../../core/files.ts'
+import { onDisk, opened } from '../../core/files.ts'
 import { type GradeFile, gradesTable, guessColumns, importGrades, readGradeFile } from '../../core/grade-files.ts'
 import * as gradebook from '../../core/gradebook.ts'
 import { asPerson, numberIn } from '../../core/http.ts'
@@ -55,23 +54,7 @@ async function download(ctx: PersonContext, request: FastifyRequest, reply: Fast
     groupId: data.group,
   })
   await startDownload(ctx, 'grades.downloaded', { subject: ['course', course.id], courseId: course.id })
-  const isTab = data.separator === 'tab'
-  return reply
-    .type(`${isTab ? 'text/plain' : 'text/csv'}; charset=utf-8`)
-    .header('Content-Disposition', disposition(`${slug(course.code) || 'course'}-grades.${isTab ? 'txt' : 'csv'}`))
-    .header('Cache-Control', 'private, no-store')
-    .send(csv([head, ...rows], data.separator))
-}
-
-// shortcut: sendTable() of the core separates with commas only; use it here once it takes the separator.
-function csv(rows: Cell[][], name: Separator): string {
-  const separator = SEPARATORS[name]
-  const quoted = (value: Cell) => {
-    const text = cell(String(value ?? ''), separator)
-    return /[",;\t\r\n ]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
-  }
-  // Excel reads the file as UTF-8 only with this mark at the start.
-  return `\ufeff${rows.map((row) => `${row.map(quoted).join(separator)}\n`).join('')}`
+  return sendTable(reply, 'csv', `${slug(course.code) || 'course'}-grades`, head, rows, SEPARATORS[data.separator])
 }
 
 /* Import */

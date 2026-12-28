@@ -272,7 +272,7 @@ export const outcomeForm = z.object({
 /* Files */
 
 export const SEPARATORS = { comma: ',', semicolon: ';', tab: '\t' } as const
-export type Separator = keyof typeof SEPARATORS
+type Separator = keyof typeof SEPARATORS
 export const separators = Object.keys(SEPARATORS) as [Separator, ...Separator[]]
 
 /** What each column of an import holds: 'email', 'item-1', 'feedback-1', 'new' for a new grade item, or nothing. */

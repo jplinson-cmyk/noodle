@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from 'vitest'
+import { preferences } from '../../server/core/preferences.ts'
 import { settings } from '../../server/core/settings.ts'
 import { homeRouter } from '../../server/modules/home/router.ts'
 import { activityVisited, courseVisited } from '../../server/modules/home/visits.ts'
@@ -180,6 +181,15 @@ test('visits show in the recent items while the person may see them', async () =
   expect(await recent()).toEqual(['Tides', 'Quiz'])
   await t.db.updateTable('enrolments').set({ status: 'suspended' }).execute()
   expect(await recent()).toEqual([])
+})
+
+test('a preference keeps its type and belongs to one person', async () => {
+  const [me, other] = [await t.make.user(), await t.make.user()]
+  for (const value of [false, ['a', 'b'], ['c']]) {
+    await preferences.set(t.ctx, me.id, 'x.choice', value)
+    expect(await preferences.get(t.ctx, me.id, 'x.choice', 'nothing')).toEqual(value)
+  }
+  expect(await preferences.get(t.ctx, other.id, 'x.choice', 'nothing')).toBe('nothing')
 })
 
 test('a visit counts when the person may see the page', async () => {

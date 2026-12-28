@@ -96,18 +96,18 @@ clean(text)      contains(column, search)      escapeHtml      slug
 // files.ts, body-images.ts, download.ts
 files.store(ctx, { to: ['activity', id], collection, upload, only, maxKb, course, field })      files.write      files.copy      files.of(ctx, 'activity', ids, collection)      files.remove(ctx, ...rows)      files.url(file)      files.view(file)
 bodyImages.append(ctx, to, body, { upload, alt, field })      bodyImages.prune(ctx, owner, body)      bodyImages.copy(ctx, from, to, body)
-startDownload(ctx, 'grades.downloaded', { courseId })      sendTable(reply, format, name, head, rows)      sendZip(reply, name, entries)      sendFile(...)
+startDownload(ctx, 'grades.downloaded', { courseId })      sendTable(reply, format, name, head, rows, separator?)      sendZip(reply, name, entries)      sendFile(...)
 
 // completion.ts
 viewed(ctx, activity)      record(ctx, activity, who, 'submitted')      forget(ctx, activity, who)      recheck(ctx, activity)      progress(ctx, courseIds, userId)      tracked(ctx, courseId)
 
 // gradebook.ts: import * as gradebook
 itemFor(ctx, activity)      updateItem(ctx, item, data)      record(ctx, item, studentId, points, { source, feedback, ... })      gradesChanged goes by itself
-openColumn / closeColumn(ctx, activity)      tree(ctx, courseId)      total(ctx, courseId, userId, releasedOnly)      forStudent      students(ctx, course, groupId)      scalesFor, letters, shown
+openColumn / closeColumn(ctx, activity)      deleteItem / restoreItem(ctx, item)      touch(ctx, grade): the same mark again, for newer work      tree(ctx, courseId)      total(ctx, courseId, userId, releasedOnly)      forStudent      students(ctx, course, groupId)      scalesFor, letters, shown
 advanced-grading.ts: activeForm, markFrom, storePicks, results, saveForm
 
 // groups.ts
-limit(ctx, activity, 'submissions.user_id', groupId)      reaches(ctx, activity, userId)      choices(ctx, activity)      limitCourse / courseChoices(ctx, course)      groupsOf(ctx, userId, courseId)
+limit(ctx, activity, 'submissions.user_id', groupId)      reaches(ctx, activity, userId)      choices(ctx, activity)      menu(ctx, activity): for <GroupMenu>, null without groups      limitCourse / courseChoices(ctx, course)      groupsOf(ctx, userId, courseId)
 
 // availability.ts, own-dates.ts, calendar.ts
 check(ctx, activity | section, userId): { open, shown, reasons }      state(ctx, activity, userId)      rights.activity.datesOf(ctx, activity, userId): with overrides and extensions
@@ -116,7 +116,7 @@ entries(ctx, from, to, courseId?)      deadlines(ctx, from, to)
 
 An activity type answers the same questions as `App\Activities\ActivityType`. Its screens are registered in the browser under the same key. Four hooks are new, so that nothing outside checks for a type by name:
 
-- `staffLinks(activity, ctx)`: the tabs for staff, as `{ label, url }[]`.
+- `staffLinks(activity, ctx)`: the tabs for staff, as `{ label, url, also? }[]`. `also`: other addresses that belong to the tab.
 - `leavesOut(ctx, activity)`: `{ title, description }` that the page around it hides.
 - `opensDirectly(ctx, ids)`: which of these lead straight to `/activities/:id/open`. The module answers that address in its `http`.
 - `rescore(ctx, activity, userId?)`: works the mark out again, after staff take back a mark they typed.
@@ -155,7 +155,8 @@ The module `content` has the page of every activity (`/activities/:activity`), i
 - After any change everything on the screen is asked for again, so no page refreshes anything itself.
 - A change without a form: `useMutation(trpc.x.y.mutationOptions(told))`; `told` shows the error as a message.
 - Forms: `useForm(schema, trpc.x.y.mutationOptions(), { values, input, done, saved })`, `<Form form={form}>`, `<Input label="Title" {...form.field('title')} />`, `<Submit>`. Messages stand at the field. A button that is working is disabled.
-- A table's search, filter, order and page live in the address: `useList`, `SearchField`, `SortHeader`, `Pagination`.
+- A table's search, filter, order and page live in the address: `useList`, `SearchField`, `SortHeader`, `Pagination`. Which group it shows: `<GroupMenu menu value onChange>`.
+- `useUnsaved(dirty)` of `web/app/unsaved.ts` asks before somebody leaves with changes that are not saved: by a link, with Back or by closing the page.
 - Every page sets its title and has one h1 (`<PageHeader>` does both), works with the keyboard, and every field has a label.
 - Pages load when they are needed: `page: () => import('./page.tsx')`. The first download is about 370 kB in all; section 10 says what makes it grow.
 - `useNumber('course')` reads the address, 404 when it is no number. `useHashTarget()` scrolls to #id once the answer is there.
@@ -230,8 +231,8 @@ export default function LinkSettingsForm({ form }: { form: BoundForm }) {
 - **A form keeps following the server** until somebody types. Give `useForm` the answer itself as `values`; do not copy it into state.
 - **Every field of the schema is sent.** A field with `z.preprocess` is required, also when it is empty: send `null` or `''`.
 - **`defaults` in a const of its own.** A type that reads `pageType.defaults` inside its own definition does not pass the type check.
-- **GET changes nothing**, so opening a page is a change of its own: `content.view` is a mutation that the page of the activity sends. Your page does not.
-- **`to` and `href`.** `to` is a page of the program, `href` an address that the server answers, such as a download. A new one of the second kind also goes into `fromServer` in `vite.config.ts`.
+- **GET changes nothing**, so opening a page is a change of its own: `content.view` is a mutation that the page of the activity sends. Your page does not. One exception: a page of a quiz ends an attempt whose time is up, as the job of every minute does.
+- **`to` and `href`.** `to` is a page of the program, `href` an address that the server answers, such as a download. A new one of the second kind also goes into `shared/from-server.ts`; `tests/core/from-server.test.ts` names one that was forgotten.
 - **The clock.** `now()` in SQL and `new Date()` follow `t.at()` in tests; `current_timestamp` and `current_date` do not.
 - **A name for a test to find** is what a screen reader hears: two flex children give "Done : title". Prefer `/^Done/`.
 - **`process.kill` on Windows** ends a program at once: nothing in an exit handler runs there.

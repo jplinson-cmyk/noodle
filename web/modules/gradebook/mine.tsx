@@ -12,7 +12,7 @@ export default function Mine() {
   return (
     <Load query={grades} whole>
       {({ rows, isKept, percent, markedShare }) => (
-        <CoursePage heading="User report" tabTitle="My grades" isStaff={false}>
+        <CoursePage tabTitle="My grades" isStaff={false}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Heading>User report</Heading>
             <Button to="/grades">Grades in all my courses</Button>
@@ -23,16 +23,12 @@ export default function Mine() {
             </EmptyState>
           ) : (
             <>
-              <p>
-                {isKept ? (
-                  'Your totals appear once all your grades are released.'
-                ) : percent === null ? (
-                  'Nothing that counts towards your total has been marked yet.'
-                ) : (
-                  <>
-                    Total so far: <strong>{percent}</strong>. {markedShare} of the released work is marked. Work without a mark is not counted yet.
-                  </>
-                )}
+              <p className="text-muted">
+                {isKept
+                  ? 'Your totals appear once all your grades are released.'
+                  : percent === null
+                    ? 'Nothing that counts towards your total has been marked yet.'
+                    : `Total so far: ${percent}. ${markedShare} of the released work is marked. Work without a mark is not counted yet.`}
               </p>
               <ReportTable rows={rows} />
             </>

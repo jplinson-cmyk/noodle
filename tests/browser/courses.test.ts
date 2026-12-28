@@ -103,6 +103,8 @@ test.each(both)('a manager finds, makes, changes, deletes and restores a course:
   await admin.page.getByLabel('Status', { exact: true }).selectOption('Deleted')
   await press(admin, `Restore ${name}`)
   await says(admin, 'Course restored.')
+  // The page of the settings asked once more about the course that had just gone.
+  await admin.problems()
   await look(admin, `catalogue-deleted-${window}`)
 })
 

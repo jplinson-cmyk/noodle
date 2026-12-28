@@ -22,7 +22,7 @@ test('a student hands in, and the teacher is told', async () => {
   const essay = await t.make.assignment({ course_id: course.id, title: 'Moon diary' }, { word_limit: 300 })
 
   await t.at('2026-01-05 09:00') // UTC; the clock stands still from here
-  await t.as(student).assignments.submit({ id: essay.id, text: 'Three evenings.' })
+  await t.as(student).assignments.save({ activityId: essay.id, body: 'Three evenings.', uploads: [], statement: false })
 
   await t.jobs.all() // what waits, such as mails
   expect(await t.notices(teacher)).toEqual([expect.objectContaining({ url: `/assignments/${essay.id}` })])
@@ -48,7 +48,7 @@ test('a student hands in, and the teacher is told', async () => {
 const course = await t.make.course()
 const { expectRights, teacher, otherStudent, group } = await t.everybody(course)
 
-await expectRights((api) => api.courses.change({ id: course.id, title: 'New' }), {
+await expectRights((api) => api.courses.form({ courseId: course.id }), {
   guest: 'login',
   stranger: 404,
   student: 403,
@@ -67,7 +67,7 @@ await expectRights((api) => api.courses.change({ id: course.id, title: 'New' }),
 Transactions in a test are real ones:
 
 ```ts
-const answers = await Promise.allSettled([t.as(one).choices.take(last), t.as(two).choices.take(last)])
+const answers = await Promise.allSettled([t.as(one).resources.pick(last), t.as(two).resources.pick(last)])
 ```
 
 ## In the browser
@@ -96,7 +96,8 @@ It builds the screens when they changed, starts the program on a port and a data
 ## Good to know
 
 - `LEFT OUT: server/modules/... cannot be loaded` means that this module is not finished, or has a mistake: the tests go on without it. A page that is not written yet fails only when it is opened. `npm run types` and `npm run build` are strict.
-- `await t.at(...)` sets the clock of Node and `now()` of the database. `current_timestamp` and `current_date` in SQL do not follow it.
+- `await t.at(...)` sets the clock of Node, of the queue and `now()` of the database. `current_timestamp` and `current_date` in SQL do not follow it.
+- The program in the browser tests is the one for the web only. What waits, such as mails and copies of courses, is done by `await runWaiting(program.db)` from `server/core/jobs.ts`.
 - Ids of two tables never look alike, so an id that went to the wrong place is found.
 - A table without a factory in `tests/kit/make.ts` does not pass the type check.
 - Passwords of people from `t.make.user()` are `testPassword`.

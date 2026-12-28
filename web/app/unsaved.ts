@@ -7,7 +7,7 @@ import { confirm } from '../ui/confirm.tsx'
 export function useUnsaved(dirty: boolean): void {
   const navigate = useNavigate()
   const { key } = useLocation()
-  // biome-ignore lint/correctness/useExhaustiveDependencies: another place in the history has another number
+  // key: another place in the history has another number.
   useEffect(() => {
     if (!dirty) return
     const ask = () => confirm('Leave this page without saving what you changed?', 'Leave')

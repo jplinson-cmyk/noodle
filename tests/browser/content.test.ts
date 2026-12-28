@@ -141,6 +141,90 @@ test.each(both)('a teacher builds a section: %s', long, async (window, size) => 
   await look(visit, `built-${window}`)
 })
 
+test.each(both)('a teacher writes an activity with a restriction, and only whoever meets it gets in: %s', long, async (window, size) => {
+  const name = `Star map, ${window}`
+  const teacher = await program.open('teacher', size)
+  const { page } = teacher
+  const { id } = await program.db.selectFrom('sections').select('id').where('course_id', '=', 1).where('title', '=', 'Talk').executeTakeFirstOrThrow()
+  await teacher.go(`/courses/1/sections/${id}/activities/create/page`)
+  await page.getByRole('heading', { level: 1, name: 'Add Page' }).waitFor()
+  await page.getByLabel('Name', { exact: true }).fill(name)
+  await page.getByLabel('Page content', { exact: true }).fill('Look **north**.')
+  for (const part of ['Dates', 'Common settings', 'Restrict access']) await page.locator('summary', { hasText: part }).click()
+  await page.getByLabel('Section', { exact: true }).selectOption({ label: 'Start here' })
+  await page.getByRole('radio', { name: /mark it as done/i }).check()
+
+  const restrict = async (type: string) => {
+    await page.getByRole('button', { name: 'Add restriction...' }).last().click()
+    await page.getByRole('dialog', { name: 'Add restriction...' }).getByRole('button', { name: type, exact: true }).click()
+  }
+  await restrict('Activity completion')
+  await page.getByLabel('Activity', { exact: true }).selectOption({ label: 'Observation sheet' })
+  await restrict('Date')
+  await page.getByLabel('Date and time').fill('2020-01-01T09:00')
+  await page.getByLabel('All or any').waitFor()
+  await restrict('Grade')
+  await look(teacher, `form-${window}`)
+  // What is wrong stands at its field, and nothing of what was typed is lost.
+  await page.getByRole('button', { name: 'Save and return to course' }).click()
+  await page.getByText('Choose a grade.', { exact: true }).waitFor()
+  expect(await page.getByLabel('Name', { exact: true }).inputValue()).toBe(name)
+  await page.getByRole('button', { name: 'Delete restriction 3: Grade' }).click()
+  await page.getByRole('button', { name: 'Save and return to course' }).click()
+  await page.waitForURL((url) => /^#activity-\d+$/.test(url.hash))
+  const row = page.getByRole('main').getByRole('listitem').filter({ hasText: name })
+  await row.getByText('Not available unless:').waitFor()
+  await teacher.problems()
+
+  // Ella has not opened the sheet: she reads why, and gets no link and no page.
+  const activity = new URL(page.url()).hash.replace('#activity-', '/activities/')
+  const ella = await program.open('student5', size)
+  await ella.go('/courses/1')
+  const hers = ella.page.getByRole('main').getByRole('listitem').filter({ hasText: name })
+  await hers.getByText(/Observation sheet is marked complete/).waitFor()
+  expect(await hers.getByRole('link', { name }).count()).toBe(0)
+  await look(ella, `restricted-${window}`)
+  await ella.go(activity)
+  await ella.page.getByText(/Not available unless/).waitFor()
+  await ella.problems()
+  await look(ella, `refused-${window}`)
+
+  // Amara has, and she has finished the course.
+  const amara = await program.open('student1', size)
+  await amara.go('/courses/1')
+  await amara.page.getByText('Course complete', { exact: true }).waitFor()
+  await amara.page.locator('#main').getByRole('link', { name }).click()
+  await amara.page.getByRole('heading', { level: 1, name }).waitFor()
+  await amara.page.getByRole('button', { name: /^Mark as done/ }).click()
+  await amara.page.getByRole('button', { name: /^Done/ }).waitFor()
+  await look(amara, `activity-${window}`)
+  const around = amara.page.getByRole('navigation', { name: 'Activities' })
+  await around.getByRole('link', { name: /^Previous/ }).click()
+  await amara.page.getByRole('heading', { level: 1, name: 'Observation records' }).waitFor()
+  await around.getByRole('link', { name: /^Next/ }).click()
+  await amara.page.getByRole('heading', { level: 1, name }).waitFor()
+
+  // The menus of the course index work beside the activity itself. Who deletes what is open goes back to the course.
+  await teacher.go(activity)
+  if (!(await page.getByRole('switch', { name: 'Edit mode' }).isChecked())) await page.getByRole('switch', { name: 'Edit mode' }).click()
+  const index = page.getByRole('navigation', { name: 'Course index' })
+  const press = async (item: string) => {
+    if (!(await index.isVisible()))
+      await page
+        .getByRole('button', { name: /course index/i })
+        .first()
+        .click()
+    await index.getByRole('button', { name: `Options for ${name}`, exact: true }).click()
+    if (item === 'Hide') await look(teacher, `index-menu-${window}`)
+    await page.getByRole('menuitem', { name: item, exact: true }).click()
+  }
+  await press('Hide')
+  await page.getByText('Hidden from students').first().waitFor({ state: 'attached' })
+  await press('Delete')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await page.waitForURL((url) => url.pathname === '/courses/1')
+})
+
 /** The names of the activities in a card, from top to bottom. */
 const names = (page: Page, section: string) =>
   page
@@ -198,7 +282,7 @@ test('a teacher moves things by hand, with the arrow keys and many at once', lon
 
   await button(page, 'Bulk actions').click()
   await page.getByLabel(`Select ${second}`, { exact: true }).check()
-  await page.getByRole('button', { name: 'Select all in section: Start here' }).click()
+  await page.getByRole('button', { name: 'Select all in section Start here' }).click()
   const bar = page.getByRole('region', { name: 'Bulk actions' })
   await bar.getByText('2 selected').waitFor()
   await look(visit, 'bulk')

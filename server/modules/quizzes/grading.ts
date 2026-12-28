@@ -117,12 +117,7 @@ export function wrongWith(answer: Answer, { points, was }: TypedMark): string | 
  * The marks and comments of a person for answers of one finished attempt. An empty mark goes back to the automatic one.
  * Ask quizAttempt.mark first. field: where the form shows what is wrong with which answer.
  */
-export async function markAnswers(
-  ctx: PersonContext,
-  attempt: Pick<Attempt, 'id'>,
-  marks: TypedMark[],
-  field: (id: number) => string = () => 'points',
-): Promise<void> {
+export async function markAnswers(ctx: PersonContext, attempt: Pick<Attempt, 'id'>, marks: TypedMark[], field: (id: number) => string = () => 'points'): Promise<void> {
   await inTransaction(ctx, async (ctx) => {
     const { status, activity_id } = await hold(ctx, attempt.id)
     if (status !== 'submitted' && status !== 'graded') missing()

@@ -15,8 +15,8 @@ export const once = { staleTime: 'static', gcTime: 0 } as const
 /** After a change everything is asked for again already. This waits until these queries have their answer. */
 export const caughtUp = (queries: QueryFilters) => queryClient.invalidateQueries(queries, { cancelRefetch: false })
 
-/** The course around a page of its gradebook. */
-export function CoursePage({ heading, tabTitle = heading, isStaff, children }: { heading: string; tabTitle?: string; isStaff: boolean; children: ReactNode }) {
+/** The course around a page of its gradebook. Without a heading it is the first of them. */
+export function CoursePage({ heading, tabTitle = heading, isStaff, children }: { heading?: string; tabTitle?: string; isStaff: boolean; children: ReactNode }) {
   const courseId = useNumber('course')
   const course = useCourse(courseId)
   // Assistants may not change the course, and still type marks in Edit mode.
@@ -31,8 +31,7 @@ export function CoursePage({ heading, tabTitle = heading, isStaff, children }: {
             breadcrumbs={[
               { label: 'My courses', to: '/my/courses' },
               { label: code, to: `/courses/${courseId}` },
-              { label: 'Grades', to: `/courses/${courseId}/${isStaff ? 'grades' : 'my-grades'}` },
-              { label: heading },
+              ...(heading ? [{ label: 'Grades', to: `/courses/${courseId}/${isStaff ? 'grades' : 'my-grades'}` }, { label: heading }] : [{ label: 'Grades' }]),
             ]}
           />
           <CourseNav courseId={courseId} />

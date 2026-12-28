@@ -118,7 +118,7 @@ export function SectionCard({ section, index, alone, summary }: { section: Secti
 
       <div id={`section-${id}-content`} hidden={isClosed}>
         {hasText && (
-          <div className={cx("px-4 pb-4 space-y-2", isBare && "pt-4")}>
+          <div className={cx('space-y-2 px-4 pb-4', isBare && 'pt-4')}>
             <Restricted reasons={reasons} locked={isLocked} />
             {section.summary && <Prose courseId={courseId} text={section.summary} />}
           </div>
@@ -195,7 +195,7 @@ function Rows({ sectionId, name, rows, nested = false }: { sectionId: number; na
       {editing && picked && rows.length > 0 && (
         <LinkButton className="mt-2 text-sm" disabled={picked.kind === 'section' && picked.ids.length > 0} onClick={pickAll}>
           Select all in {nested ? 'subsection' : 'section'}
-          <span className="sr-only">: {name}</span>
+          <span className="sr-only"> {name}</span>
         </LinkButton>
       )}
       {editing ? (

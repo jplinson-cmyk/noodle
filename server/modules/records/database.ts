@@ -59,8 +59,6 @@ export const failed = ({ issues }: ZodError): never => fieldErrors(Object.fromEn
 
 const plainGroups = (groups: { id: number; name: string }[]) => groups.map(({ id, name }) => ({ id, name }))
 
-
-
 /** The groups this person can add an entry for. Staff may also leave the group empty, which means everyone. */
 export async function groupsToAddFor(ctx: Context, { activity, staff }: Place, record: { group_id: number | null } | null = null) {
   const course = found(await findCourse(ctx, activity.course_id))

@@ -257,7 +257,7 @@ function People({
           </th>
           {staff && (
             <>
-              <SortHeader column="last_accessed_at" list={list} onChange={change} className="md:min-w-36 md:whitespace-normal">
+              <SortHeader column="last_accessed_at" list={list} onChange={change} className="md:min-w-36 md:whitespace-normal [&_button]:text-start">
                 Last access to course
               </SortHeader>
               <th scope="col" className="max-md:hidden">

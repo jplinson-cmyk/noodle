@@ -150,14 +150,14 @@ function Scheduled({ activityId, page, plan }: { activityId: number; page: Page;
   )
 }
 
-const Options = ({ form, page: { groups, self_assessment } }: { form: BoundForm; page: Page }) => (
+const Options = ({ form, page: { menu, self_assessment } }: { form: BoundForm; page: Page }) => (
   <>
     <div className="flex flex-wrap items-start gap-4">
       <Input type="number" min={1} max={30} className="w-40" label="Number of reviews" {...form.field('count')} />
       <Select className="w-48" label="For each" options={{ submission: 'Submission', reviewer: 'Assessor' }} {...form.field('per')} />
     </div>
-    {groups.mode === 'separate' && <p className="text-muted">Students only assess the work of people in their own group.</p>}
-    {groups.mode === 'visible' && <Checkbox label="Do not let people assess someone in their own group" {...form.field('other_groups')} />}
+    {menu?.mode === 'separate' && <p className="text-muted">Students only assess the work of people in their own group.</p>}
+    {menu?.mode === 'visible' && <Checkbox label="Do not let people assess someone in their own group" {...form.field('other_groups')} />}
     <Checkbox label="Remove current allocations first" description="Assessments that are already done stay." {...form.field('replace')} />
     <Checkbox label="Students can assess without having handed in anything" {...form.field('without_submission')} />
     {self_assessment && <Checkbox label="Add self-assessments" {...form.field('self')} />}

@@ -181,8 +181,8 @@ function MarkForm({ attemptId, question: { id, points, max_points, comment, revi
   })
   const [was, setWas] = useState<MarkInput | null>({ points: typedMark(points), comment: comment ?? '' })
   // The rest was checked here, so this error says that another person marked it too. The next time it is replaced.
-  const read = (error: unknown) => failure(error).fields.points && setWas(null)
-  const form = useForm(schema, trpc.quizzes.mark.mutationOptions({ onError: read }), {
+  const clash = (error: unknown) => failure(error).fields.points && setWas(null)
+  const form = useForm(schema, trpc.quizzes.mark.mutationOptions({ onError: clash }), {
     values: { points: typedMark(points), comment: comment ?? '' },
     input: (typed) => ({ ...typed, id: attemptId, answerId: id, was }),
     saved: 'Mark saved.',
