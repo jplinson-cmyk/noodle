@@ -84,6 +84,24 @@ test('the limit of the course counts', async () => {
   expect(await s.t.as(s.teacher).resources.settingsForm({ courseId: s.course.id, activityId: null })).toEqual({ maxMb: 1, files: [] })
 })
 
+test('every way to the file follows the rules of its activity', async () => {
+  const activity = await add('sea.mp3', { display: 'open' })
+  const [file] = await files.of(s.t.ctx, 'activity', activity.id)
+  const ways = [`/files/${file?.id}`, `/files/${file?.id}/download`, `/files/${file?.id}/play`, `/activities/${activity.id}/open`]
+  const answers = (person: typeof s.student | null) => Promise.all(ways.map(async (way) => (await s.t.http(person).get(way)).statusCode))
+  expect(await answers(s.student)).toEqual([200, 200, 200, 302])
+  expect((await s.t.http(s.student).get(`/files/${file?.id}/download`)).headers['content-disposition']).toMatch(/^attachment.*sea\.mp3/)
+  expect(await answers(s.stranger)).toEqual([404, 404, 404, 404])
+  expect((await s.t.http(null).get(`/files/${file?.id}/download`)).headers.location).toMatch(/^\/login/)
+
+  const set = (values: Record<string, unknown>) => s.t.db.updateTable('activities').set(values).where('id', '=', activity.id).execute()
+  await set({ opens_at: new Date(Date.now() + 60_000) })
+  expect(await answers(s.student)).toEqual([403, 403, 403, 403])
+  await set({ opens_at: null, is_visible: false })
+  expect(await answers(s.student)).toEqual([404, 404, 404, 404])
+  expect(await answers(s.assistant)).toEqual([200, 200, 200, 302])
+})
+
 test('facts about the file show only when asked for, on its page and on the course page', async () => {
   const [plain, full] = [await add('tides.pdf'), await add('tides.pdf', { show_size: true, show_type: true, show_date: true })]
   const facts = { type: 'PDF', size: '1 KB', uploadedAt: expect.any(Date) }

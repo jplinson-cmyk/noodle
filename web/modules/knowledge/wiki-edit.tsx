@@ -5,6 +5,7 @@ import { maxPageText, pageFields } from '../../../shared/knowledge.ts'
 import { newerText, type WikiPlace, wikiUrl } from '../../../shared/knowledge-text.ts'
 import { queryClient, trpc } from '../../app/api.ts'
 import { failure } from '../../app/failure.ts'
+import { useUnsaved } from '../../app/unsaved.ts'
 import { Alert, Button, Form, Loading, MarkdownField, Submit, toast, useForm } from '../../ui/index.ts'
 import type { Tab } from './wiki-parts.tsx'
 
@@ -81,6 +82,7 @@ function WriteForm({ at, start }: { at: WikiPlace; start: { body: string; number
       },
     },
   )
+  useUnsaved(form.values.body !== start.body)
   return (
     <Form form={form} className="space-y-4">
       {other !== null && (

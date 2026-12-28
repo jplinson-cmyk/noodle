@@ -5,6 +5,7 @@ import { entryUrl } from '../../../shared/knowledge-text.ts'
 import { ActivityPage } from '../../app/activity.tsx'
 import { useNumber } from '../../app/address.ts'
 import { type Answer, trpc } from '../../app/api.ts'
+import { usePageTitle } from '../../app/start.ts'
 import { Avatar, Button, Card, Form, Pagination, Submit, Textarea, Time, useForm, useList } from '../../ui/index.ts'
 import { act } from './act.ts'
 import { EntryText } from './entry.tsx'
@@ -20,16 +21,21 @@ export default function EntryPage() {
   const query = useQuery(trpc.knowledge.glossary.entry.queryOptions({ ...at, page }, { placeholderData: (before) => (before?.entry.id === at.id ? before : undefined) }))
   return (
     <ActivityPage activityId={at.activityId} query={query}>
-      {(data, { course }) => (
-        <div key={at.id} className="space-y-8">
-          <Card>
-            <EntryText activityId={at.activityId} courseId={course.id} entry={data.entry} format={data.format === 'faq' ? 'faq' : 'full'} alone />
-            <Actions at={at} data={data} />
-          </Card>
-          {data.comments && <Comments at={at} comments={data.comments} onAdded={(page) => setList({ page })} />}
-        </div>
-      )}
+      {(data, { course }) => <Shown key={at.id} at={at} courseId={course.id} data={data} onAdded={(page) => setList({ page })} />}
     </ActivityPage>
+  )
+}
+
+function Shown({ at, courseId, data, onAdded }: { at: At; courseId: number; data: Data; onAdded: (page: number) => void }) {
+  usePageTitle(data.entry.concept)
+  return (
+    <div className="space-y-8">
+      <Card>
+        <EntryText activityId={at.activityId} courseId={courseId} entry={data.entry} format={data.format === 'faq' ? 'faq' : 'full'} alone />
+        <Actions at={at} data={data} />
+      </Card>
+      {data.comments && <Comments at={at} comments={data.comments} onAdded={onAdded} />}
+    </div>
   )
 }
 

@@ -1,3 +1,5 @@
+import { isNumeric } from '../../../shared/questions.ts'
+
 /**
  * The answer key of a question: question_versions.answer_key, and quiz_answers.answer_key once it is frozen. It never reaches the browser.
  * Empty lists and objects may be [] in rows that Noodle 1 wrote.
@@ -40,8 +42,7 @@ export type Hint = { text: string; clear: boolean; count: boolean }
 export type Unit = { name: string; multiplier: number }
 export type Wildcard = { name: string; min: number; max: number; decimals: number }
 
-export const isNumeric = (value: unknown): boolean =>
-  typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string' && /^\s*[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i.test(value)
+export { isNumeric }
 
 /** 2.50 and "2.5" are written the same way, and 0.1 + 0.2 as 0.3. */
 export const numberText = (value: number | string | null | undefined): string =>

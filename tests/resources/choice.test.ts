@@ -336,6 +336,9 @@ test('a copy has the options but no answers, and a reset clears them', async () 
   expect([await hasWork(ctx, activity), await hasWork(ctx, copy)]).toEqual([true, false])
   await activityType('choice').reset?.(ctx, activity)
   expect(await hasWork(ctx, activity)).toBe(false)
+  // Without its settings, such as after a restore that lost them, it can still be opened and copied.
+  const lost = await s.t.make.activity({ type: 'choice', course_id: s.course.id, section_id: s.section.id })
+  expect(await read(await duplicateActivity(ctx, lost), s.teacher)).toMatchObject({ options: [], results: null })
 })
 
 test('people find their answers in the copy of their data', async () => {

@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { compareLines, type LineChange, type WikiPlace } from '../../../shared/knowledge-text.ts'
+import { useNavigate } from 'react-router'
+import { compareLines, type LineChange, type WikiPlace, wikiUrl } from '../../../shared/knowledge-text.ts'
 import { type Answer, trpc } from '../../app/api.ts'
 import { Badge, Button, Card, ErrorText, Load, Pagination, Table, Time, useList } from '../../ui/index.ts'
 import { act } from './act.ts'
@@ -8,6 +9,7 @@ import { PageText, type Tab } from './wiki-parts.tsx'
 
 /** Every version of a page: to read, to compare, to bring back. */
 export function History({ at, wiki: { canWrite, staff } }: Tab) {
+  const navigate = useNavigate()
   const [{ page }] = useList({ page: 1 })
   const query = useQuery(trpc.knowledge.wiki.history.queryOptions({ ...at, page }, { placeholderData: keepPreviousData }))
   /** One version, or the two that are compared. */
@@ -80,7 +82,7 @@ export function History({ at, wiki: { canWrite, staff } }: Tab) {
                           aria-label={`Restore version ${number}`}
                           confirm={`Make version ${number} the current text again? The newer versions stay in the history.`}
                           busy={restore.isPending && restore.variables.number === number}
-                          onClick={() => restore.mutate({ ...at, number })}
+                          onClick={() => restore.mutate({ ...at, number }, { onSuccess: () => navigate(wikiUrl(at)) })}
                         >
                           Restore
                         </Button>

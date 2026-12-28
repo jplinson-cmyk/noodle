@@ -152,11 +152,13 @@ it('is browsed and searched', async () => {
   expect(await shown({ search: 'stings', fullText: false })).toEqual([])
   expect(await shown({ search: 'acorn', fullText: false })).toEqual(['Barnacle'])
   expect(await shown({ search: '%' })).toEqual([])
+  await s.entry(activity, 'C:\\temp')
+  expect(await shown({ search: 'c:\\temp' })).toEqual(['C:\\temp'])
 
   await s.change(activity, { display_format: 'dictionary', per_page: 2 })
   const plain = await s.list(s.student, activity, { browse: 'author', page: 99 })
   // A layout without authors names them nowhere, and a page too far is the last one.
-  expect([plain.browse, plain.page, concepts(plain), JSON.stringify(plain).includes('Tara')]).toEqual(['alphabet', 2, ['Barnacle'], false])
+  expect([plain.browse, plain.page, concepts(plain), JSON.stringify(plain).includes('Tara')]).toEqual(['alphabet', 2, ['Barnacle', 'C:\\temp'], false])
 })
 
 it('people comment where that is allowed and delete their own comments', async () => {
@@ -366,7 +368,7 @@ it('gives the words that a person can be led to', async () => {
 
 it('knows what one person wrote', async () => {
   const activity = await s.glossary({ allows_comments: true })
-  const id = await s.entry(activity, 'Coral', s.student)
+  const id = await s.entry(activity, 'Coral', s.student, { keywords: 'Reef\nPolyp' })
   await s.entry(activity, 'Kelp')
   await s.glossaryOf(s.student).comment({ activityId: activity.id, id, body: 'My own' })
   const wiki = await s.wiki()
@@ -374,7 +376,7 @@ it('knows what one person wrote', async () => {
   await s.wikiOf(s.student).comment({ activityId: wiki.id, space: 'all', title: 'Home', body: 'Look' })
   const written_at = expect.any(Date)
   expect(await ownData(s.t.ctx, s.student.id)).toEqual({
-    glossary_entries: [{ created_at: written_at, concept: 'Coral', definition: 'Meaning of Coral' }],
+    glossary_entries: [{ glossary: 'Words', created_at: written_at, concept: 'Coral', definition: 'Meaning of Coral', keywords: ['Reef', 'Polyp'] }],
     glossary_comments: [{ created_at: written_at, body: 'My own' }],
     wiki_edits: [{ created_at: written_at, title: 'Home', body: 'My page' }],
     wiki_comments: [{ created_at: written_at, body: 'Look' }],

@@ -45,7 +45,7 @@ function EntryForm({ activityId, id, data: { entry, categories, startsLinked, ma
       {id !== null && files.length > 0 && <Files activityId={activityId} id={id} files={files} />}
       {files.length < maxFiles && <FileField label="Attachments" multiple max={maxFiles - files.length} maxMb={maxMb} {...form.field('uploads')} />}
       <FieldGroup label="Linking">
-        <Checkbox label="Link this entry where its words appear in glossaries and lesson pages of this course" {...form.field('is_linked')} />
+        <Checkbox label="Link this entry where its words appear in the texts of this course" {...form.field('is_linked')} />
         <Checkbox label="Capital letters must match" {...form.field('is_case_sensitive')} />
         <Checkbox label="Match whole words only" {...form.field('is_whole_word')} />
       </FieldGroup>

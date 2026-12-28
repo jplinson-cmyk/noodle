@@ -7,20 +7,8 @@ import { fieldErrors } from '../../core/errors.ts'
 import { menu as groupMenu, inOrder } from '../../core/groups.ts'
 import { oneOf } from '../../core/standing.ts'
 import { canMark, hasEnded, isYes, learnsIn, activity as rights } from '../../rights/index.ts'
-import { answersIn, closedTo, optionsOf, picksOf, settingsOf, withoutAnswer } from './answers.ts'
+import { answersIn, closedTo, defaults, optionsOf, picksOf, settingsOf, withoutAnswer } from './answers.ts'
 import { courseOf, keep } from './common.ts'
-
-const defaults: ChoiceSettings = {
-  options: Array(5).fill(emptyOption),
-  layout: 'vertical',
-  allow_update: false,
-  multiple: false,
-  limit_answers: false,
-  publish: 'never',
-  show_names: false,
-  show_unanswered: false,
-  include_inactive: false,
-}
 
 export const choiceType = defineActivityType<ChoiceSettings>({
   key: 'choice',
@@ -30,7 +18,7 @@ export const choiceType = defineActivityType<ChoiceSettings>({
   category: 'communication',
   completionRules: ['none', 'manual', 'viewed', 'submitted'],
   completionLabel: (rule) => (rule === 'submitted' ? 'Make a choice' : completionLabel(rule)),
-  defaults,
+  defaults: { ...defaults, options: Array(5).fill(emptyOption) },
   settings: choiceSettings,
   /** With two empty rows to write in. */
   load: async (ctx, { id }) => ({ ...(await settingsOf(ctx, id)), options: [...(await optionsOf(ctx, id)), emptyOption, emptyOption].slice(0, mostOptions) }),

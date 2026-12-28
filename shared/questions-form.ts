@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { round } from './grades.ts'
-import type { QuestionType } from './questions.ts'
+import { isNumeric, type QuestionType } from './questions.ts'
 
 /** The fields of the question editor for each type. What needs more than one field to judge stands in server/modules/questions/fields.ts. */
 
@@ -71,7 +71,7 @@ const choice = {
   ),
 }
 const answer = z.object({ text: upTo(255), fraction: grade, feedback: line, tolerance: between(0, trillion) })
-const isNumber = ({ text }: { text: string }) => text.trim() === '' || Math.abs(Number(text)) <= trillion
+const isNumber = ({ text }: { text: string }) => text.trim() === '' || (isNumeric(text) && Math.abs(Number(text)) <= trillion)
 const wildcard = z
   .object({
     name: z.string().regex(/^[a-z][a-z0-9_]{0,29}$/i),

@@ -12,14 +12,23 @@ import { courseOf } from './common.ts'
 
 export type Settings = Omit<ChoiceSettings, 'options'>
 
+export const defaults: Settings = {
+  layout: 'vertical',
+  allow_update: false,
+  multiple: false,
+  limit_answers: false,
+  publish: 'never',
+  show_names: false,
+  show_unanswered: false,
+  include_inactive: false,
+}
+
 export const settingsOf = async (ctx: Context, activityId: number): Promise<Settings> =>
-  found(
-    await ctx.db
-      .selectFrom('choices')
-      .select(['layout', 'allow_update', 'multiple', 'limit_answers', 'publish', 'show_names', 'show_unanswered', 'include_inactive'])
-      .where('activity_id', '=', activityId)
-      .executeTakeFirst(),
-  ) as Settings
+  ((await ctx.db
+    .selectFrom('choices')
+    .select(['layout', 'allow_update', 'multiple', 'limit_answers', 'publish', 'show_names', 'show_unanswered', 'include_inactive'])
+    .where('activity_id', '=', activityId)
+    .executeTakeFirst()) as Settings | undefined) ?? defaults
 
 export const optionsOf = (ctx: Context, activityId: number) =>
   ctx.db.selectFrom('choice_options').select(['id', 'text', 'max_answers']).where('activity_id', '=', activityId).orderBy('position').orderBy('id').execute()

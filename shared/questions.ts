@@ -130,6 +130,10 @@ export const squish = (text: string): string => text.replace(/^[\s\u0085\u200b\u
 /** The first letters, never half of one. */
 export const letters = (text: string, max: number): string => [...text].slice(0, max).join('')
 /** On one line, and cut with dots at the end. */
+/** A number as a person writes it: no 0x10, no 1_000. */
+export const isNumeric = (value: unknown): boolean =>
+  typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string' && /^\s*[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?\s*$/i.test(value)
+
 export const shorten = (text: string, max: number): string => (squish(text).length > max ? `${letters(squish(text), max).trimEnd()}...` : squish(text))
 
 /** One answered question, for reading. The server leaves out what the reader may not know: see review() of the engine. */
